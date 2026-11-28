@@ -1561,7 +1561,8 @@ enum Shaders {
             out.pointSize = span;
             out.color = half3(min(chromaticity(colour.rgb) * light, float3(6.0e4f)));
             // What the pixels read: the puff's own noise, and how near the region's centre it sits.
-            out.spikes = half(nebulaHash(seed * 8u + 8u));
+            // In 1024ths, which a half holds exactly: CUDA's half is a float.
+            out.spikes = half(floor(nebulaHash(seed * 8u + 8u) * 1024.0f) / 1024.0f);
             out.opticalDepth = half(saturate(1.0f - sqrt(dot(offset, offset)) / (1.6f * max(radius, 1e-6f))));
             return out;
         }
@@ -1599,7 +1600,7 @@ enum Shaders {
                                  float3 red) {
             float2 d = coord - 0.5f;
             float r2 = dot(d, d) * 4.0f;
-            uint seed = uint(float(noise) * 65535.0f);
+            uint seed = uint(float(noise) * 1024.0f) * 2654435761u;
             float2 p = d * 3.0f + float2(float(noise) * 37.0f, 11.0f);
             // The puff's own coordinates bent by a noise, so its outline is no circle.
             float2 bent = d + 0.22f * float2(nebulaFbm(p * 0.7f, seed ^ 7919u) - 0.5f,
