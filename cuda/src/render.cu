@@ -203,6 +203,7 @@ constexpr uint layDust = 0u;
 constexpr uint layLight = 1u;
 constexpr uint layStarfield = 2u;
 constexpr uint layGlow = 3u;
+constexpr uint layNebula = 4u;
 
 // The second way for large splats: a splat whose square covers more than `threshold` pixels is
 // set aside, and a block of threads shares its pixels afterwards. A list that is full leaves
@@ -247,6 +248,11 @@ static __device__ __forceinline__ void laySplat(uint lay, const Splat &splat, in
                                targets.law, targets.frames)
             : lightPixel(splat.color, splat.slab, dust, r2, targets.red);
         add4(targets.light + pixel * 4u, light, fixedUnit, targets.halves);
+    } else if (lay == layNebula) {
+        add4(targets.light + pixel * 4u,
+             nebulaPixel(splat.color, splat.slab, targets.finishedDust[pixel], coord, splat.spikes,
+                         splat.opticalDepth, targets.red),
+             fixedUnit, targets.halves);
     } else if (lay == layGlow) {
         add4(targets.light + pixel * 4u, dustGlowPixel(targets.glow, splat.opticalDepth, r2), fixedUnit,
              targets.halves);
@@ -353,7 +359,7 @@ __global__ void nebulaVertex(Massive m, Frame f, Range range, float4 nebula, flo
     if (index >= range.count * 6u) { return; }
     Splat splat = nebulaSplat(range.first * 6u + index, m.positions, m.formation, m.luminosity, m.component, f.u,
                               f.stellar, nebula, colour);
-    drawSplat(splat, layLight, targets, large);
+    drawSplat(splat, layNebula, targets, large);
 }
 
 __global__ void splatTracerVertex(Tracers t, Frame f, Range range, uint lay, Targets targets, Large large) {
@@ -839,7 +845,8 @@ static sc_status draw(sc_renderer *renderer, Vertices vertices, Blocks blocks) {
 static bool glows(sc_render_pass pass) { return pass == SC_RENDER_DUST_GLOW || pass == SC_RENDER_PAINTED_GLOW; }
 
 static uint32_t layOf(sc_render_pass pass) {
-    if (pass == SC_RENDER_STARS || pass == SC_RENDER_NEBULAE) { return sh::layLight; }
+    if (pass == SC_RENDER_STARS) { return sh::layLight; }
+    if (pass == SC_RENDER_NEBULAE) { return sh::layNebula; }
     if (pass == SC_RENDER_STARFIELD) { return sh::layStarfield; }
     return glows(pass) ? sh::layGlow : sh::layDust;
 }

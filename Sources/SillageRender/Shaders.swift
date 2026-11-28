@@ -1517,26 +1517,32 @@ enum Shaders {
             if (!(knot && nursery) || lit < 0.01f) { return culledSplat(); }
             // It swells from a third of its size as its stars clear the cloud.
             float radius = nebula.y * (0.35f + 0.65f * (1.0f - lit));
+            uint seed = index * 6u + puff;
             float3 offset = float3(0.0f);
-            float size = 0.6f * radius;
+            // The one on the knot is the wide glow the others sit in.
+            float size = 1.1f * radius;
             if (puff > 0u) {
-                uint seed = index * 6u + puff;
-                offset = float3(nebulaHash(seed * 6u) + nebulaHash(seed * 6u + 1u) - 1.0f,
-                                nebulaHash(seed * 6u + 2u) + nebulaHash(seed * 6u + 3u) - 1.0f,
-                                nebulaHash(seed * 6u + 4u) + nebulaHash(seed * 6u + 5u) - 1.0f)
+                offset = float3(nebulaHash(seed * 8u) + nebulaHash(seed * 8u + 1u) - 1.0f,
+                                nebulaHash(seed * 8u + 2u) + nebulaHash(seed * 8u + 3u) - 1.0f,
+                                nebulaHash(seed * 8u + 4u) + nebulaHash(seed * 8u + 5u) - 1.0f)
                     * radius;
-                size = 0.4f * radius;
+                size = (0.3f + 0.4f * nebulaHash(seed * 8u + 6u)) * radius;
             }
+            // Puffs differ in light by a factor of eight, about the same mean.
+            float level = exp2(3.0f * nebulaHash(seed * 8u + 7u) - 1.6f);
             Splat out = culledSplat();
             out.position = u.viewProjection * float4(positions[index] + offset, 1.0f);
             float depth = out.position.w;
             if (depth <= 1e-3f) { return culledSplat(); }
             float perPixel = u.projectionScale / depth;
-            float span = clamp(2.0f * size * perPixel, u.minimumSize, 511.0f);
+            float wanted = 2.0f * size * perPixel;
+            float span = clamp(wanted, u.minimumSize, 511.0f);
             float length = span / perPixel;
             float spread = u.referenceArea / (length * length);
-            // A puff the eye is inside of is no ball in front of it: it fades as the eye nears it.
-            float fade = saturate(depth / (2.0f * size) - 1.0f);
+            // A puff the eye is inside of is no ball in front of it: it fades as the eye nears it,
+            // and as it passes the largest point drawn, rather than shrinking into a bright disc.
+            float capped = 511.0f / max(wanted, 511.0f);
+            float fade = saturate(depth / (2.0f * size) - 1.0f) * capped;
             #if defined(SILLAGE_INSIDE) || !defined(__METAL_VERSION__)
             fade *= insideFade(depth, length, u.inside);
             if (fade <= 0.0f) { return culledSplat(); }
@@ -1551,10 +1557,76 @@ enum Shaders {
             #endif
             float massToLight = synthesised(stellar, u, ageMyr).y * u.luminosityNormalisation;
             float light = u.brightness * luminosity[index] * massToLight * lit * nebula.x * spread * fade
-                / 6.0f;
+                * level / 6.0f;
             out.pointSize = span;
             out.color = half3(min(chromaticity(colour.rgb) * light, float3(6.0e4f)));
+            // What the pixels read: the puff's own noise, and how near the region's centre it sits.
+            // In 1024ths, which a half holds exactly: CUDA's half is a float.
+            out.spikes = half(floor(nebulaHash(seed * 8u + 8u) * 1024.0f) / 1024.0f);
+            out.opticalDepth = half(saturate(1.0f - sqrt(dot(offset, offset)) / (1.6f * max(radius, 1e-6f))));
             return out;
+        }
+
+        // Value noise on an integer lattice, the same bits on both engines.
+        SHARED float nebulaNoise(float2 p, uint seed) {
+            float2 i = floor(p);
+            float2 f = p - i;
+            f = f * f * (3.0f - 2.0f * f);
+            uint x = uint(int(i.x) + 4096);
+            uint y = uint(int(i.y) + 4096);
+            float a = nebulaHash(seed ^ (x * 73856093u) ^ (y * 19349663u));
+            float b = nebulaHash(seed ^ ((x + 1u) * 73856093u) ^ (y * 19349663u));
+            float c = nebulaHash(seed ^ (x * 73856093u) ^ ((y + 1u) * 19349663u));
+            float d = nebulaHash(seed ^ ((x + 1u) * 73856093u) ^ ((y + 1u) * 19349663u));
+            return a + (b - a) * f.x + (c - a) * f.y + (a - b - c + d) * f.x * f.y;
+        }
+
+        SHARED float nebulaFbm(float2 p, uint seed) {
+            float sum = 0.0f;
+            float amplitude = 0.5f;
+            for (uint octave = 0u; octave < 4u; ++octave) {
+                sum += amplitude * nebulaNoise(p, seed + octave * 1013u);
+                p = p * 2.03f + float2(1.7f, 9.2f);
+                amplitude *= 0.5f;
+            }
+            return sum / 0.9375f;
+        }
+
+        // The light an HII region's puff lays on a pixel (#529), through the dust in front as a
+        // star's. Not a disc: its edge is torn by a noise, the gas in it gathers into filaments,
+        // and its colour runs from the pinkish white of the hot core, where Hbeta and [OIII]
+        // join Halpha, to the deep red of the rims, as Hubble's and the Lagoon's do.
+        SHARED half4 nebulaPixel(half3 color, half4 slab, half4 dust, float2 coord, half noise, half core,
+                                 float3 red) {
+            float2 d = coord - 0.5f;
+            float r2 = dot(d, d) * 4.0f;
+            uint seed = uint(float(noise) * 1024.0f) * 2654435761u;
+            float2 p = d * 3.0f + float2(float(noise) * 37.0f, 11.0f);
+            // The puff's own coordinates bent by a noise, so its outline is no circle.
+            float2 bent = d + 0.22f * float2(nebulaFbm(p * 0.7f, seed ^ 7919u) - 0.5f,
+                                             nebulaFbm(p * 0.7f + float2(3.7f, 1.3f), seed ^ 104729u) - 0.5f);
+            // Nothing at the point's edge, so its square never shows.
+            float window = (1.0f - r2) * (1.0f - r2);
+            r2 = dot(bent, bent) * 4.0f;
+            float n = nebulaFbm(p, seed);
+            float body = window * exp(-4.5f * r2 * (0.5f + 2.4f * n * n));
+            float ridge = 1.0f - abs(2.0f * nebulaFbm(p * 2.2f + float2(5.3f, 2.1f), seed ^ 40503u) - 1.0f);
+            ridge = ridge * ridge;
+            ridge = ridge * ridge * ridge;
+            float clumps = saturate((n - 0.3f) * 2.5f);
+            float inner = body * (0.15f + 1.2f * clumps * clumps) * (0.4f + 1.8f * ridge);
+            // Filaments reaching past the body, faint and red.
+            float outer = window * exp(-1.6f * r2) * ridge * 0.7f;
+            float density = inner + outer;
+            // Light pink at the region's centre, dark pink at its edges, as the Lagoon is.
+            float centre = saturate(1.0f - r2);
+            float hot = saturate(float(core) * 1.4f - 0.4f) * centre * centre * (0.7f + 0.3f * clumps);
+            float3 rim = float3(color) * float3(1.0f, 0.5f, 0.62f);
+            float3 pale = max(max(float(color.x), float(color.y)), float(color.z)) * float3(1.0f, 0.72f, 0.82f);
+            float3 lit = rim + (pale - rim) * hot;
+            float column = dot(float4(dust), float4(slab));
+            float3 extinction = exp(-column * red);
+            return half4(half3(lit * extinction * density), half(0.0f));
         }
         #endif
 
@@ -1604,6 +1676,7 @@ enum Shaders {
             return splatOut(nebulaSplat(vid, positions, formation, luminosity, component, u, stellar,
                                         nebula[0], nebula[1]));
         }
+
         #endif
 
         // A light tracer (#238): positions with their formation times from buffer 18, velocities
@@ -3717,6 +3790,19 @@ enum Shaders {
             out.light = lightPixel(in.color, in.slab, prior.dust, r2, dustRed ? red.xyz : reddening);
             return out;
         }
+
+        #if defined(SILLAGE_NEBULAE)
+        fragment LightTarget nebulaFragment(SplatOut in [[stage_in]],
+                                            float2 coord [[point_coord]],
+                                            SplatFetch prior,
+                                            constant float4 &red [[buffer(0)]]) {
+            if (splatRadius2(coord) > 1.0f) { discard_fragment(); }
+            LightTarget out;
+            out.light = nebulaPixel(in.color, in.slab, prior.dust, coord, in.spikes, in.opticalDepth,
+                                    dustRed ? red.xyz : reddening);
+            return out;
+        }
+        #endif
         #endif
 
         #if defined(SILLAGE_INSIDE) && defined(__METAL_VERSION__)

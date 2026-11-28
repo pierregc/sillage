@@ -19,19 +19,29 @@ point from far and a cluster of point stars from inside, never a cloud.
   knots under 10 Myr, of 8 M particles.
 - **Its size.** It grows from a third of `nebulaSize` (0.15 kpc, a radius) to all of it as it
   fades: the stars clear the cloud they formed in.
-- **Its shape.** Six puffs a knot, one on it and five scattered over its radius by the knot's
-  index, so a region is lumpy and keeps its shape from frame to frame. Where knots are dense the
-  puffs of neighbours overlap into trails; nothing is painted where the run formed no knot.
+- **Its shape.** Six puffs a knot: a wide one on it, the glow the others sit in, and five of 0.3
+  to 0.7 of its radius scattered over it by the knot's index, so a region keeps its shape from
+  frame to frame. Where knots are dense the puffs of neighbours overlap into trails; nothing is
+  painted where the run formed no knot.
+- **Its texture** (`nebulaPixel`), after Pierre's verdict on the first version, gaussian puffs
+  that read as pink Christmas baubles from inside, and his reference, the Lagoon: each puff's
+  coordinates are bent by a value noise so its outline is no circle, its body is torn into clumps
+  by a second, a ridged noise draws filaments through it and past it, faint and red, and the
+  puff fades to nothing at its point's edge. The noise is on an integer lattice and hashed, the
+  same bits on both engines, and belongs to the puff, so it holds still from frame to frame.
 - **Its light.** The knot's own light per unit mass at its age, times the fade, times
   `nebulae`, spread over each puff as a surface brightness, as every splat is, in
   `nebulaColour` (Halpha with Hbeta and [OIII], `hiiColour`'s default). A few tens makes the
-  regions read from far; at 1 they are as bright as the knot itself.
+  regions read from far; at 1 they are as bright as the knot itself. Puffs differ in light by a
+  factor of eight. The colour runs, as in the Lagoon, from a pale pink at the region's centre,
+  where the hot stars are, to a dark pink at its edges and in its filaments: each puff is paler
+  the nearer its own centre and the nearer the region's.
 - **Through the dust.** Each puff is laid with the light, behind the dust slabs in front of it
   and half of its own, as a star is; from inside, through the inside slabs. A region inside a
   lane is dimmed and reddened by it.
 - **From inside.** The same draw. A puff the eye comes within its own diameter of fades, so the
-  camera passes through a cloud rather than into a ball; its size is capped at 511 pixels, the
-  largest point Metal draws.
+  camera passes through a cloud rather than into a ball, and one wider than 511 pixels, the
+  largest point Metal draws, fades by how much wider, rather than shrinking into a bright disc.
 
 Metal compiles the draw only into the libraries of a look that asks for it
 (`#define SILLAGE_NEBULAE`); a look without it draws from the libraries it always had, and every
@@ -55,14 +65,19 @@ region from 120 pc inside it, each beside the same view without.
   is; the lane dims and reddens them, which is right, but makes them orange there with the
   default colour. Hubble's regions are pink, light linear [1, 0.41, 0.56] measured on its red
   pixels; `nebulaColour` [1, 0.3, 0.55] gives that.
-- **From inside it does not hold yet.** The puffs read as bright pink balls: six gaussian puffs a
-  knot carry no finer structure, and at 4K the near ones pass the 511 pixel cap, so they shrink
-  into discs at full surface brightness instead of spreading into a haze around the eye (at
-  1080p, under the cap, they read as lumpy clouds). The far views are what this spike gives; the
-  walk (#528) needs the near puffs drawn past the cap and with structure in them, or dimmer
-  (`nebulae` 10 to 15).
+- **From inside**, the first version's gaussian puffs read as bright pink balls, and at 4K the
+  nearest shrank into discs at the 511 pixel cap. With the texture they read as torn clouds with
+  pale pink centres and dark pink edges and filaments, the stars of the cluster in front and behind
+  (`nebulae-529-v2.jpg`, `nebulaSize` 0.35). What a cloud nearer than its own size would show,
+  the haze all round the eye, is still missing: those puffs fade out.
 
 ## Cost
+
+With the texture, at 4K with `nebulaSize` 0.35, a frame takes 1.45 s at Hubble's framing, 2.0 s
+from 2 kpc and 1.9 s from inside, against 1.1, 1.5 and 1.4 s without the nebulae: three noises of
+four octaves over each pixel of every puff.
+
+The first version's:
 
 At 4K (supersample 2) on the M4 Max, from B's take: Hubble's framing 1.1 s a frame, the region
 from 2 kpc 1.5 s, from inside 1.4 s, the same with and without the nebulae to the tenth of a
@@ -73,14 +88,16 @@ dropped at once for not being a young knot.
 
 `Tests/Fixtures/engines/frames/nebulae.rgba` is the fixture take in `webb` with an HII region round
 every knot, which the CUDA engine is held to as it is held to `glow` (`CUDAPostTests`, PSNR 48 dB
-at least). On the CI's CPU target it gives 51.4 dB, the largest difference 30 levels and 0.11 % of
-the pixels over 8 (`glow`: 66.9 dB): the regions' edges land a rounding apart. It was written on
+at least). On the CI's CPU target it gives 51.0 dB, the largest difference 30 levels and 0.11 % of
+the pixels over 8 (`glow`: 66.9 dB): the regions' edges land a rounding apart. The puff's noise
+seed travels in 1024ths: CUDA's `half` is a float, and a seed rounded to a half on Metal alone
+drew other noise there (42 dB). It was written on
 the M4 Max, which gives the other five frames to the bit.
 
 ## Left
 
-- From inside: puffs wider than 511 pixels drawn as screen quads rather than capped points, and
-  a noise in them, as the near dust has.
+- From inside: puffs wider than 511 pixels drawn as screen quads rather than faded, for the haze
+  of a cloud the eye is in.
 - Regions shaped by the gas around the knot rather than scattered by its index.
 - The nuclei: fewer knots there is a matter for the run (star formation's rule near the
   bulges), not the renderer.

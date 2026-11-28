@@ -1198,7 +1198,7 @@ public final class Renderer {
             let source = "#define SILLAGE_NEBULAE 1\n" + (inside ? InsidePass.source : Shaders.source)
             let library = try ShaderCache.library(source, on: device)
             let built = try Self.additive(
-                "nebulaVertex", "splatFragment", writing: 0, attachments: 2, format: .rgba16Float,
+                "nebulaVertex", "nebulaFragment", writing: 0, attachments: 2, format: .rgba16Float,
                 library: library, device: device, dustRed: settings.dustReddening != 1,
                 screenLaw: inside && self.inside?.settings.dustScreen?.law != nil)
             nebulaPipelines[inside] = built
