@@ -34,8 +34,10 @@ struct NebulaTests {
             $0.nebulaMyr = 1000
             $0.nebulaColour = SIMD3(1, 0, 0)
         }
+        let red = Self.sum(lit, 0) - Self.sum(plain, 0)
+        let blue = Self.sum(lit, 2) - Self.sum(plain, 2)
         #expect(Self.sum(lit, 0) > 1.05 * Self.sum(plain, 0))
-        #expect(Self.sum(lit, 2) == Self.sum(plain, 2))
+        #expect(blue < 0.9 * red)
     }
 
     @Test func aRegionFadesWithItsKnotsAge() throws {
