@@ -1,0 +1,224 @@
+{
+  "bloomLevels": 4,
+  "camera": {
+    "mode": "fixed"
+  },
+  "look": {
+    "armPersistence": 1.6,
+    "bloomIntensity": 0.3,
+    "bloomSoftKnee": 0.6,
+    "bloomThreshold": 0.26,
+    "brightness": 0.95,
+    "columnSmoothing": 300,
+    "dustStrength": 0.45,
+    "dustWeb": 1,
+    "fieldOfView": 0.6,
+    "galaxyTint": 0,
+    "glint": 0.3,
+    "holeShadow": 0,
+    "maximumKernel": 92,
+    "minimumKernel": 1.8,
+    "noiseLevel": 0,
+    "saturation": 2.6,
+    "skyColour": [
+      0.44,
+      0.42,
+      0.39
+    ],
+    "skyLevel": 0.0006,
+    "smoothingScale": 2.17794,
+    "spikeArms": 6,
+    "spikeIntensity": 0,
+    "spikeLength": 110,
+    "spikePattern": "webb",
+    "spikeSharpness": 1,
+    "starSize": 0.5,
+    "stretch": 4.0,
+    "whitePoint": 2.6,
+    "youngWidth": 3,
+    "nebulae": 10.0,
+    "nebulaSize": 0.35,
+    "nebulaColour": [
+      1.0,
+      0.32,
+      0.55
+    ],
+    "dustReddening": 0.7
+  },
+  "name": "antennae",
+  "palette": [
+    {
+      "blend": 0.75,
+      "colour": [
+        1.18601,
+        0.97242,
+        0.72547
+      ],
+      "core": [
+        1.7107,
+        0.86447,
+        0.24981
+      ],
+      "disk": [
+        1.18601,
+        0.97242,
+        0.72547
+      ],
+      "knot": [
+        0.90099,
+        1.00892,
+        1.20316
+      ],
+      "mapping": "mix",
+      "outskirts": [
+        0.80814,
+        1.02578,
+        1.30955
+      ],
+      "young": [
+        0.8244,
+        1.00939,
+        1.42409
+      ]
+    },
+    {
+      "blend": 0.75,
+      "colour": [
+        1.18601,
+        0.97242,
+        0.72547
+      ],
+      "core": [
+        1.7107,
+        0.86447,
+        0.24981
+      ],
+      "disk": [
+        1.18601,
+        0.97242,
+        0.72547
+      ],
+      "knot": [
+        0.90099,
+        1.00892,
+        1.20316
+      ],
+      "mapping": "mix",
+      "outskirts": [
+        0.80814,
+        1.02578,
+        1.30955
+      ],
+      "young": [
+        0.8244,
+        1.00939,
+        1.42409
+      ]
+    },
+    {
+      "blend": 0.75,
+      "colour": [
+        1.18601,
+        0.97242,
+        0.72547
+      ],
+      "core": [
+        1.7107,
+        0.86447,
+        0.24981
+      ],
+      "disk": [
+        1.18601,
+        0.97242,
+        0.72547
+      ],
+      "knot": [
+        0.90099,
+        1.00892,
+        1.20316
+      ],
+      "mapping": "mix",
+      "outskirts": [
+        0.80814,
+        1.02578,
+        1.30955
+      ],
+      "young": [
+        0.8244,
+        1.00939,
+        1.42409
+      ]
+    },
+    {
+      "blend": 0.75,
+      "colour": [
+        1.18601,
+        0.97242,
+        0.72547
+      ],
+      "core": [
+        1.7107,
+        0.86447,
+        0.24981
+      ],
+      "disk": [
+        1.18601,
+        0.97242,
+        0.72547
+      ],
+      "knot": [
+        0.90099,
+        1.00892,
+        1.20316
+      ],
+      "mapping": "mix",
+      "outskirts": [
+        0.80814,
+        1.02578,
+        1.30955
+      ],
+      "young": [
+        0.8244,
+        1.00939,
+        1.42409
+      ]
+    },
+    {
+      "blend": 0.75,
+      "colour": [
+        1.18601,
+        0.97242,
+        0.72547
+      ],
+      "core": [
+        1.7107,
+        0.86447,
+        0.24981
+      ],
+      "disk": [
+        1.18601,
+        0.97242,
+        0.72547
+      ],
+      "knot": [
+        0.90099,
+        1.00892,
+        1.20316
+      ],
+      "mapping": "mix",
+      "outskirts": [
+        0.80814,
+        1.02578,
+        1.30955
+      ],
+      "young": [
+        0.8244,
+        1.00939,
+        1.42409
+      ]
+    }
+  ],
+  "starCount": 7200,
+  "version": 1,
+  "world": "telescope"
+}
