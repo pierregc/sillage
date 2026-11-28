@@ -134,6 +134,7 @@ func exportStage(_ folder: SceneFolder, options: [String], reporter: StageReport
             print(String(format: "key        %@  %.0f ms", url.path, key.milliseconds))
         }
         if let inside = export.inside { print("inside     \(inside.summary)") }
+        if let exposure = export.exposure { print("exposure   \(exposure.summary)") }
         print(String(format: "flight     keys drawn in %.1f s", Date().timeIntervalSince(started)))
         return 0
     }

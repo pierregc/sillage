@@ -395,3 +395,84 @@ random from the knots younger than 100 Myr.
 
 The pink mask is a judgement of colour; Hubble's figure moves with its thresholds, not its
 reading (every pink pixel lies in a tenth of the footprint at any sane threshold).
+
+## The look (#527)
+
+`antennae.look.json`, from `photograph` on B's 8 M take frozen at 573.3 Myr, one change at a time,
+each judged on 4K stills beside the two pictures. The stills come from one flight,
+`tools/stills_flight.py`: the wide freeze first (the exposure a flight is drawn with is its first
+frame's, as the film's will be), Hubble's framing with an exposure key, three places inside and the
+future, all at 3840 x 2160 (`export --flight-keys`). Sheet: `sheet-527.jpg` on `assets/antennae`,
+the stills in `stills-527/`.
+
+`tools/regions.py` reads the same regions on a still and on a picture at 960 px wide. `wide`: field
+stars taken out by a 7 px median, the bodies are the brightest 1.5 % of the frame, the tails the
+light from 0.03 above the sky to the bodies' edge; L and the OKLab colour of each. `heart`: the
+lit pixels split into pink, blue, cream and neutral by OKLab colour, and the dust (the ruler's
+shadow) as a share of the body.
+
+| | sky L | tails above the sky | tails a, b | bodies L | bodies a, b |
+| --- | ---: | ---: | --- | ---: | --- |
+| ground picture (panel) | 0.247 | 0.075 | -0.001, +0.001 | 0.951 | -0.007, +0.025 |
+| `photograph` with its exposure | 0.163 | 0.264 | -0.009, -0.040 | 0.908 | +0.017, +0.017 |
+| `antennae` | 0.139 | 0.120 | 0.000, -0.010 | 0.816 | +0.018, +0.005 |
+
+| Hubble's framing | L50 | L99 | pink | blue | cream | neutral | dust |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `heic0615a` | 0.424 | 0.915 | 7 % | 13 % | 27 % | 52 % | 9.7 % |
+| `photograph`, same exposure as the wide frame | 0.620 | 0.976 | 10 % | 6 % | 26 % | 58 % | 11.2 % |
+| `antennae`, -2.5 stops | 0.415 | 0.905 | 6 % | 3 % | 24 % | 67 % | 6.4 % |
+
+The colours of the classes are measured too: the look's pink, (1, 0.54, 0.58) in linear light,
+and blue, (0.79, 0.73, 1), sit near Hubble's (1, 0.52, 0.65) and (0.70, 0.69, 1).
+
+What moved, in order:
+
+- **The tails' colour.** `photograph`'s outskirts are a vivid pale blue; the ground picture's tails
+  are neutral grey. Outskirts (-0.015, -0.045) in OKLab at unit luminance, disk a light cream
+  (0.012, 0.045), core a warm yellow (0.05, 0.14): the tails grey-blue, the bodies cream with
+  yellow cores.
+- **No measured exposure.** `exposure` solves brightness and stretch on the frame, and on this
+  frame the lit pixels are mostly the southern tail's fan, so it lifted the tails to hold their
+  median. Lower targets jump as the tails fall under the lit threshold. The look gives brightness
+  0.95 and stretch 4 instead (the solver's answer at 0.24 / 0.96 was brightness 0.86 and stretch
+  2.2): the tails at a sixth of the bodies' light above the sky, the bodies near white. A fixed
+  exposure also holds through a flight that starts somewhere else, since a flight measures on its
+  first frame.
+- **Dust at 0.45, reddening 0.7.** At 1 the lanes are thick and orange, and a brown thread runs
+  along both tails where the ground picture has none. At 0.45 the lanes cross the bodies and the
+  tails' thread fades.
+- **Hubble's framing at -2.5 stops.** Held at the wide frame's exposure the heart is two stops too
+  bright (L50 0.62). The film's key at Hubble's framing carries the trim.
+- **Young stars blue, knots blue-white, nebulae pink.** With the knots pink (#315's choice) every
+  young region tints the bodies lavender and the heart turns 23 to 36 % pink. The knots' own light
+  is a young cluster's, blue-white; the pink is #529's nebulae, `nebulae` 10 at `nebulaSize` 0.35,
+  colour (1, 0.32, 0.55). Pink falls to Hubble's share and the arcs turn blue.
+- **Bloom 0.3** (0.5 in `photograph`): the cores, where the knots crowd (#529's measure), were
+  plateaus a kiloparsec wide; the bloom was half of that.
+- **Saturation 2.6, young (-0.007, -0.06).** Bluer young stars give Hubble's blue share and a
+  lavender heart; warmer ones its cream share and no blue. This is between.
+
+Tried and left: the ramp's blend at 0.3 or 0 (the population colours alone): the knots crowding the
+nuclei carry the brightest percent and everything else goes dark and lavender; a white point of 3.2
+to 5 changes little once the cores are this far over it; kernel widths 2 to 3 for the bulge and the
+knots widen the plateau.
+
+**The freeze stays at 573.3 Myr.** At 564 the heart is more compact and closer to Hubble's hook,
+at 580 the wide frame's nuclei are one round body; 573.3 is where Hubble's frame lands at the sky's
+turn (#526), and both pictures read there (`stills-527`, third row of the sheet).
+
+**Inside** (0.35 kpc from the densest red region, 1.2 kpc from NGC 4038's core, 0.35 kpc into the
+blue overlap region between the nuclei, all found by `tools/places.py` at the freeze): the NGC
+2207 film's light `inside` settings with 128 stars a particle. The red region reads as torn pink
+clouds over the stars, the core as a yellow glow with its grains in silhouette. The automatic
+exposure takes 1.3 to 1.5 stops off. Seen from inside, the nebulae are still the clouds #529 drew,
+not a veil round the eye.
+
+**The future** from the wide view, the exposure held: the merger at 601 Myr has a pink-white
+starburst core, then the remnant settles (638, 675) with no jump; the frame darkens only as the
+tails spread.
+
+What the look cannot change: the heart is larger and rounder than Hubble's (it fills 74 % of
+Hubble's frame against 56 %), the southern tail opens into a fan, and the knots crowd the nuclei
+where Hubble's red avoids them.
