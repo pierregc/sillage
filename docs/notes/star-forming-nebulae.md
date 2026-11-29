@@ -71,6 +71,37 @@ region from 120 pc inside it, each beside the same view without.
   (`nebulae-529-v2.jpg`, `nebulaSize` 0.35). What a cloud nearer than its own size would show,
   the haze all round the eye, is still missing: those puffs fade out.
 
+## Finer regions, and their time (#543)
+
+Pierre on the Antennae film: the regions were balls all of one size, two whole rings where Hubble has
+two arcs, and they blinked while time ran. Hubble's are filaments as fine as the dust lanes, of every
+size, and fewer. What changed, all off by default:
+
+- **Sizes** (`nebulaSizes`): each region's radius times 2^(w(2h-1)), h a hash of its knot, so a look
+  holds large complexes and specks; its light goes with its area.
+- **Stretch** (`nebulaStretch`): the puffs strung along the disk's rotation at the knot, that many
+  radii either way, a third as far across, each puff drawn as an ellipse along the filament's direction
+  on the frame. The direction rides in the puff's noise seed (sixteen steps over half a turn), and a
+  negative core flags a stretched puff.
+- **The web** (`nebulaWeb`, Metal): young knots are drawn into the dust web's carrier in the nebula's
+  targets, and the web's resolve lights that gas in the nebula's colour. The regions then follow the
+  filaments the dust already draws, which no placement of balls does. The rule of #542 does the rest:
+  fewer regions where the gas is only dense, more where it is squeezed.
+- **Time**: with any of the above, a region's light is `e^(-a/τ)(1 - e^(-3a/τ))` normalised to a peak
+  of one (×2.1185), a in megayears since the knot formed: it rises over about a third of τ and fades
+  slowly, where it used to arrive whole. `nebulaSeconds` sets τ, in an export, to the megayears the video
+  crosses in that many seconds (`TakeExport.pace`, over a second round each frame, the span clipped to
+  the flight) when that is longer than `nebulaMyr`, and lowers the light by as much, so the total stays.
+
+Measured on a 12 s clip at Hubble's framing, time running 520 to 600 Myr, the Antennae look with
+sizes 1, stretch 2, web 8 and a 3 s floor: each region rises in about a second and stays three or more.
+`references/antennae/tools/flicker.py` reads pink per 24 px block against its
+own one second mean; the steepest change left is a starburst fading over a second and a half.
+
+One trap on the way: the light was renamed in the shader and a second `fade` declared below it, which
+the nebula's own library (built with `SILLAGE_NEBULAE`) refused. The renderer then draws without the
+regions, by design, and said nothing; it now says so on stderr.
+
 ## Cost
 
 With the texture, at 4K with `nebulaSize` 0.35, a frame takes 1.45 s at Hubble's framing, 2.0 s

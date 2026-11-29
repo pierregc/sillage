@@ -82,6 +82,23 @@ public struct RenderLook: Sendable, Equatable {
     public var nebulaSize: Float
     /// The megayears over which its light fades as its stars blow the gas away.
     public var nebulaMyr: Float
+    /// The fewest seconds of video a region's light lasts while time runs (#543): over a fast time
+    /// track `nebulaMyr` widens to as many megayears as the video runs through in that time, and
+    /// the light drops by the same factor, so the pink keeps its amount and stops blinking. Zero,
+    /// the default, keeps `nebulaMyr` whatever the pace. A flight's export only.
+    public var nebulaSeconds: Float
+    /// How far the regions' sizes spread, in octaves either way (#543): a knot's region drawn
+    /// between half and twice `nebulaSize` at 1, its light rising with its area so a big complex
+    /// glows like one and joins its neighbours. Zero, the default, draws every region the same.
+    public var nebulaSizes: Float
+    /// How far a region's puffs are strung along its disk's rotation, in its radii (#543): star
+    /// forming complexes sheared into arcs and filaments, as the dust web's are, rather than round
+    /// spots. Zero, the default, scatters them round the knot as before.
+    public var nebulaStretch: Float
+    /// How brightly the young knots light the gas round them in the dust web's filaments (#543):
+    /// the regions drawn as the web's lanes are, thin and torn, where it is drawn. Zero, the
+    /// default, draws none. Metal only.
+    public var nebulaWeb: Float
     /// Its colour, linear sRGB; Halpha's with Hbeta and [OIII] by default, as `hiiColour` has it.
     public var nebulaColour: SIMD3<Float>
     /// How much more the dust takes from blue and green than from red, against the reddening
@@ -139,6 +156,10 @@ public struct RenderLook: Sendable, Equatable {
         nebulae: Float = 0,
         nebulaSize: Float = 0.15,
         nebulaMyr: Float = 5,
+        nebulaSeconds: Float = 0,
+        nebulaSizes: Float = 0,
+        nebulaStretch: Float = 0,
+        nebulaWeb: Float = 0,
         nebulaColour: SIMD3<Float> = SIMD3(1, 0.34, 0.30),
         dustReddening: Float = 1,
         oldWidth: Float = 1,
@@ -179,6 +200,10 @@ public struct RenderLook: Sendable, Equatable {
         self.nebulae = nebulae
         self.nebulaSize = nebulaSize
         self.nebulaMyr = nebulaMyr
+        self.nebulaSeconds = nebulaSeconds
+        self.nebulaSizes = nebulaSizes
+        self.nebulaStretch = nebulaStretch
+        self.nebulaWeb = nebulaWeb
         self.nebulaColour = nebulaColour
         self.dustReddening = dustReddening
         self.oldWidth = oldWidth
@@ -231,6 +256,10 @@ public struct RenderLook: Sendable, Equatable {
         out.nebulae = f(a.nebulae, b.nebulae)
         out.nebulaSize = f(a.nebulaSize, b.nebulaSize)
         out.nebulaMyr = f(a.nebulaMyr, b.nebulaMyr)
+        out.nebulaSeconds = f(a.nebulaSeconds, b.nebulaSeconds)
+        out.nebulaSizes = f(a.nebulaSizes, b.nebulaSizes)
+        out.nebulaStretch = f(a.nebulaStretch, b.nebulaStretch)
+        out.nebulaWeb = f(a.nebulaWeb, b.nebulaWeb)
         out.nebulaColour = a.nebulaColour + (b.nebulaColour - a.nebulaColour) * u
         out.dustReddening = f(a.dustReddening, b.dustReddening)
         out.oldWidth = f(a.oldWidth, b.oldWidth)
@@ -352,6 +381,10 @@ extension RenderLook: Codable {
             nebulae: try c.value(.nebulae, or: d.nebulae),
             nebulaSize: try c.value(.nebulaSize, or: d.nebulaSize),
             nebulaMyr: try c.value(.nebulaMyr, or: d.nebulaMyr),
+            nebulaSeconds: try c.value(.nebulaSeconds, or: d.nebulaSeconds),
+            nebulaSizes: try c.value(.nebulaSizes, or: d.nebulaSizes),
+            nebulaStretch: try c.value(.nebulaStretch, or: d.nebulaStretch),
+            nebulaWeb: try c.value(.nebulaWeb, or: d.nebulaWeb),
             nebulaColour: try c.value(.nebulaColour, or: d.nebulaColour),
             dustReddening: try c.value(.dustReddening, or: d.dustReddening),
             oldWidth: try c.value(.oldWidth, or: d.oldWidth),

@@ -749,6 +749,7 @@ public final class TakeExport {
         else { throw RecordingFile.Failure.truncated }
         var views = [shot.camera]
         var stops = 0.0
+        var paced = false
         renderer.inside = nil
         renderer.skyTurn = .zero
         if case .flight(let flight, _, let rate) = cameras {
@@ -776,6 +777,7 @@ public final class TakeExport {
             }
             stops = trims?.stops(atSeconds: seconds) ?? 0
             shot.look = InsideExposure.trimmed(shot.look, stops: stops)
+            paced = Self.paced(&shot.look, megayearsPerSecond: pace(of: flight, atSeconds: seconds))
             if interval > 0, var report = inside {
                 report.deepestTrim = max(report.deepestTrim, stops)
                 report.mostRenders = max(report.mostRenders, views.count - 1)
@@ -792,7 +794,38 @@ public final class TakeExport {
                 inside = report
             }
         }
-        if exposure != nil || stops > 0 { renderer.apply(exposure?.applied(to: shot.look) ?? shot.look) }
+        if exposure != nil || stops > 0 || paced {
+            renderer.apply(exposure?.applied(to: shot.look) ?? shot.look)
+        }
         return (shot, views)
+    }
+
+    /// Megayears of the take a second of the flight runs through at `seconds`, over the second
+    /// around it (#543).
+    func pace(of flight: Flight, atSeconds seconds: Double) -> Double {
+        let megayears = TimeTrack.megayears(of: take.recording)
+        guard megayears.count > 1 else { return 0 }
+        func myr(_ at: Double) -> Double {
+            let position = flight.captured(atSeconds: min(max(at, 0), flight.seconds))
+            let low = min(max(Int(position.rounded(.down)), 0), megayears.count - 1)
+            let high = min(low + 1, megayears.count - 1)
+            let share = min(max(position - Double(low), 0), 1)
+            return megayears[low] + (megayears[high] - megayears[low]) * share
+        }
+        let low = max(seconds - 0.5, 0), high = min(seconds + 0.5, flight.seconds)
+        guard high > low else { return 0 }
+        return abs(myr(high) - myr(low)) / (high - low)
+    }
+
+    /// An HII region's light held for `nebulaSeconds` of video at least (#543): its life widened
+    /// to the megayears the video runs through in that time and its light lowered by as much, so
+    /// as many regions glow as before and none comes and goes in a few frames. True when it moved.
+    static func paced(_ look: inout RenderLook, megayearsPerSecond: Double) -> Bool {
+        guard look.nebulae > 0, look.nebulaSeconds > 0 else { return false }
+        let lasting = Float(megayearsPerSecond) * look.nebulaSeconds
+        guard lasting > look.nebulaMyr else { return false }
+        look.nebulae *= look.nebulaMyr / lasting
+        look.nebulaMyr = lasting
+        return true
     }
 }

@@ -891,8 +891,8 @@ public final class Renderer {
                 let pipeline = nebulaPipeline(inside: deep != nil)
             else { return }
             var nebula = [
-                SIMD4<Float>(settings.nebulae, settings.nebulaSize, settings.nebulaMyr, 0),
-                SIMD4<Float>(settings.nebulaColour, 0),
+                SIMD4<Float>(settings.nebulae, settings.nebulaSize, settings.nebulaMyr, settings.nebulaSizes),
+                SIMD4<Float>(settings.nebulaColour, settings.nebulaStretch),
             ]
             encoder.setRenderPipelineState(pipeline)
             encoder.setVertexBytes(&nebula, length: MemoryLayout<SIMD4<Float>>.stride * 2, index: 24)
@@ -959,6 +959,36 @@ public final class Renderer {
                     drawParts(
                         encoder, massive: web.carrierPipeline,
                         tracers: traced == nil ? nil : web.tracerCarrier)
+                    encoder.endEncoding()
+                }
+                // The young knots' gas, carried apart and lit in the HII colour (#543).
+                if settings.nebulaWeb > 0, !settings.plain, !parts.massive.isEmpty,
+                    let encoder = buffer.makeRenderCommandEncoder(
+                        descriptor: descriptor([web.nebulaTargets.carrier, web.nebulaTargets.tags]))
+                {
+                    encoder.setVertexBuffer(drawnBuffer, offset: positionOffset, index: 0)
+                    encoder.setVertexBuffer(formationBuffer, offset: 0, index: 8)
+                    encoder.setVertexBuffer(luminosityBuffer, offset: 0, index: 2)
+                    encoder.setVertexBuffer(componentBuffer, offset: 0, index: 3)
+                    encoder.setVertexBuffer(galaxyBuffer, offset: 0, index: 5)
+                    encoder.setVertexBuffer(frameBuffer, offset: 0, index: 6)
+                    encoder.setVertexBuffer(smoothingBuffer, offset: 0, index: 7)
+                    encoder.setVertexBuffer(traitBuffer, offset: 0, index: 10)
+                    encoder.setVertexBytes(&uniforms, length: uniformsLength, index: 4)
+                    if let within {
+                        var both = InsideSplatUniforms(
+                            splat: uniforms,
+                            inside: InsideUniforms(
+                                within, camera: camera, next: next, settings: settings, splat: uniforms))
+                        encoder.setVertexBytes(
+                            &both, length: MemoryLayout<InsideSplatUniforms>.stride, index: 4)
+                    }
+                    encoder.setVertexBytes(&webUniforms, length: webLength, index: 13)
+                    var nebula = SIMD4<Float>(settings.nebulaWeb, settings.nebulaMyr, 0, 0)
+                    encoder.setVertexBytes(&nebula, length: MemoryLayout<SIMD4<Float>>.stride, index: 24)
+                    encoder.setRenderPipelineState(web.nebulaCarrier)
+                    encoder.drawPrimitives(
+                        type: .point, vertexStart: parts.massive.lowerBound, vertexCount: parts.massive.count)
                     encoder.endEncoding()
                 }
 
@@ -1055,6 +1085,14 @@ public final class Renderer {
                         encoder.setFragmentTexture(target.tags, index: 2)
                         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
                     }
+                }
+                if settings.nebulaWeb > 0 && !settings.plain {
+                    var glow = SIMD4<Float>(settings.nebulaColour, 1)
+                    encoder.setRenderPipelineState(web.webGlow)
+                    encoder.setFragmentBytes(&glow, length: MemoryLayout<SIMD4<Float>>.stride, index: 2)
+                    encoder.setFragmentTexture(web.nebulaTargets.carrier, index: 1)
+                    encoder.setFragmentTexture(web.nebulaTargets.tags, index: 2)
+                    encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
                 }
 
             case .stars:
@@ -1205,6 +1243,7 @@ public final class Renderer {
             return built
         } catch {
             nebulaeUnavailable = true
+            FileHandle.standardError.write(Data("nebulae: drawn without them, \(error)\n".utf8))
             return nil
         }
     }

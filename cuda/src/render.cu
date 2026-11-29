@@ -357,8 +357,8 @@ __global__ void nebulaVertex(Massive m, Frame f, Range range, float4 nebula, flo
                              Large large) {
     uint index = blockIdx.x * blockDim.x + threadIdx.x;
     if (index >= range.count * 6u) { return; }
-    Splat splat = nebulaSplat(range.first * 6u + index, m.positions, m.formation, m.luminosity, m.component, f.u,
-                              f.stellar, nebula, colour);
+    Splat splat = nebulaSplat(range.first * 6u + index, m.positions, m.formation, m.luminosity, m.component,
+                              m.galaxy, f.frames, f.u, f.stellar, nebula, colour);
     drawSplat(splat, layNebula, targets, large);
 }
 
