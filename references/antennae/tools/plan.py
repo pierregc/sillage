@@ -2,11 +2,16 @@
 eccentricity 0.95 (#524), one row a scene: its name and make_scene.py's overrides. Without ranges, round 1's.
 plan.py <out.csv> <count> <seed> --around <sweep.csv> <best n> <shrink>: round 2, the same hypercube packed
 round each of the best n rows of a sweep (ranges shrunk by <shrink> about each)."""
-import csv, sys
+import csv, os, sys
 import numpy as np
 
 ROUND1 = {"pericentre": (7, 14), "eccentricity": (0.92, 0.98), "i1": (40, 80), "i2": (40, 80),
           "w1": (0, 60), "w2": (30, 90), "massRatio": (0.8, 1.0), "diskScale": (0.5, 1.0)}
+# #546, Hubble first: closer, smaller disks (a heart the size of Hubble's), a wider second inclination
+HUBBLE_FIRST = {"pericentre": (5, 12), "eccentricity": (0.90, 0.97), "i1": (40, 80), "i2": (30, 80),
+                "w1": (0, 60), "w2": (20, 90), "massRatio": (0.75, 1.0), "diskScale": (0.4, 0.9)}
+if os.environ.get("RANK") == "hubble_total":
+    ROUND1 = HUBBLE_FIRST
 FIXED = {"node": "descending"}
 FAMILY = 0.25  # scenes closer than this in the unit hypercube (rms over the parameters) are one family
 
@@ -23,7 +28,8 @@ def main(argv):
     out, count, seed = argv[0], int(argv[1]), int(argv[2]); rng = np.random.default_rng(seed); rows = []
     if "--around" in argv:
         k = argv.index("--around"); sweep, best, shrink = argv[k + 1], int(argv[k + 2]), float(argv[k + 3])
-        ranked = sorted((r for r in csv.DictReader(open(sweep)) if r.get("kept") == "yes"), key=lambda r: -float(r["score"]))
+        rank = os.environ.get("RANK", "score")  # hubble_total ranks by the Hubble-first score (#541)
+        ranked = sorted((r for r in csv.DictReader(open(sweep)) if r.get("kept") == "yes"), key=lambda r: -float(r.get(rank) or 0))
         top = []
         for r in ranked:  # the best of different families
             if len(top) < best and all(distance(r, t) > FAMILY for t in top):

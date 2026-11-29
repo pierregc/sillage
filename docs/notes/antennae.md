@@ -549,5 +549,50 @@ to the merger.
   (the transient `StarFormation.compressionFloor` documents), and a boost of 20 multiplies what passes
   any floor. Before the first passage v3 forms five times v0's rate; the burst after the second
   passage stays 4.6 times the rate between the passages (v0: 3.7).
-- The shape of the heart does not move: the rule places the pink, the orbit places the bodies. The
-  sweep of #546 runs with v3.
+- The shape of the heart does not move: the rule places the pink, the orbit places the bodies.
+- Pierre, on the stills at Hubble's framing: keep the compression, but fewer regions; Hubble has two
+  arcs of them, v3 draws two whole rings. v4 (floor 45) gathers them into arcs, and the sweep of #546
+  runs with it from its 90th scene on (the first 89 with v3).
+
+## A score that puts Hubble first (#541)
+
+`match` scores total light: at Hubble's framing it sees the bodies' outline and nothing of the
+pink, the blue or the dust, which is what makes `heic0615a` recognisable. `tools/hubble_score.py`
+reads them on the take, with no rendering, at each stored frame of a window and round a view:
+
+- **Hubble's frame follows from the wide view** as the sky has it: the same direction, turned 30.6
+  degrees, 20.93 kpc across, centred where `hubble-frame.json` puts it. Both pictures are taken from
+  Earth; the view is searched once, the scene placed so the two nuclei's middle lands where the wide
+  picture has it.
+- **Hubble's part (70 %)**: its outline (match's soft isophotes, same levels and blur, on
+  `heic-at.map.json`), 0.30; the pink, knots under 10 Myr against the H-alpha pixels (#529's
+  definition), 0.20; the blue, stars formed 10 to 100 Myr ago against the blue pixels, 0.10; the dust,
+  the gas column against the lanes' pixels (darker than 0.6 of the light round them at 12 px, not
+  blue), 0.15; the nuclei, exp(-mean offset / 1 kpc), 0.15; the heart's size, its lit share of the
+  frame against the picture's, 0.10. The colour maps are compared at about half a kiloparsec, the
+  same zones rather than the same knots.
+- **The wide picture's part (30 %)**: match's isophotes on its map; on B at the matched view it gives
+  0.661 where `match` gave 0.650.
+
+On B's 8 M take, the search 5 degrees either way at each frame:
+
+| moment | total | Hubble | wide | outline | pink | blue | dust | nuclei (kpc) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 548.5 | 0.415 | 0.400 | 0.449 | 0.57 | 0.20 | 0.00 | 0.35 | 1.28, 1.30 |
+| 554.8 | 0.452 | 0.446 | 0.466 | 0.64 | 0.14 | 0.04 | 0.46 | 1.01, 1.03 |
+| **561.1** | **0.481** | **0.471** | 0.505 | 0.73 | 0.04 | 0.26 | 0.54 | 1.10, 1.11 |
+| 567.5 | 0.470 | 0.434 | 0.553 | 0.69 | 0.02 | 0.25 | 0.49 | 1.14, 1.16 |
+| 573.8, the freeze of #526 | 0.423 | 0.321 | 0.661 | 0.62 | 0.08 | 0.14 | 0.13 | 3.14, 1.44 (match's view) |
+| 589.7 | 0.417 | 0.340 | 0.596 | 0.49 | 0.00 | 0.07 | 0.49 | 1.22, 1.24 |
+
+Hubble prefers 561 Myr, 26 after the second passage (Karl's 20), where the wide picture scores less;
+the freeze of #526 was Hubble's worst moment of the window. Over the 30 finalists of #525 at 500 k the
+best are r1-1-140 (A, 0.490 at 615 Myr), r2-2-03-05 (0.487) and B (0.473): none much above B, which is
+what #546's sweep with smaller disks and the star formation of #542 is for. Several finalists put the
+bigger disk in the south (the nuclei 7.8 kpc off, swapped): the score counts it against them.
+
+`tools/hubble.sh` runs it on a sweep's scene; `preview.sh` takes `$RULE` (the scene's
+`starFormationRule`) and `$HUBBLE`, `row.py` writes the best moment's figures in `sweep.csv`, and
+`plan.py` and `pick.py` rank by them with `RANK=hubble_total`; `tools/hubble_rounds.sh` chains the
+rounds of #546 (round 1 over plan.py's Hubble-first ranges, round 2 round the best five families,
+the best 20 again at 1 M).
