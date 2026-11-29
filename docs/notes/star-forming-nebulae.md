@@ -105,6 +105,16 @@ lit pixels pink at Hubble's framing, where Hubble has 7 %). Two shapes on that s
 (`nebulaGlowFragment`, Metal): `nebulaFloor` is taken off it, so the thin haze of knots lights nothing
 while their crowded complexes still do, and `nebulaCeiling` caps it softly, `c (1 - e^(-x/c))`.
 
+A fixed ceiling could not please both moments: the one that kept the passage sparing left the arcs at
+the photograph's moment too faint, and the reverse. Pierre asked for it adaptive. On B's take 7 200 knots
+formed in the 4 Myr before 545 Myr, 1 085 before 573, and the take's median over its frames is 1 280.
+`nebulaCrowd` (TakeExport, per frame) multiplies the puffs, the web's glow and its ceiling by
+(1280 / young)^c when young is above the median. At 0.8, with the web at 5 under a ceiling of 0.4, the
+passage falls between the ceilings of 0.2 and 0.05 and the photograph's moment keeps 7 % of its lit
+pixels pink, Hubble's share; the merger (620 Myr) 6 %. Measuring it also showed the web's glow was not
+paced with the puffs when time ran fast: its knots lived longer and each kept its light, so it grew
+with the pace. It is lowered with them now.
+
 One trap on the way: the light was renamed in the shader and a second `fade` declared below it, which
 the nebula's own library (built with `SILLAGE_NEBULAE`) refused. The renderer then draws without the
 regions, by design, and said nothing; it now says so on stderr.

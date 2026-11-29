@@ -81,6 +81,9 @@ extension LookFile.Group {
                     note:
                         "While time runs fast, the fewest seconds of video a region stays, its light spread thinner."
                 ),
+                .slider(
+                    "HII light in a burst", \.nebulaCrowd, 0...2,
+                    note: "Above 0, a burst of young knots lowers their light, so the regions stay sparing."),
                 .slider("HII region sizes (octaves)", \.nebulaSizes, 0...2),
                 .slider("HII region stretch (radii)", \.nebulaStretch, 0...5),
                 .slider(
