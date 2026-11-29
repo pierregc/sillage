@@ -476,3 +476,46 @@ tails spread.
 What the look cannot change: the heart is larger and rounder than Hubble's (it fills 74 % of
 Hubble's frame against 56 %), the southern tail opens into a fan, and the knots crowd the nuclei
 where Hubble's red avoids them.
+
+## The film (#528)
+
+Two minutes, one continuous flight written by `tools/flights.py` from the two matches and the places
+`tools/places.py` finds in the take at the freeze, drawn with `antennae.look.json`, then composed
+by `tools/compose.py` (`picture-film.py film` twice, layout `slide`). Pierre's plan, the seconds as
+they came out:
+
+| seconds | what | time of the take |
+| --- | --- | --- |
+| 0 to 29 | the two galaxies apart, the first passage, the tails growing, the return and the second passage, seen from 55 degrees above the orbit's plane and turning into the wide view | 160 to 566 Myr: slow round the first passage, fast between, slow again |
+| 29 to 42 | time easing into the freeze on the wide picture's view (`picture-film.py key --fit height`), the picture beside it from 32.4 to 41.7 s with the title | frozen at 573.3 |
+| 42 to 54 | full screen again, the camera closing on the heart at Hubble's framing (`match-hubble.json`, -2.5 stops), Hubble's picture beside it from 46.4 to 53.7 s | frozen |
+| 54 to 91 | inside: along the edge of NGC 4039's disk just above its plane, down through it into the overlap region between the nuclei, by NGC 4038's core, into the red region beside it, paced by nearness | frozen |
+| 91 to 98 | out to the heart, both bodies filling a frame 26 kpc tall, rolled level so the heart stands up (the dust lane between the lobes at the top) | frozen |
+| 98 to 120 | time runs: the merger at 601, the remnant settling by 675, the tails falling back, the frame widening to 57 kpc | 573.3 to 700 |
+
+- **Between the two pictures** Pierre asked for the whole screen back on Sillage while it reframes on
+  Hubble's view, then a new split: the two holds are apart (42 to 46 s), each with its own push in and
+  out.
+- **The places.** NGC 4039's disk is the flatter of the two at the freeze (0.66 kpc thick against
+  1.7 wide within 4 kpc of its core, from the least axis of its disk stars; NGC 4038's is 0.82 against
+  1.89), so the walk runs along its edge, the roll laying its plane level across the frame. The red
+  region is the densest kiloparsec of knots under 10 Myr away from the cores (111 knots), beside
+  NGC 4038; the overlap region the densest of stars formed 10 to 100 Myr ago, between the nuclei.
+- **Exposure.** The look has no measured exposure, so the film keeps one throughout; keys trim it
+  (-2.5 stops on Hubble's framing, the heart and the future, -1.5 coming out), and inside the
+  automatic exposure takes up to 4.8 stops off. Through the merger (98 to 120 s, read at two frames a
+  second on the 4K master) the mean falls smoothly as the frame widens, by 2.3 levels of 255 at most
+  between two readings, and the brightest percent dips as the cores meet and rises again with the
+  burst: no jump, no darkening.
+- **Inside settings**: the NGC 2207 film's light ones (stars as points 6 to 14 kpc out, glow haze 5,
+  fade 0.5, two renders a frame at most) with 128 stars a particle, which the stills of #527 were
+  judged with.
+
+The claim, for the description: the shapes are the stars' tides, computed; the gas is drawn, not
+computed (no pressure or shocks), so the red regions and the dust are where the run formed and kept
+its grains, not a model of the starburst.
+
+**Costs** on the M4 Max (2026-11-28): the 1080p preview 31 min (1.9 frames a second); the 4K ProRes
+master 78 min of drawing and 88 min in all with the automatic exposure's pass, 0.8 frames a second
+(up to 128 M point stars and two renders a frame inside), 9.3 GB; composing the two splits with
+x265, 13 min (the intermediate at `veryfast`, the film at `medium`, CRF 14, 2.4 GB).
