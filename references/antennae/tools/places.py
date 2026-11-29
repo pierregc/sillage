@@ -26,24 +26,29 @@ def densest(p, avoid, cell=0.4, near=1.5):
             return p[k].mean(0), int(counts[o]), int(k.sum())
     return None
 
-s, myr = sys.argv[1], float(sys.argv[2])
-t, xyz, comp, galaxy = read_frame(s, myr)
-path = f"{s}/take.sillage"; f = open(path, "rb"); f.read(16); h = json.loads(f.read(struct.unpack("<Q", f.read(8))[0])); base = f.tell(); n = h["particleCount"]
-form = np.fromfile(path, np.float32, n, offset=base + 2 * 4 * n) * 4.714
-cores = [core(xyz[(comp == 4) & (galaxy == g)]) for g in (0, 1)]
-out = {"myr": round(float(t), 2), "cores": [[round(float(x), 3) for x in c] for c in cores]}
-red = (comp == 2) & (form <= t) & (form > t - 10)
-blue = (comp == 2) & (form <= t - 10) & (form > t - 100)
-r = densest(xyz[red], cores, cell=1.0); out["red"] = {"at": [round(float(x), 3) for x in r[0]], "cell": r[1], "within_0.6": r[2], "of": int(red.sum())}
-b = densest(xyz[blue], cores + [r[0]]); out["blue"] = {"at": [round(float(x), 3) for x in b[0]], "cell": b[1], "within_0.6": b[2], "of": int(blue.sum())}
-out["separation"] = round(float(np.linalg.norm(cores[0] - cores[1])), 2)
-# each disk's plane now: the least axis of its disk stars within 4 kpc of its core, with its thickness
-# against its width (kpc, root mean square)
-out["planes"] = []
-for g in (0, 1):
-    q = xyz[(galaxy == g) & (comp == 0)] - cores[g]
-    q = q[np.linalg.norm(q, axis=1) < 4]
-    w, v = np.linalg.eigh(np.cov(q.T))
-    out["planes"].append({"normal": [round(float(x), 4) for x in v[:, 0]],
-                          "thickness": round(float(np.sqrt(w[0])), 2), "width": round(float(np.sqrt(w[2])), 2)})
-print(json.dumps(out, indent=1))
+def main():
+    s, myr = sys.argv[1], float(sys.argv[2])
+    t, xyz, comp, galaxy = read_frame(s, myr)
+    path = f"{s}/take.sillage"; f = open(path, "rb"); f.read(16); h = json.loads(f.read(struct.unpack("<Q", f.read(8))[0])); base = f.tell(); n = h["particleCount"]
+    form = np.fromfile(path, np.float32, n, offset=base + 2 * 4 * n) * 4.714
+    cores = [core(xyz[(comp == 4) & (galaxy == g)]) for g in (0, 1)]
+    out = {"myr": round(float(t), 2), "cores": [[round(float(x), 3) for x in c] for c in cores]}
+    red = (comp == 2) & (form <= t) & (form > t - 10)
+    blue = (comp == 2) & (form <= t - 10) & (form > t - 100)
+    r = densest(xyz[red], cores, cell=1.0); out["red"] = {"at": [round(float(x), 3) for x in r[0]], "cell": r[1], "within_0.6": r[2], "of": int(red.sum())}
+    b = densest(xyz[blue], cores + [r[0]]); out["blue"] = {"at": [round(float(x), 3) for x in b[0]], "cell": b[1], "within_0.6": b[2], "of": int(blue.sum())}
+    out["separation"] = round(float(np.linalg.norm(cores[0] - cores[1])), 2)
+    # each disk's plane now: the least axis of its disk stars within 4 kpc of its core, with its thickness
+    # against its width (kpc, root mean square)
+    out["planes"] = []
+    for g in (0, 1):
+        q = xyz[(galaxy == g) & (comp == 0)] - cores[g]
+        q = q[np.linalg.norm(q, axis=1) < 4]
+        w, v = np.linalg.eigh(np.cov(q.T))
+        out["planes"].append({"normal": [round(float(x), 4) for x in v[:, 0]],
+                              "thickness": round(float(np.sqrt(w[0])), 2), "width": round(float(np.sqrt(w[2])), 2)})
+    print(json.dumps(out, indent=1))
+
+
+if __name__ == "__main__":
+    main()
