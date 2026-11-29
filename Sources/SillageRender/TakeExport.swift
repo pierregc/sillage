@@ -109,6 +109,10 @@ public final class TakeExport {
     public private(set) var inside: InsideReport?
     /// The frame of a video drawn before this one, for the speeds the report gives.
     private var before: (played: Double, captured: Double, eye: SIMD3<Float>)?
+    /// When the knots that light HII regions formed, in megayears, sorted; and the take's usual
+    /// count of them alive at once (#543), made on the first frame that asks.
+    private var knotBirths: [Double]?
+    private var usualYoung = 0.0
 
     public enum Failure: Error, CustomStringConvertible, Equatable {
         case trackForAnotherTake(track: Int, take: Int)
@@ -777,7 +781,11 @@ public final class TakeExport {
             }
             stops = trims?.stops(atSeconds: seconds) ?? 0
             shot.look = InsideExposure.trimmed(shot.look, stops: stops)
+            let crowded = Self.crowded(
+                &shot.look, young: young(atCaptured: frame.captured, within: Double(look.look.nebulaMyr)),
+                usual: usualYoung)
             paced = Self.paced(&shot.look, megayearsPerSecond: pace(of: flight, atSeconds: seconds))
+            paced = paced || crowded
             if interval > 0, var report = inside {
                 report.deepestTrim = max(report.deepestTrim, stops)
                 report.mostRenders = max(report.mostRenders, views.count - 1)
@@ -819,14 +827,69 @@ public final class TakeExport {
     }
 
     /// An HII region's light held for `nebulaSeconds` of video at least (#543): its life widened
-    /// to the megayears the video runs through in that time and its light lowered by as much, so
-    /// as many regions glow as before and none comes and goes in a few frames. True when it moved.
+    /// to the megayears the video runs through in that time and its light lowered by as much, the
+    /// glow in the web's with it, so as many regions glow as before and none comes and goes in a
+    /// few frames. True when it moved.
     static func paced(_ look: inout RenderLook, megayearsPerSecond: Double) -> Bool {
-        guard look.nebulae > 0, look.nebulaSeconds > 0 else { return false }
+        guard look.nebulae > 0 || look.nebulaWeb > 0, look.nebulaSeconds > 0 else { return false }
         let lasting = Float(megayearsPerSecond) * look.nebulaSeconds
         guard lasting > look.nebulaMyr else { return false }
-        look.nebulae *= look.nebulaMyr / lasting
+        let share = look.nebulaMyr / lasting
+        look.nebulae *= share
+        look.nebulaWeb *= share
         look.nebulaMyr = lasting
         return true
+    }
+
+    /// The HII regions' light lowered while more knots are young than the take usually has
+    /// (#543): by (usual / young)^`nebulaCrowd`, the puffs, the web's glow and its ceiling alike,
+    /// so a burst does not flood the bodies while a quiet moment keeps its regions. True when
+    /// it moved.
+    static func crowded(_ look: inout RenderLook, young: Double, usual: Double) -> Bool {
+        guard look.nebulaCrowd > 0, usual > 0, young > usual else { return false }
+        let share = Float(pow(usual / young, Double(look.nebulaCrowd)))
+        look.nebulae *= share
+        look.nebulaWeb *= share
+        look.nebulaCeiling *= share
+        return true
+    }
+
+    /// Knots formed in the `within` megayears before the take's moment at `captured`.
+    func young(atCaptured captured: Double, within: Double) -> Double {
+        guard look.look.nebulaCrowd > 0 else { return 0 }
+        let megayears = TimeTrack.megayears(of: take.recording)
+        guard megayears.count > 1 else { return 0 }
+        if knotBirths == nil {
+            let particles = take.particles
+            var births: [Double] = []
+            for index in 0..<particles.count {
+                let kind = particles.component[index]
+                let born = particles.formation[index]
+                if kind == 1 || kind == 2, born > -1e8, born < 1e8 {
+                    births.append(Double(born) * Physics.megayearsPerTimeUnit)
+                }
+            }
+            births.sort()
+            knotBirths = births
+            let counts = megayears.map { Self.count(births, from: $0 - within, to: $0) }.sorted()
+            usualYoung = counts[counts.count / 2]
+        }
+        let low = min(max(Int(captured.rounded(.down)), 0), megayears.count - 1)
+        let high = min(low + 1, megayears.count - 1)
+        let share = min(max(captured - Double(low), 0), 1)
+        let now = megayears[low] + (megayears[high] - megayears[low]) * share
+        return Self.count(knotBirths ?? [], from: now - within, to: now)
+    }
+
+    private static func count(_ sorted: [Double], from: Double, to: Double) -> Double {
+        func first(_ value: Double) -> Int {
+            var (low, high) = (0, sorted.count)
+            while low < high {
+                let middle = (low + high) / 2
+                if sorted[middle] < value { low = middle + 1 } else { high = middle }
+            }
+            return low
+        }
+        return Double(first(to) - first(from))
     }
 }

@@ -87,6 +87,10 @@ public struct RenderLook: Sendable, Equatable {
     /// the light drops by the same factor, so the pink keeps its amount and stops blinking. Zero,
     /// the default, keeps `nebulaMyr` whatever the pace. A flight's export only.
     public var nebulaSeconds: Float
+    /// How far an export lowers the HII regions' light while more knots are young than the take
+    /// usually has (#543): by (usual / young) to this power, the web's glow and its ceiling with
+    /// them, so a burst stays as sparing as a quiet moment. Zero, the default, leaves it.
+    public var nebulaCrowd: Float
     /// How far the regions' sizes spread, in octaves either way (#543): a knot's region drawn
     /// between half and twice `nebulaSize` at 1, its light rising with its area so a big complex
     /// glows like one and joins its neighbours. Zero, the default, draws every region the same.
@@ -164,6 +168,7 @@ public struct RenderLook: Sendable, Equatable {
         nebulaSize: Float = 0.15,
         nebulaMyr: Float = 5,
         nebulaSeconds: Float = 0,
+        nebulaCrowd: Float = 0,
         nebulaSizes: Float = 0,
         nebulaStretch: Float = 0,
         nebulaWeb: Float = 0,
@@ -210,6 +215,7 @@ public struct RenderLook: Sendable, Equatable {
         self.nebulaSize = nebulaSize
         self.nebulaMyr = nebulaMyr
         self.nebulaSeconds = nebulaSeconds
+        self.nebulaCrowd = nebulaCrowd
         self.nebulaSizes = nebulaSizes
         self.nebulaStretch = nebulaStretch
         self.nebulaWeb = nebulaWeb
@@ -268,6 +274,7 @@ public struct RenderLook: Sendable, Equatable {
         out.nebulaSize = f(a.nebulaSize, b.nebulaSize)
         out.nebulaMyr = f(a.nebulaMyr, b.nebulaMyr)
         out.nebulaSeconds = f(a.nebulaSeconds, b.nebulaSeconds)
+        out.nebulaCrowd = f(a.nebulaCrowd, b.nebulaCrowd)
         out.nebulaSizes = f(a.nebulaSizes, b.nebulaSizes)
         out.nebulaStretch = f(a.nebulaStretch, b.nebulaStretch)
         out.nebulaWeb = f(a.nebulaWeb, b.nebulaWeb)
@@ -395,6 +402,7 @@ extension RenderLook: Codable {
             nebulaSize: try c.value(.nebulaSize, or: d.nebulaSize),
             nebulaMyr: try c.value(.nebulaMyr, or: d.nebulaMyr),
             nebulaSeconds: try c.value(.nebulaSeconds, or: d.nebulaSeconds),
+            nebulaCrowd: try c.value(.nebulaCrowd, or: d.nebulaCrowd),
             nebulaSizes: try c.value(.nebulaSizes, or: d.nebulaSizes),
             nebulaStretch: try c.value(.nebulaStretch, or: d.nebulaStretch),
             nebulaWeb: try c.value(.nebulaWeb, or: d.nebulaWeb),
