@@ -77,6 +77,18 @@ extension LookFile.Group {
                 .slider("HII region radius (kpc)", \.nebulaSize, 0.05...1),
                 .slider("HII region life (Myr)", \.nebulaMyr, 1...30, format: "%.0f"),
                 .slider(
+                    "HII region least life (s)", \.nebulaSeconds, 0...10, format: "%.1f",
+                    note:
+                        "While time runs fast, the fewest seconds of video a region stays, its light spread thinner."
+                ),
+                .slider("HII region sizes (octaves)", \.nebulaSizes, 0...2),
+                .slider("HII region stretch (radii)", \.nebulaStretch, 0...5),
+                .slider(
+                    "HII glow in the dust web", \.nebulaWeb, 0...30, format: "%.1f",
+                    note: "Young knots light the gas of the dust web's filaments round them."),
+                .slider("HII glow floor", \.nebulaFloor, 0...1, format: "%.3f"),
+                .slider("HII glow ceiling", \.nebulaCeiling, 0...1, format: "%.3f"),
+                .slider(
                     "Dust reddening", \.dustReddening, 0...5,
                     note:
                         "How much more the dust takes from blue and green than from red: 1 as before, above browner lanes."

@@ -18,6 +18,10 @@ extension DustWeb {
         /// dust once per pixel.
         let paintedGlow: MTLRenderPipelineState
         let webGlow: MTLRenderPipelineState
+        /// The young knots' gas under the web (#543), and the two coarse targets it is carried in.
+        let nebulaCarrier: MTLRenderPipelineState
+        let nebulaGlow: MTLRenderPipelineState
+        let nebulaTargets: (carrier: MTLTexture, tags: MTLTexture)
         let carrier: MTLTexture
         let tags: MTLTexture
         /// More of the two, for a frame that carries each galaxy's dust apart (#399): made the
@@ -71,11 +75,18 @@ extension DustWeb {
             resolve = try pipeline("webResolveVertex", "webResolveFragment", frame, [1: .add])
             paintedGlow = try pipeline("dustWebVertex", "dustGlowFragment", frame, [0: .add])
             webGlow = try pipeline("webResolveVertex", "webGlowFragment", frame, [0: .add])
+            nebulaGlow = try pipeline("webResolveVertex", "nebulaGlowFragment", frame, [0: .add])
+            nebulaCarrier = try pipeline(
+                "nebulaWebCarrierVertex", "webCarrierFragment", [.rgba16Float, .rgba8Unorm],
+                [0: .add, 1: .max])
 
             self.coarse = max(coarse, 1)
             let size = (max(width / self.coarse, 1), max(height / self.coarse, 1))
             carrier = try Self.target(.rgba16Float, size, device)
             tags = try Self.target(.rgba8Unorm, size, device)
+            nebulaTargets = (
+                try Self.target(.rgba16Float, size, device), try Self.target(.rgba8Unorm, size, device)
+            )
             let baked = try DustWeb.lace(library: library, device: device)
             lace = baked.texture
             scale = 1 / max(baked.mean, 1e-6)

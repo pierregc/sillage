@@ -5,7 +5,7 @@
 # the star formation rule $RULE (#542) and scored Hubble first (#541). Needs $SR built with the rule; <work>/ref
 # holds the pictures and their maps. Run it detached; <work>/STOP stops it between scenes.
 T="$(cd "$(dirname "$0")" && pwd)"; W="$(cd "$1" && pwd)"; n1="${2:-240}"
-DEFAULT_RULE='{"densityShare":0,"compressionBoost":20,"compressionFloor":20}'
+DEFAULT_RULE='{"densityShare":0,"compressionBoost":20,"compressionFloor":45}'
 export RANK=hubble_total HUBBLE=1 RULE="${RULE:-$DEFAULT_RULE}"
 log() { echo "$(date -u +%T) $*" >> "$W/logs/rounds.log"; }
 mkdir -p "$W/logs"

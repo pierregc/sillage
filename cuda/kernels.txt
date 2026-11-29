@@ -64,6 +64,8 @@ HoleShaders holeSplatFragment cuda in holeSplatVertex
 RecordingShaders expandSnapshots metal-only: take playback
 RecordingShaders expandSnapshots21 metal-only: take playback
 
+Shaders nebulaWebCarrierVertex metal-only: the HII regions under the web (#543), a look option the CUDA engine draws without
+Shaders nebulaGlowFragment metal-only: the HII regions' glow in the web (#543), with the carrier above
 Shaders splatVertex cuda
 Shaders nebulaVertex cuda
 Shaders nebulaFragment cuda in nebulaVertex

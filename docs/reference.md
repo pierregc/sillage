@@ -365,7 +365,16 @@ Both engines draw them, CUDA since #456.
 behind the dust in front, a few tens for a cloud as bright as Hubble's; 0, the default, draws none.
 `nebulaSize` is its radius once grown in kpc (0.15), `nebulaMyr` the megayears its light fades over
 (5), `nebulaColour` its colour in linear sRGB. Both engines draw it
-([star forming regions as nebulae](notes/star-forming-nebulae.md)).
+([star forming regions as nebulae](notes/star-forming-nebulae.md)). Finer regions (#543):
+`nebulaSizes` spreads their sizes, each between 2^-w and 2^w times `nebulaSize`; `nebulaStretch` strings
+a region's puffs along its disk's rotation, that many radii either way, thin across; with either, a
+region's light rises over the first third of its life rather than arriving whole. `nebulaSeconds` holds
+a region on screen that many seconds of video at least when an export's time runs fast: its life is
+widened to the megayears the video crosses in that time and its light lowered as much (0, the default,
+leaves `nebulaMyr` as it is). `nebulaWeb` lights the dust web's gas round young knots in the nebula's
+colour, at that strength, so regions follow the filaments; Metal only. `nebulaFloor` is the glow a pixel
+of it needs before it shows, taken off what it has, so a burst's thin haze of young knots everywhere
+lights nothing; `nebulaCeiling` the most it gives a pixel, approached softly (0, the defaults, none).
 
 `look.dustReddening` sets how much more the dust takes from blue and green than from red: 1, the
 default, is the reddening every look drew with before (extinction 1, 1.22 and 1.52 times red's

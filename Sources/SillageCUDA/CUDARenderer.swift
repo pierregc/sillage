@@ -708,8 +708,8 @@ public final class CUDARenderer: FrameStyling {
         ]
         try check(sc_render_set_glow(handle, glow), "the dust's glow")
         let nebula = [
-            settings.nebulae, settings.nebulaSize, settings.nebulaMyr, 0,
-            settings.nebulaColour.x, settings.nebulaColour.y, settings.nebulaColour.z, 0,
+            settings.nebulae, settings.nebulaSize, settings.nebulaMyr, settings.nebulaSizes,
+            settings.nebulaColour.x, settings.nebulaColour.y, settings.nebulaColour.z, settings.nebulaStretch,
         ]
         try check(sc_render_set_nebulae(handle, nebula), "the HII regions")
         try check(sc_render_set_whole_squares(handle, wholeSquares ? 1 : 0), "the point stars' walk")

@@ -52,4 +52,22 @@ struct NebulaTests {
         }
         #expect(try added(1000) > 2 * added(100))
     }
+
+    /// Over a fast time track a region's life widens to `nebulaSeconds` of video and its light
+    /// drops by as much (#543); frozen time, a slow track or the field at 0 leave the look alone,
+    /// and a look file without the field reads it as 0.
+    @Test func aRegionLastsItsSecondsWhileTimeRuns() throws {
+        var look = RenderLook(nebulae: 10, nebulaMyr: 5, nebulaSeconds: 1.5)
+        #expect(TakeExport.paced(&look, megayearsPerSecond: 27))
+        #expect(abs(look.nebulaMyr - 40.5) < 1e-4)
+        #expect(abs(look.nebulae * look.nebulaMyr - 50) < 1e-3)
+        var frozen = RenderLook(nebulae: 10, nebulaMyr: 5, nebulaSeconds: 1.5)
+        #expect(!TakeExport.paced(&frozen, megayearsPerSecond: 0))
+        #expect(!TakeExport.paced(&frozen, megayearsPerSecond: 3))
+        var off = RenderLook(nebulae: 10, nebulaMyr: 5)
+        #expect(!TakeExport.paced(&off, megayearsPerSecond: 27))
+        #expect(off == RenderLook(nebulae: 10, nebulaMyr: 5))
+        let read = try JSONDecoder().decode(RenderLook.self, from: Data(#"{"nebulae": 10}"#.utf8))
+        #expect(read.nebulaSeconds == 0)
+    }
 }

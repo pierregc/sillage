@@ -1496,13 +1496,15 @@ enum Shaders {
 
         // A young knot's HII region as a cloud of red gas around it (#529), drawn with the light
         // and dimmed by the dust in front as a star is. `nebula` holds the look's strength, the
-        // region's radius in kpc once grown and the megayears its light fades over, `colour` its
+        // region's radius in kpc once grown, the megayears its light fades over and the octaves its
+        // size spreads over (#543), `colour` its
         // colour, Halpha's by default. Six puffs a
         // knot, `vid` counting them: one on the knot, five scattered about it by its index, so
         // the region is lumpy and the same from one frame to the next. Neighbouring regions
         // overlap into trails where the knots are dense.
         SHARED Splat nebulaSplat(uint vid, device const float3 *positions, device const float *formation,
                                  device const float *luminosity, device const uint *component,
+                                 device const uint *galaxy, constant DiskFrame *frames,
                                  constant SplatUniforms &u, device const float2 *stellar, float4 nebula,
                                  float4 colour) {
             uint index = vid / 6u;
@@ -1513,20 +1515,42 @@ enum Shaders {
             float ageMyr = (nursery || born >= 0.0f)
                 ? (u.time - born) * u.megayearsPerUnit : -born * u.megayearsPerUnit;
             bool knot = born > -1e8f && born < 1e8f && ageMyr >= 0.0f;
-            float lit = exp(-ageMyr / max(nebula.z, 1e-3f));
-            if (!(knot && nursery) || lit < 0.01f) { return culledSplat(); }
-            // It swells from a third of its size as its stars clear the cloud.
-            float radius = nebula.y * (0.35f + 0.65f * (1.0f - lit));
+            float life = exp(-ageMyr / max(nebula.z, 1e-3f));
+            if (!(knot && nursery) || life < 0.01f) { return culledSplat(); }
+            // With the new options (#543) its light rises over the first third of its life, as a
+            // region lights up, instead of arriving whole; the light over its life kept as it was.
+            float lit = (nebula.w > 0.0f || colour.w > 0.0f)
+                ? life * (1.0f - exp(-3.0f * ageMyr / max(nebula.z, 1e-3f))) * (4.0f / 3.0f) : life;
+            // It swells from a third of its size as its stars clear the cloud. Its own size, when
+            // the look spreads them (#543), between 2^-w and 2^w times the look's.
+            float scale = nebula.w > 0.0f ? exp2(nebula.w * (2.0f * nebulaHash(index * 977u + 13u) - 1.0f)) : 1.0f;
+            float radius = nebula.y * scale * (0.35f + 0.65f * (1.0f - life));
             uint seed = index * 6u + puff;
             float3 offset = float3(0.0f);
             // The one on the knot is the wide glow the others sit in.
             float size = 1.1f * radius;
+            // Strung along the disk's rotation (#543), `colour.w` radii either way: the region
+            // sheared into an arc, thin across it, as the dust web's filaments are.
+            float stretch = colour.w;
+            float3 along = float3(0.0f);
+            if (stretch > 0.0f) {
+                DiskFrame frame = frames[galaxy[index]];
+                float3 spin = cross(frame.axisU.xyz, frame.axisV.xyz);
+                float3 tangent = cross(spin, positions[index] - frame.center.xyz);
+                float reach = length(tangent);
+                along = reach > 1e-6f ? tangent / reach : float3(0.0f);
+                size = 0.6f * radius;
+            }
             if (puff > 0u) {
                 offset = float3(nebulaHash(seed * 8u) + nebulaHash(seed * 8u + 1u) - 1.0f,
                                 nebulaHash(seed * 8u + 2u) + nebulaHash(seed * 8u + 3u) - 1.0f,
                                 nebulaHash(seed * 8u + 4u) + nebulaHash(seed * 8u + 5u) - 1.0f)
                     * radius;
                 size = (0.3f + 0.4f * nebulaHash(seed * 8u + 6u)) * radius;
+                if (stretch > 0.0f) {
+                    offset = offset * 0.3f + along * ((2.0f * nebulaHash(seed * 8u + 9u) - 1.0f) * stretch * radius);
+                    size *= 0.7f;
+                }
             }
             // Puffs differ in light by a factor of eight, about the same mean.
             float level = exp2(3.0f * nebulaHash(seed * 8u + 7u) - 1.6f);
@@ -1557,13 +1581,30 @@ enum Shaders {
             #endif
             float massToLight = synthesised(stellar, u, ageMyr).y * u.luminosityNormalisation;
             float light = u.brightness * luminosity[index] * massToLight * lit * nebula.x * spread * fade
-                * level / 6.0f;
+                * level * scale * scale / 6.0f;
             out.pointSize = span;
             out.color = half3(min(chromaticity(colour.rgb) * light, float3(6.0e4f)));
             // What the pixels read: the puff's own noise, and how near the region's centre it sits.
             // In 1024ths, which a half holds exactly: CUDA's half is a float.
             out.spikes = half(floor(nebulaHash(seed * 8u + 8u) * 1024.0f) / 1024.0f);
             out.opticalDepth = half(saturate(1.0f - sqrt(dot(offset, offset)) / (1.6f * max(radius, 1e-6f))));
+            if (stretch > 0.0f && puff > 0u && dot(along, along) > 0.0f) {
+                // The filament's direction on the frame, sixteen steps over half a turn, packed
+                // with a seed of sixty-four under the noise's 1024ths; a negative core flags it.
+                float4 ahead = u.viewProjection * float4(positions[index] + offset + along * size, 1.0f);
+                float2 step = ahead.xy / max(ahead.w, 1e-6f) - out.position.xy / depth;
+                // The frame's width over its height, from the projection's two first rows.
+                float4x4 m = u.viewProjection;
+                float3 rowX = float3(m[0][0], m[1][0], m[2][0]);
+                float3 rowY = float3(m[0][1], m[1][1], m[2][1]);
+                float wide = sqrt(dot(rowY, rowY) / max(dot(rowX, rowX), 1e-12f));
+                float angle = atan2(step.y, step.x * wide);
+                float turn = angle < 0.0f ? angle + M_PI_F : angle;
+                uint bin = min(uint(turn / M_PI_F * 16.0f), 15u);
+                uint coarse = uint(nebulaHash(seed * 8u + 8u) * 64.0f);
+                out.spikes = half(float(coarse * 16u + bin) / 1024.0f);
+                out.opticalDepth = -max(out.opticalDepth, half(1.0f / 1024.0f));
+            }
             return out;
         }
 
@@ -1601,7 +1642,23 @@ enum Shaders {
             float2 d = coord - 0.5f;
             float r2 = dot(d, d) * 4.0f;
             uint seed = uint(float(noise) * 1024.0f) * 2654435761u;
-            float2 p = d * 3.0f + float2(float(noise) * 37.0f, 11.0f);
+            // A filament (#543): its direction from the packed noise, the puff drawn thinner across
+            // it than along it, its noise drawn out along it.
+            float thin = 1.0f;
+            if (float(core) < 0.0f) {
+                uint packed = uint(float(noise) * 1024.0f + 0.5f);
+                float turn = (float(packed & 15u) + 0.5f) / 16.0f * M_PI_F;
+                seed = (packed >> 4u) * 2654435761u;
+                // Each its own: turned up to a fifth of a radian off the rotation, two to five
+                // times thinner across than along.
+                turn += 0.4f * (nebulaHash(packed * 7919u + 3u) - 0.5f);
+                float across = 2.0f + 3.0f * nebulaHash(packed * 104729u + 5u);
+                float2 axis = float2(cos(turn), -sin(turn));
+                d = float2(dot(d, axis), dot(d, float2(-axis.y, axis.x)) * across);
+                thin = 0.5f;
+                core = -core;
+            }
+            float2 p = d * 3.0f * float2(thin, 1.0f) + float2(float(noise) * 37.0f, 11.0f);
             // The puff's own coordinates bent by a noise, so its outline is no circle.
             float2 bent = d + 0.22f * float2(nebulaFbm(p * 0.7f, seed ^ 7919u) - 0.5f,
                                              nebulaFbm(p * 0.7f + float2(3.7f, 1.3f), seed ^ 104729u) - 0.5f);
@@ -1671,10 +1728,12 @@ enum Shaders {
                                      device const float *luminosity [[buffer(2)]],
                                      device const uint *component [[buffer(3)]],
                                      constant SplatUniforms &u [[buffer(4)]],
+                                     device const uint *galaxy [[buffer(5)]],
+                                     constant DiskFrame *frames [[buffer(6)]],
                                      device const float2 *stellar [[buffer(9)]],
                                      constant float4 *nebula [[buffer(24)]]) {
-            return splatOut(nebulaSplat(vid, positions, formation, luminosity, component, u, stellar,
-                                        nebula[0], nebula[1]));
+            return splatOut(nebulaSplat(vid, positions, formation, luminosity, component, galaxy, frames, u,
+                                        stellar, nebula[0], nebula[1]));
         }
 
         #endif
@@ -2975,6 +3034,41 @@ enum Shaders {
                                                    u, galaxy, frames, smoothing, traits, w));
         }
 
+        // The young knots' HII regions under the web (#543): each knot hands the web the gas round
+        // it as a grain hands it dust, so the region's light comes out in the web's filaments, as
+        // the dust's lanes do, rather than as a ball. `nebula` holds the look's strength and the
+        // megayears the light fades over. Metal only.
+        vertex WebCarrierOut nebulaWebCarrierVertex(uint vid [[vertex_id]],
+                                                    device const float3 *positions [[buffer(0)]],
+                                                    device const float *formation [[buffer(8)]],
+                                                    device const float *luminosity [[buffer(2)]],
+                                                    device const uint *component [[buffer(3)]],
+                                                    constant SplatUniforms &u [[buffer(4)]],
+                                                    device const uint *galaxy [[buffer(5)]],
+                                                    constant DiskFrame *frames [[buffer(6)]],
+                                                    device const float *smoothing [[buffer(7)]],
+                                                    device const float2 *traits [[buffer(10)]],
+                                                    constant WebUniforms &w [[buffer(13)]],
+                                                    constant float4 *nebula [[buffer(24)]]) {
+            Drawn p = massiveDrawn(vid, positions, formation, luminosity, component, galaxy, smoothing, traits);
+            bool nursery = p.kind == 1u || p.kind == 2u;
+            float ageMyr = (u.time - p.born) * u.megayearsPerUnit;
+            bool knot = nursery && p.born > -1e8f && p.born < 1e8f && ageMyr >= 0.0f;
+            // Rising over the first third of its life and fading after, its light over its life
+            // kept: no region arrives or leaves at once.
+            float fade = knot ? exp(-ageMyr / max(nebula[0].y, 1e-3f)) : 0.0f;
+            float lit = fade * (1.0f - exp(-3.0f * ageMyr / max(nebula[0].y, 1e-3f))) * (4.0f / 3.0f);
+            // Drawn as the grain it was before it formed.
+            p.kind = 2u;
+            p.born = 2e8f;
+            DiskFrame frame = frames[p.galaxy];
+            WebGrain grain;
+            bool carried = fade >= 0.01f && webGrain(p, u, frame, w, grain);
+            WebCarrier out = webCarrier(p, carried, grain, u, frame, w);
+            out.carried *= lit * nebula[0].x / max(u.dustStrength, 1e-9f);
+            return webCarrierOut(out);
+        }
+
         vertex WebCarrierOut webCarrierTracerVertex(uint vid [[vertex_id]],
                                                     constant SplatUniforms &u [[buffer(4)]],
                                                     constant DiskFrame *frames [[buffer(6)]],
@@ -3746,6 +3840,30 @@ enum Shaders {
                                                frames, w, lace));
             LightTarget out;
             out.light = webGlowPixel(glow, webbed);
+            return out;
+        }
+
+        // The HII regions' glow in the web (#543): what the young knots carried, less a floor, so a
+        // burst's thin haze of knots everywhere lights nothing, and under a ceiling it nears softly,
+        // `c (1 - e^(-x/c))`, so where they crowd it stays a glow. `shape` is (floor, ceiling); a
+        // ceiling of zero sets none.
+        fragment LightTarget nebulaGlowFragment(WebResolveOut in [[stage_in]],
+                                                constant DiskFrame *frames [[buffer(0)]],
+                                                constant WebUniforms &w [[buffer(1)]],
+                                                constant float4 &glow [[buffer(2)]],
+                                                constant float4 &shape [[buffer(3)]],
+                                                texture2d<half> lace [[texture(0)]],
+                                                texture2d<half> carried [[texture(1)]],
+                                                texture2d<half> tagged [[texture(2)]]) {
+            float2 uv = webResolveAt(in.position.xy, w);
+            float4 carrier = float4(carried.sample(bilinear, uv));
+            if (!webCarried(carrier)) { discard_fragment(); }
+            float4 webbed = float4(webResolved(uv, carrier, float4(tagged.sample(pointSampler, uv)),
+                                               frames, w, lace));
+            float x = max(glow.w * dot(webbed, float4(1.0f)) - shape.x, 0.0f);
+            float light = shape.y > 0.0f ? shape.y * (1.0f - exp(-x / shape.y)) : x;
+            LightTarget out;
+            out.light = half4(half3(glow.rgb * light), half(0.0f));
             return out;
         }
         #endif

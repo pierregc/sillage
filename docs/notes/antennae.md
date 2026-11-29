@@ -596,3 +596,44 @@ bigger disk in the south (the nuclei 7.8 kpc off, swapped): the score counts it 
 `plan.py` and `pick.py` rank by them with `RANK=hubble_total`; `tools/hubble_rounds.sh` chains the
 rounds of #546 (round 1 over plan.py's Hubble-first ranges, round 2 round the best five families,
 the best 20 again at 1 M).
+
+## The second film's flight: a pilot's camera, an optical zoom, Kitt Peak's sky (#544, #545)
+
+Pierre on the first film: the camera moved unnaturally near the second core (whips, a slide backwards),
+the pink blinked, there was no sky behind, the wide picture's bright star wore green bleed lines, and
+the end should pull back slowly through the merger to the last frame. He kept the first dive by the
+disk's edge, the final wide shot and the time running again. `tools/flights.py` is rewritten round
+those remarks:
+
+| seconds (on B's take) | what | time of the take |
+| --- | --- | --- |
+| 0 to 29 | the approach and both passages, as before | 160 to 566 Myr |
+| 29 to 42 | the freeze on the Kitt Peak picture's view (`match-kp.json`, `--fit width`), the picture beside it (`compose.py`, `--layout shrink`) | frozen |
+| 42 to 48 | an optical zoom from the same eye onto Hubble's framing: the field of view from 0.15 to 0.049, turning 73 degrees as the pictures differ on the sky, two and a half stops down; the sky thins as a longer lens sees it | frozen |
+| 48 to 56 | Hubble's framing, its picture beside it | frozen |
+| 56 to 64 | a dive along the line of sight onto NGC 4039's far edge, the lens widening to 0.7 as the subject nears: the distance falls on a curve of its logarithm that leaves the hold at rest and meets the walk at its speed | frozen |
+| 64 to 103 | the walk, flown by `tools/pilot.py`: onto the edge, along the plane past NGC 4039's core, through the disk into the blue overlap region, by NGC 4038's core, into the red region, back round on the left wing low over NGC 4038's disk, over the pair to a stop | frozen |
+| 103 to 130 | time runs through the merger to the remnant while the camera backs away on its line of sight, which turns slowly to the pictures' direction, the frame widening to 57 kpc; its up carried, never rolled | 573 to 700 |
+
+- **The pilot** is #474's (`docs/notes/ship-flights.md`, "Between the two", the version Pierre chose),
+  imported from `scripts/spikes/ship-flight.py`, in NGC 4039's disk axes: the course turns at 12
+  degrees a second (10 in the spike), the head stays within 35 degrees of it at 14 degrees a second,
+  the wings bank into a turn by up to 35 degrees, and the speed follows the distance to a sample of the
+  take's matter at the freeze (24 000 particles, a floor of 0.3 kpc). Its last stretch is flown again
+  on the retro-rockets, the speed falling evenly to rest over 2.5 s. Its keys come every sixth of a
+  second with the roll that gives the ship's up, and the file says `"ease": "through"` so the bank does
+  not pulse.
+- **The world's vertical lies in the disks' plane** here (the take's z is NGC 4039's y within 12
+  degrees), so a level turn inside a disk points the camera straight up, where a roll has no horizon to
+  count from. The first try climbed out of the plane to stay clear of it and filmed empty sky for eight
+  seconds; the keys now carry the ship's up (`up`, flights.md), so the turn back stays low over NGC
+  4038's disk, which fills the lower frame.
+- **Checked without the GPU** on B's take, between keys: the view turns at 15 degrees a second at most;
+  the picture rolls about the line of sight at 16 degrees a second at most (the bank coming on, and the
+  zoom's 73 degrees over 6 s).
+- **Kitt Peak's sky** (#545): the look's sky field is set so that a 4K frame cropped to each picture
+  counts as many stars as the picture does with the same finder (peaks 40 levels over a 15 px median, on
+  a 1420 px copy, away from the galaxy's light): 116 against Kitt Peak's 121 at its framing, 44 against
+  Hubble's 39 at Hubble's, from one eye. `depth` 2.7 thins the faint ones in the wider view and
+  `density` 0.05 sets the count; the stars are 3 px wide with half the spikes, as a ground picture's are
+  round.
