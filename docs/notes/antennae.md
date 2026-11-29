@@ -637,3 +637,26 @@ those remarks:
   Hubble's 39 at Hubble's, from one eye. `depth` 2.7 thins the faint ones in the wider view and
   `density` 0.05 sets the count; the stars are 3 px wide with half the spikes, as a ground picture's are
   round.
+
+## Scene 10, the second film (#546)
+
+The Hubble-first sweep (#546, `tools/hubble_rounds.sh` with the rule of #542 at floor 45) ran 240
+scenes at 200 k, 50 round the five best families and 18 finalists at 1 M. Hubble's part of the score
+went from 0.47 (B) to 0.60, mostly by the nuclei, which land within 0.2 kpc of Hubble's where B's were
+1.1 kpc off; the pink still rings the lower galaxy where Hubble has it in the upper one's arcs and the
+overlap, and the tails close into a loop. Pierre: none satisfies on Hubble, which is a stylised
+picture, and number 10 (`r2-547-02-09-f`, family 4) "is not bad"; deliver with it. `scene.json` is now
+that scene. The engine computes gravity well, so the outline, the nuclei and the dust; the gas is
+sticky, not hydrodynamic, so the shocks that light the real overlap region are not computed and the
+pink can only be placed roughly.
+
+**The 8 M take**: 4 762 s on the M4 Max, peak 6.1 GB, a 12.7 GB take, 148 to 761 Myr; the passages at
+201.4 and 513.2 Myr (0.19 kpc apart: nearly head on), the merger at 563.1. **The freeze** at 539.0 Myr,
+the best total Hubble first over 522 to 556 (0.507: Hubble 0.513, the wide picture 0.494), the wide
+match at 8 M 0.643 at 554 Myr. `match.json` and `match-kp.json` are this take's.
+
+**The flight** follows the places: the red region lies between the cores here, so the walk dips through
+NGC 4039's plane past its core into it, passes NGC 4038's core and turns back on a wing over NGC 4038's
+disk; its turns are 12 degrees a second, its bank 2.5 rad a rad a second of turn up to 30 degrees, eased
+over 5 s, which keeps the picture's roll under 20 degrees a second. The approach's moments are taken from
+the take's passages. The look keeps the puffs at 0.5.

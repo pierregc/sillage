@@ -32,7 +32,7 @@
     "nebulaSizes": 1.0,
     "nebulaStretch": 2.0,
     "nebulaWeb": 5.0,
-    "nebulae": 1.5,
+    "nebulae": 0.5,
     "noiseLevel": 0,
     "saturation": 2.6,
     "skyColour": [

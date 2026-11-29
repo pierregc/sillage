@@ -14,6 +14,7 @@ import numpy as np
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
 import pilot
+from clock import clock
 from hubble_score import HUBBLE_KPC, WIDE_KPC, hubble_view
 
 scene = sys.argv[1]
@@ -50,6 +51,8 @@ eye_w = np.array(W["eye"])
 H = {"eye": W["eye"], "aim": Hk["aim"], "roll": Hk["roll"],
      "fov": round(2 * math.atan(view["kpcPerWidth"] * 3885 / 3915 / 2 / np.linalg.norm(np.array(Hk["aim"]) - eye_w)), 6)}
 
+passages = [p["myr"] for p in clock(scene)["pericentres"]]
+P1, P2 = passages[0], passages[1]
 places = json.load(open(sys.argv[2])) if len(sys.argv) > 2 else json.loads(
     subprocess.check_output(["python3", f"{here}/places.py", scene, str(T)]))
 C0, C1 = (np.array(c) for c in places["cores"])
@@ -63,7 +66,7 @@ axes = np.stack([x, y, z])
 inframe = lambda p: axes @ (np.asarray(p, float) - C1)
 b, c0, r1, m = inframe(B), inframe(C0), inframe(R1), inframe(mid)
 
-# 1. the approach, the first passage (201 Myr), the tails growing, the return and the second (535)
+# 1. the approach, the first passage, the tails growing, the return and the second, time slow round each
 O = np.zeros(3)                       # the pair's centre of mass stays near the origin
 d0 = np.array([math.cos(math.radians(55)), 0.0, math.sin(math.radians(55))])
 w = unit(eye_w - np.array(W["aim"]))
@@ -77,13 +80,13 @@ def slerp(a, b, s):
 wide_hold, hubble_hold = (32.0, 10.0), (48.0, 8.0)
 keys = [
     {"at": 0, "myr": 160, "eye": r4(O + 110 * d0), "aim": r4(O), "fov": 0.6, "roll": 0, "exposure": 0},
-    {"at": 8, "myr": 212, "eye": r4(O + 100 * slerp(d0, w, 0.3)), "aim": r4(O), "fov": 0.55},
-    {"at": 14, "myr": 290, "eye": r4(O + 130 * slerp(d0, w, 0.55)), "aim": r4(O), "fov": 0.5},
-    {"at": 20, "myr": 450, "eye": r4(O + 200 * slerp(d0, w, 0.8)), "aim": r4(O), "fov": 0.4,
+    {"at": 8, "myr": round(P1 + 11, 2), "eye": r4(O + 100 * slerp(d0, w, 0.3)), "aim": r4(O), "fov": 0.55},
+    {"at": 14, "myr": round(P1 + 90, 2), "eye": r4(O + 130 * slerp(d0, w, 0.55)), "aim": r4(O), "fov": 0.5},
+    {"at": 20, "myr": round(P2 - 60, 2), "eye": r4(O + 200 * slerp(d0, w, 0.8)), "aim": r4(O), "fov": 0.4,
      "roll": round(0.5 * W["roll"], 4)},
-    {"at": 25, "myr": 535, "eye": r4(0.55 * np.array(W["aim"]) + 0.45 * eye_w), "aim": W["aim"], "fov": 0.3,
+    {"at": 25, "myr": round(min(P2 + 8, T - 12), 2), "eye": r4(0.55 * np.array(W["aim"]) + 0.45 * eye_w), "aim": W["aim"], "fov": 0.3,
      "roll": round(0.8 * W["roll"], 4)},
-    {"at": 29, "myr": T - 7},
+    {"at": 29, "myr": round(T - 5, 2)},
     # 2. the freeze on the Kitt Peak picture's view
     dict({"at": wide_hold[0], "myr": T}, **{k: W[k] for k in ("eye", "aim", "fov", "roll")}),
     dict({"at": sum(wide_hold), "myr": T}, **{k: W[k] for k in ("eye", "aim", "fov", "roll")}),
@@ -101,28 +104,29 @@ def wp(at, look=None, most=30, tempo=1.0, **kw):
 
 start = np.array([-13.0, -1.0, 18.0])                      # above NGC 4039's far edge, on the eye's side
 heading = unit(axes @ (C1 + axes.T @ start - eye_w))        # straight on from the eye
+side = 1.0 if r1[1] >= 0 else -1.0                 # the red region's side of the line between the cores
+Y = np.array([1.0, side, 1.0])
 route = [
     wp(start, O3, heading=r4(heading), lead=5),
     wp([-12, -1, 6], O3),
     wp([-8, -1, 1.3], O3, tempo=0.8),
     wp([-3, -1.2, 0.35], O3, tempo=0.6),
-    wp([0.6, -1.4, -0.25], b, tempo=0.6),
-    wp(b + [0, 0, 0.05], c0, tempo=0.7),
-    wp(c0 + [-1.2, -1.3, -0.2], c0, most=35, tempo=0.7),
-    wp(r1, r1, tempo=0.7),
-    # back round on the left wing, low over NGC 4038's disk so that it fills the lower frame (the keys
-    # carry the ship's up, so a view along the world's vertical, which lies in the disks' plane, is
-    # no matter), then over the pair to a stop
-    wp(r1 + [2.5, 0.8, 0.8], None, tempo=0.8),
-    wp(r1 + [4.0, 3.5, 1.2], c0, most=35, tempo=0.9),
-    wp(r1 + [2.5, 6.0, 1.6], c0, most=35, tempo=0.9),
-    wp(r1 + [-1.0, 6.5, 2.0], m, most=35, tempo=0.9),
-    wp(m + [4.0, 3.0, 3.5], m, most=20, tempo=0.5),
+    # past NGC 4039's core, down through its plane, into the red region and by NGC 4038's core
+    wp(Y * [1.5, -0.5, -0.2], r1, tempo=0.7),
+    wp(r1, c0, most=35, tempo=0.7),
+    wp(c0 + Y * [1.5, 1.5, 0.2], c0, most=35, tempo=0.8),
+    # back round on a wing, low over NGC 4038's disk so that it fills the lower frame (the keys carry
+    # the ship's up, so a view along the world's vertical, which lies in the disks' plane, is no
+    # matter), then over the pair to a stop
+    wp(c0 + Y * [4.0, 4.0, 0.8], c0, most=35, tempo=1.0),
+    wp(c0 + Y * [2.0, 7.5, 1.6], m, most=35, tempo=1.0),
+    wp(c0 + Y * [-1.5, 7.0, 2.5], m, most=35, tempo=0.9),
+    wp(m + Y * [3.0, 4.5, 5.0], m, most=20, tempo=0.5),
 ]
 fov_in = 0.7
 up_h = pilot.up_of(unit(np.array(H["aim"]) - eye_w), H["roll"])
-walk, report = pilot.walk(scene, T, (C1, x, y, z), route, 0.0, seconds=38, up=up_h, fov=fov_in, stop=2.5,
-                          ship={"turn": 12})
+walk, report = pilot.walk(scene, T, (C1, x, y, z), route, 0.0, seconds=36, up=up_h, fov=fov_in, stop=2.5,
+                          ship={"turn": 12, "roll": 5.0, "bank": 2.5, "wing": 30})
 
 # 4. the dive from Hubble's eye to the walk's start, straight along the line, the lens widening as the
 # subject nears: the distance falls on a curve of its logarithm that leaves the hold at rest and arrives at

@@ -1,21 +1,20 @@
 {
-  "capturedFrame" : 536,
-  "ceiling" : -1,
-  "map" : "wide-at.map.json",
-  "megayears" : 573.3293424224853,
-  "picture" : "antennae-crop.jpg",
-  "score" : 0.6501238743464152,
-  "seconds" : 2,
-  "storedFrame" : 134,
-  "trials" : 21977,
-  "view" : {
-    "azimuth" : 121.9487645034061,
-    "elevation" : 8.788902073502303,
-    "kpcPerWidth" : 102.5,
-    "origin" : [
-      0.42059666280403846,
-      0.5543730243978159
-    ],
-    "roll" : -97.80645563833953
-  }
+ "capturedFrame": 512,
+ "ceiling": -1,
+ "map": "antennae.map.json",
+ "megayears": 538.99,
+ "picture": "antennae-crop.jpg",
+ "score": 0.6431544621785482,
+ "seconds": 2.8,
+ "storedFrame": 128,
+ "view": {
+  "azimuth": 101.839,
+  "elevation": 26.961,
+  "kpcPerWidth": 102.5,
+  "origin": [
+   0.42907862751101955,
+   0.5427069309496908
+  ],
+  "roll": -73.834
+ }
 }
