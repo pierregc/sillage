@@ -69,6 +69,8 @@ public struct SceneConfig: Codable, Sendable, Equatable {
     /// A factor on star formation's efficiency per free-fall time (#478): 0 forms nothing, nil
     /// (absent from the file) runs as every scene always has.
     public var starFormation: Float?
+    /// How star formation weighs density against compression (#542); nil runs the usual rule.
+    public var starFormationRule: StarFormationRule?
 
     public init(
         name: String,
@@ -163,7 +165,7 @@ public struct SceneConfig: Codable, Sendable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case name, galaxies, solver, seed, timeStep, centerSoftening, openingAngle, softening
-        case timeStepScale, encounters, draw, stickyGas, starFormation
+        case timeStepScale, encounters, draw, stickyGas, starFormation, starFormationRule
     }
 
     /// Takes written before a scene could carry encounters still read.
@@ -182,6 +184,7 @@ public struct SceneConfig: Codable, Sendable, Equatable {
         draw = try values.decodeIfPresent(SceneDraw.self, forKey: .draw)
         stickyGas = try values.decodeIfPresent(StickyGas.self, forKey: .stickyGas)
         starFormation = try values.decodeIfPresent(Float.self, forKey: .starFormation)
+        starFormationRule = try values.decodeIfPresent(StarFormationRule.self, forKey: .starFormationRule)
     }
 
     public func encoded() throws -> Data {

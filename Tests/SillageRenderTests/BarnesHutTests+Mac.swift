@@ -738,6 +738,35 @@ extension BarnesHutTests {
         #expect(file.starFormation == 0 && file.scene(particleCount: 1000).starFormation == 0)
     }
 
+    /// A scene's `starFormationRule` (#542): the default rule forms to the bit what a scene
+    /// without one forms, a rule with no density term forms nothing in a quiet disk whose gas
+    /// never converges past the floor, and the file keeps the rule.
+    @Test func aScenesStarFormationRuleWeighsDensityAgainstCompression() throws {
+        var scene = SceneConfig.isolatedDisk(particleCount: 30_000)
+        scene.galaxies[0].kind = .spiral
+        scene.timeStepScale = 8
+        scene.retune()
+        let sampled = RestrictedSolver.sampleParticles(for: scene)
+        func formed(_ scene: SceneConfig) throws -> [Float] {
+            let solver = try MetalBarnesHutSolver(scene: scene, particles: sampled)
+            solver.step(count: 120)
+            return solver.particles.formation
+        }
+        func count(_ formation: [Float]) -> Int { formation.count { $0 > -1e8 && $0 < 1e8 } }
+        let plain = try formed(scene)
+        var usual = scene
+        usual.starFormationRule = StarFormationRule()
+        var squeezed = scene
+        squeezed.starFormationRule = StarFormationRule(densityShare: 0, compressionFloor: 1e6)
+        #expect(try formed(usual) == plain)
+        #expect(count(try formed(squeezed)) == count(sampled.formation))
+        let decoded = try SceneConfig.decoded(from: squeezed.encoded())
+        #expect(decoded.starFormationRule == squeezed.starFormationRule)
+        #expect(!String(decoding: try scene.encoded(), as: UTF8.self).contains("starFormationRule"))
+        let file = SceneFile(squeezed)
+        #expect(file.scene(particleCount: 1000).starFormationRule == squeezed.starFormationRule)
+    }
+
     @Test func gasFormsStarsExactlyOnce() throws {
         var scene = SceneConfig.isolatedDisk(particleCount: 30_000)
         scene.galaxies[0].kind = .spiral

@@ -1067,6 +1067,15 @@ dense threads of dust formed a third of their grains into stars within 450 Myr, 
 a bright knot along its thread; the galaxy's ring forms almost nothing, so its scene takes 0
 (#478). Metal and CUDA alike.
 
+**Where the gas forms.** A top-level `"starFormationRule"` in `scene.json`,
+`{"densityShare": 0, "compressionBoost": 20, "compressionFloor": 45}`, weighs the two terms of the
+rate per free-fall time, `densityShare + compressionBoost * compression`: Schmidt's law at
+`densityShare` 1 (the default, with the boost 3 and the floor 45 every scene has), stars only
+where the gas converges faster than the floor at 0, as a shock-driven rule does. Each field left
+out keeps its default; absent, the run forms as it always has, to the bit. The Antennae's sweep
+of #546 takes `{"densityShare": 0, "compressionBoost": 20, "compressionFloor": 20}`, the knots then
+forming along the arcs and the bodies' edges rather than in the nuclei (#542). Metal and CUDA alike.
+
 **A ring of dust.** A galaxy's dust is drawn along its arms, on an exponential half again as long
 as the stars'. A galaxy of `scene.json` that carries
 `"dustRing": {"radius": 9, "width": 1.2, "share": 1}` has it gathered at one radius instead, the

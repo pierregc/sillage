@@ -519,3 +519,35 @@ its grains, not a model of the starburst.
 master 78 min of drawing and 88 min in all with the automatic exposure's pass, 0.8 frames a second
 (up to 128 M point stars and two renders a frame inside), 9.3 GB; composing the two splits with
 x265, 13 min (the intermediate at `veryfast`, the film at `medium`, CRF 14, 2.4 GB).
+
+## Where the stars form (#542)
+
+On B's take the knots under 10 Myr crowd the two nuclei, where Hubble's H-alpha has none: the rule
+(Schmidt's law over a threshold, three times harder where the gas converges past 45 free-fall rates)
+forms stars where the sticky gas piles up. A scene can now weigh the two terms itself,
+`"starFormationRule": {"densityShare", "compressionBoost", "compressionFloor"}`, the rate per free-fall
+time being `densityShare + compressionBoost * compression` (absent: 1, 3 and 45, to the bit).
+
+B again at 500 k (seed 20261128, sticky gas, 87 s each on the M4 Max): the share of the knots under 10
+Myr within 1 kpc of a core in 3D, the Hubble-first score of #541 at its best moment, and the formation
+rate in knots a megayear before the first passage, between the passages, and from the second passage
+to the merger.
+
+| variant | density, boost, floor | near the cores at 561 / 574 Myr | Hubble score | rate 150-195 / 250-400 / 530-600 |
+| --- | --- | ---: | ---: | ---: |
+| v0, as before | 1, 3, 45 | 20 % / 27 % | 0.472 | 7.0 / 6.8 / 25.3 |
+| v1 | 0.3, 6, 45 | 14 % / 23 % | | 11.0 / 8.5 / 39.0 |
+| v2 | 0.1, 12, 30 | 6 % / 15 % | 0.511 | 25.4 / 16.9 / 68.5 |
+| v3 | 0, 20, 20 | 1 % / 3 % | 0.514 | 35.4 / 18.9 / 86.2 |
+| v4 | 0, 20, 45 | 5 % / 13 % | | 27.2 / 14.9 / 77.5 |
+| v5 | 0.1, 15, 45 | 6 % / 20 % | | 23.1 / 13.9 / 67.5 |
+
+- With no density term the knots leave the nuclei for the bodies' edges and the arcs, as in Hubble's
+  picture (stills `sf-sheet.jpg` on `assets/antennae`); the score rises with them, its pink and blue
+  parts most.
+- The quiet disks form more, not less: a floor of 20 lets the settling of the sampled disks through
+  (the transient `StarFormation.compressionFloor` documents), and a boost of 20 multiplies what passes
+  any floor. Before the first passage v3 forms five times v0's rate; the burst after the second
+  passage stays 4.6 times the rate between the passages (v0: 3.7).
+- The shape of the heart does not move: the rule places the pink, the orbit places the bodies. The
+  sweep of #546 runs with v3.

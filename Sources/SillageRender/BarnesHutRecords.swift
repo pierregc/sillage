@@ -29,6 +29,8 @@ public struct StarFormationGPU {
     public var compressionFloor: Float
     public var seed: UInt32
     public var nodeCount: UInt32
+    /// The density term's weight (#542): 1 is Schmidt's law.
+    public var densityShare: Float = 1
 }
 
 public struct DiskCoolingGPU {
