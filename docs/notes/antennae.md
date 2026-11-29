@@ -503,8 +503,10 @@ they came out:
   NGC 4038; the overlap region the densest of stars formed 10 to 100 Myr ago, between the nuclei.
 - **Exposure.** The look has no measured exposure, so the film keeps one throughout; keys trim it
   (-2.5 stops on Hubble's framing, the heart and the future, -1.5 coming out), and inside the
-  automatic exposure takes up to 5 stops off. Through the merger the frame brightens with the burst
-  and does not jump.
+  automatic exposure takes up to 4.8 stops off. Through the merger (98 to 120 s, read at two frames a
+  second on the 4K master) the mean falls smoothly as the frame widens, by 2.3 levels of 255 at most
+  between two readings, and the brightest percent dips as the cores meet and rises again with the
+  burst: no jump, no darkening.
 - **Inside settings**: the NGC 2207 film's light ones (stars as points 6 to 14 kpc out, glow haze 5,
   fade 0.5, two renders a frame at most) with 128 stars a particle, which the stills of #527 were
   judged with.
@@ -512,3 +514,8 @@ they came out:
 The claim, for the description: the shapes are the stars' tides, computed; the gas is drawn, not
 computed (no pressure or shocks), so the red regions and the dust are where the run formed and kept
 its grains, not a model of the starburst.
+
+**Costs** on the M4 Max (2026-11-28): the 1080p preview 31 min (1.9 frames a second); the 4K ProRes
+master 78 min of drawing and 88 min in all with the automatic exposure's pass, 0.8 frames a second
+(up to 128 M point stars and two renders a frame inside), 9.3 GB; composing the two splits with
+x265, about 20 min.

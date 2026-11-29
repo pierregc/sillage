@@ -13,7 +13,7 @@ film = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../script
 with tempfile.TemporaryDirectory() as work:
     first = f"{work}/wide.mp4"
     subprocess.run(["python3", film, "film", master, first, "--picture", f"{pictures}/antennae-crop.jpg",
-                    "--hold", wide, "--layout", "slide", "--crf", "4", "--x265-preset", preset,
+                    "--hold", wide, "--layout", "slide", "--crf", "4", "--x265-preset", "veryfast",
                     "--title", "The Antennae", "--subtitle", "NGC 4038 and NGC 4039",
                     "--left", "Simulation  ·  Sillage", "--right", "Legacy Surveys DR10, from the ground",
                     "--credit", "Image: Legacy Surveys / D. Lang (Perimeter Institute), CC BY 4.0"], check=True)
