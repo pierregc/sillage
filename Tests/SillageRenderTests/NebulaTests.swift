@@ -69,5 +69,20 @@ struct NebulaTests {
         #expect(off == RenderLook(nebulae: 10, nebulaMyr: 5))
         let read = try JSONDecoder().decode(RenderLook.self, from: Data(#"{"nebulae": 10}"#.utf8))
         #expect(read.nebulaSeconds == 0)
+        // The web's glow is paced with the puffs: as many knots carried, each lighter.
+        var web = RenderLook(nebulaMyr: 5, nebulaSeconds: 1.5, nebulaWeb: 8)
+        #expect(TakeExport.paced(&web, megayearsPerSecond: 27))
+        #expect(abs(web.nebulaWeb * web.nebulaMyr - 40) < 1e-3)
+    }
+
+    @Test func aBurstOfYoungKnotsLowersTheirLight() {
+        var look = RenderLook(nebulae: 2, nebulaCrowd: 1, nebulaWeb: 4, nebulaCeiling: 0.4)
+        #expect(TakeExport.crowded(&look, young: 4000, usual: 1000))
+        #expect(abs(look.nebulae - 0.5) < 1e-6 && abs(look.nebulaWeb - 1) < 1e-6)
+        #expect(abs(look.nebulaCeiling - 0.1) < 1e-6)
+        var quiet = RenderLook(nebulae: 2, nebulaCrowd: 1, nebulaWeb: 4)
+        #expect(!TakeExport.crowded(&quiet, young: 800, usual: 1000), "a quiet moment keeps its regions")
+        var off = RenderLook(nebulae: 2, nebulaWeb: 4)
+        #expect(!TakeExport.crowded(&off, young: 4000, usual: 1000))
     }
 }
