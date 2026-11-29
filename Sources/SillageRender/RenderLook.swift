@@ -99,6 +99,13 @@ public struct RenderLook: Sendable, Equatable {
     /// the regions drawn as the web's lanes are, thin and torn, where it is drawn. Zero, the
     /// default, draws none. Metal only.
     public var nebulaWeb: Float
+    /// The glow a pixel of the web needs before it shows (#543), taken off what it has: a burst's
+    /// thin haze of young knots lights nothing, their crowded complexes still do. Zero, the default.
+    public var nebulaFloor: Float
+    /// The most light that glow gives a pixel (#543), approached softly, `c (1 - e^(-x/c))`: where
+    /// a burst crowds the web with young knots it stays a glow and does not flood the bodies.
+    /// Zero, the default, sets none.
+    public var nebulaCeiling: Float
     /// Its colour, linear sRGB; Halpha's with Hbeta and [OIII] by default, as `hiiColour` has it.
     public var nebulaColour: SIMD3<Float>
     /// How much more the dust takes from blue and green than from red, against the reddening
@@ -160,6 +167,8 @@ public struct RenderLook: Sendable, Equatable {
         nebulaSizes: Float = 0,
         nebulaStretch: Float = 0,
         nebulaWeb: Float = 0,
+        nebulaFloor: Float = 0,
+        nebulaCeiling: Float = 0,
         nebulaColour: SIMD3<Float> = SIMD3(1, 0.34, 0.30),
         dustReddening: Float = 1,
         oldWidth: Float = 1,
@@ -204,6 +213,8 @@ public struct RenderLook: Sendable, Equatable {
         self.nebulaSizes = nebulaSizes
         self.nebulaStretch = nebulaStretch
         self.nebulaWeb = nebulaWeb
+        self.nebulaFloor = nebulaFloor
+        self.nebulaCeiling = nebulaCeiling
         self.nebulaColour = nebulaColour
         self.dustReddening = dustReddening
         self.oldWidth = oldWidth
@@ -260,6 +271,8 @@ public struct RenderLook: Sendable, Equatable {
         out.nebulaSizes = f(a.nebulaSizes, b.nebulaSizes)
         out.nebulaStretch = f(a.nebulaStretch, b.nebulaStretch)
         out.nebulaWeb = f(a.nebulaWeb, b.nebulaWeb)
+        out.nebulaFloor = f(a.nebulaFloor, b.nebulaFloor)
+        out.nebulaCeiling = f(a.nebulaCeiling, b.nebulaCeiling)
         out.nebulaColour = a.nebulaColour + (b.nebulaColour - a.nebulaColour) * u
         out.dustReddening = f(a.dustReddening, b.dustReddening)
         out.oldWidth = f(a.oldWidth, b.oldWidth)
@@ -385,6 +398,8 @@ extension RenderLook: Codable {
             nebulaSizes: try c.value(.nebulaSizes, or: d.nebulaSizes),
             nebulaStretch: try c.value(.nebulaStretch, or: d.nebulaStretch),
             nebulaWeb: try c.value(.nebulaWeb, or: d.nebulaWeb),
+            nebulaFloor: try c.value(.nebulaFloor, or: d.nebulaFloor),
+            nebulaCeiling: try c.value(.nebulaCeiling, or: d.nebulaCeiling),
             nebulaColour: try c.value(.nebulaColour, or: d.nebulaColour),
             dustReddening: try c.value(.dustReddening, or: d.dustReddening),
             oldWidth: try c.value(.oldWidth, or: d.oldWidth),

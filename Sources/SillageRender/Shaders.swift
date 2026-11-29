@@ -1518,9 +1518,9 @@ enum Shaders {
             float life = exp(-ageMyr / max(nebula.z, 1e-3f));
             if (!(knot && nursery) || life < 0.01f) { return culledSplat(); }
             // With the new options (#543) its light rises over the first third of its life, as a
-            // region lights up, instead of arriving whole; the peak kept at one.
+            // region lights up, instead of arriving whole; the light over its life kept as it was.
             float lit = (nebula.w > 0.0f || colour.w > 0.0f)
-                ? life * (1.0f - exp(-3.0f * ageMyr / max(nebula.z, 1e-3f))) * 2.1185f : life;
+                ? life * (1.0f - exp(-3.0f * ageMyr / max(nebula.z, 1e-3f))) * (4.0f / 3.0f) : life;
             // It swells from a third of its size as its stars clear the cloud. Its own size, when
             // the look spreads them (#543), between 2^-w and 2^w times the look's.
             float scale = nebula.w > 0.0f ? exp2(nebula.w * (2.0f * nebulaHash(index * 977u + 13u) - 1.0f)) : 1.0f;
@@ -3054,10 +3054,10 @@ enum Shaders {
             bool nursery = p.kind == 1u || p.kind == 2u;
             float ageMyr = (u.time - p.born) * u.megayearsPerUnit;
             bool knot = nursery && p.born > -1e8f && p.born < 1e8f && ageMyr >= 0.0f;
-            // Rising over the first third of its life and fading after, the peak kept at one: no
-            // region arrives or leaves at once.
+            // Rising over the first third of its life and fading after, its light over its life
+            // kept: no region arrives or leaves at once.
             float fade = knot ? exp(-ageMyr / max(nebula[0].y, 1e-3f)) : 0.0f;
-            float lit = fade * (1.0f - exp(-3.0f * ageMyr / max(nebula[0].y, 1e-3f))) * 2.1185f;
+            float lit = fade * (1.0f - exp(-3.0f * ageMyr / max(nebula[0].y, 1e-3f))) * (4.0f / 3.0f);
             // Drawn as the grain it was before it formed.
             p.kind = 2u;
             p.born = 2e8f;
@@ -3840,6 +3840,30 @@ enum Shaders {
                                                frames, w, lace));
             LightTarget out;
             out.light = webGlowPixel(glow, webbed);
+            return out;
+        }
+
+        // The HII regions' glow in the web (#543): what the young knots carried, less a floor, so a
+        // burst's thin haze of knots everywhere lights nothing, and under a ceiling it nears softly,
+        // `c (1 - e^(-x/c))`, so where they crowd it stays a glow. `shape` is (floor, ceiling); a
+        // ceiling of zero sets none.
+        fragment LightTarget nebulaGlowFragment(WebResolveOut in [[stage_in]],
+                                                constant DiskFrame *frames [[buffer(0)]],
+                                                constant WebUniforms &w [[buffer(1)]],
+                                                constant float4 &glow [[buffer(2)]],
+                                                constant float4 &shape [[buffer(3)]],
+                                                texture2d<half> lace [[texture(0)]],
+                                                texture2d<half> carried [[texture(1)]],
+                                                texture2d<half> tagged [[texture(2)]]) {
+            float2 uv = webResolveAt(in.position.xy, w);
+            float4 carrier = float4(carried.sample(bilinear, uv));
+            if (!webCarried(carrier)) { discard_fragment(); }
+            float4 webbed = float4(webResolved(uv, carrier, float4(tagged.sample(pointSampler, uv)),
+                                               frames, w, lace));
+            float x = max(glow.w * dot(webbed, float4(1.0f)) - shape.x, 0.0f);
+            float light = shape.y > 0.0f ? shape.y * (1.0f - exp(-x / shape.y)) : x;
+            LightTarget out;
+            out.light = half4(half3(glow.rgb * light), half(0.0f));
             return out;
         }
         #endif

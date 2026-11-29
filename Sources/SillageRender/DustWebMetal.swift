@@ -20,6 +20,7 @@ extension DustWeb {
         let webGlow: MTLRenderPipelineState
         /// The young knots' gas under the web (#543), and the two coarse targets it is carried in.
         let nebulaCarrier: MTLRenderPipelineState
+        let nebulaGlow: MTLRenderPipelineState
         let nebulaTargets: (carrier: MTLTexture, tags: MTLTexture)
         let carrier: MTLTexture
         let tags: MTLTexture
@@ -74,6 +75,7 @@ extension DustWeb {
             resolve = try pipeline("webResolveVertex", "webResolveFragment", frame, [1: .add])
             paintedGlow = try pipeline("dustWebVertex", "dustGlowFragment", frame, [0: .add])
             webGlow = try pipeline("webResolveVertex", "webGlowFragment", frame, [0: .add])
+            nebulaGlow = try pipeline("webResolveVertex", "nebulaGlowFragment", frame, [0: .add])
             nebulaCarrier = try pipeline(
                 "nebulaWebCarrierVertex", "webCarrierFragment", [.rgba16Float, .rgba8Unorm],
                 [0: .add, 1: .max])

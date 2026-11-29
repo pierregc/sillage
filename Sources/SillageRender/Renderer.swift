@@ -1088,8 +1088,10 @@ public final class Renderer {
                 }
                 if settings.nebulaWeb > 0 && !settings.plain {
                     var glow = SIMD4<Float>(settings.nebulaColour, 1)
-                    encoder.setRenderPipelineState(web.webGlow)
+                    var shape = SIMD4<Float>(settings.nebulaFloor, settings.nebulaCeiling, 0, 0)
+                    encoder.setRenderPipelineState(web.nebulaGlow)
                     encoder.setFragmentBytes(&glow, length: MemoryLayout<SIMD4<Float>>.stride, index: 2)
+                    encoder.setFragmentBytes(&shape, length: MemoryLayout<SIMD4<Float>>.stride, index: 3)
                     encoder.setFragmentTexture(web.nebulaTargets.carrier, index: 1)
                     encoder.setFragmentTexture(web.nebulaTargets.tags, index: 2)
                     encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)

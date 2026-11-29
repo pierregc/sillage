@@ -87,9 +87,10 @@ size, and fewer. What changed, all off by default:
   targets, and the web's resolve lights that gas in the nebula's colour. The regions then follow the
   filaments the dust already draws, which no placement of balls does. The rule of #542 does the rest:
   fewer regions where the gas is only dense, more where it is squeezed.
-- **Time**: with any of the above, a region's light is `e^(-a/τ)(1 - e^(-3a/τ))` normalised to a peak
-  of one (×2.1185), a in megayears since the knot formed: it rises over about a third of τ and fades
-  slowly, where it used to arrive whole. `nebulaSeconds` sets τ, in an export, to the megayears the video
+- **Time**: with any of the above, a region's light is `e^(-a/τ)(1 - e^(-3a/τ))` times 4/3, a in
+  megayears since the knot formed: it rises over about a third of τ and fades slowly, where it used to
+  arrive whole, and its light over its life is what it was (a peak of one instead gave 59 % more, and a
+  clip far pinker than the still Pierre had judged). `nebulaSeconds` sets τ, in an export, to the megayears the video
   crosses in that many seconds (`TakeExport.pace`, over a second round each frame, the span clipped to
   the flight) when that is longer than `nebulaMyr`, and lowers the light by as much, so the total stays.
 
@@ -97,6 +98,12 @@ Measured on a 12 s clip at Hubble's framing, time running 520 to 600 Myr, the An
 sizes 1, stretch 2, web 8 and a 3 s floor: each region rises in about a second and stays three or more.
 `references/antennae/tools/flicker.py` reads pink per 24 px block against its
 own one second mean; the steepest change left is a starburst fading over a second and a half.
+
+**Too pink** (Pierre, on the clip): at the second passage some thousands of knots form at once all
+over both bodies, and the web's glow, a sum over them, flooded the bodies pink and white (16 % of the
+lit pixels pink at Hubble's framing, where Hubble has 7 %). Two shapes on that sum, in a glow of its own
+(`nebulaGlowFragment`, Metal): `nebulaFloor` is taken off it, so the thin haze of knots lights nothing
+while their crowded complexes still do, and `nebulaCeiling` caps it softly, `c (1 - e^(-x/c))`.
 
 One trap on the way: the light was renamed in the shader and a second `fade` declared below it, which
 the nebula's own library (built with `SILLAGE_NEBULAE`) refused. The renderer then draws without the

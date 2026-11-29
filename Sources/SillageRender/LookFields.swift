@@ -50,6 +50,8 @@ public enum LookFields {
         ("nebulaSizes", "how far the HII regions' sizes spread, in octaves either way; 0 all alike"),
         ("nebulaStretch", "how far an HII region is strung along its disk's rotation, in radii; 0 round"),
         ("nebulaWeb", "how brightly young knots light the dust web's filaments in HII colour; 0 none"),
+        ("nebulaFloor", "the web's HII glow a pixel needs before it shows; below, none"),
+        ("nebulaCeiling", "the most light the web's HII glow gives a pixel, approached softly; 0 no ceiling"),
         ("nebulaColour", "an HII region's colour, linear sRGB"),
         (
             "dustReddening",

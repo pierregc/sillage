@@ -76,6 +76,8 @@ public struct RenderSettings: Sendable {
     public var nebulaSizes: Float = 0
     public var nebulaStretch: Float = 0
     public var nebulaWeb: Float = 0
+    public var nebulaFloor: Float = 0
+    public var nebulaCeiling: Float = 0
     public var nebulaColour = SIMD3<Float>(1, 0.34, 0.30)
     /// How much more the dust takes from blue and green than from red.
     public var dustReddening: Float = 1
@@ -186,6 +188,8 @@ public struct RenderSettings: Sendable {
         nebulaSizes = look.nebulaSizes
         nebulaStretch = look.nebulaStretch
         nebulaWeb = look.nebulaWeb
+        nebulaFloor = look.nebulaFloor
+        nebulaCeiling = look.nebulaCeiling
         nebulaColour = look.nebulaColour
         dustReddening = look.dustReddening
         oldWidth = look.oldWidth

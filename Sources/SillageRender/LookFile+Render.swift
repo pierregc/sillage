@@ -51,6 +51,8 @@ extension LookFile {
         settings.nebulaSizes = look.nebulaSizes
         settings.nebulaStretch = look.nebulaStretch
         settings.nebulaWeb = look.nebulaWeb
+        settings.nebulaFloor = look.nebulaFloor
+        settings.nebulaCeiling = look.nebulaCeiling
         settings.nebulaColour = look.nebulaColour
         settings.dustReddening = look.dustReddening
         settings.oldWidth = look.oldWidth

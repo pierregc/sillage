@@ -372,7 +372,9 @@ region's light rises over the first third of its life rather than arriving whole
 a region on screen that many seconds of video at least when an export's time runs fast: its life is
 widened to the megayears the video crosses in that time and its light lowered as much (0, the default,
 leaves `nebulaMyr` as it is). `nebulaWeb` lights the dust web's gas round young knots in the nebula's
-colour, at that strength, so regions follow the filaments; Metal only.
+colour, at that strength, so regions follow the filaments; Metal only. `nebulaFloor` is the glow a pixel
+of it needs before it shows, taken off what it has, so a burst's thin haze of young knots everywhere
+lights nothing; `nebulaCeiling` the most it gives a pixel, approached softly (0, the defaults, none).
 
 `look.dustReddening` sets how much more the dust takes from blue and green than from red: 1, the
 default, is the reddening every look drew with before (extinction 1, 1.22 and 1.52 times red's

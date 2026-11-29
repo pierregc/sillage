@@ -19,6 +19,7 @@
     "holeShadow": 0,
     "maximumKernel": 92,
     "minimumKernel": 1.8,
+    "nebulaCeiling": 0.05,
     "nebulaColour": [
       1.0,
       0.32,
@@ -29,8 +30,8 @@
     "nebulaSize": 0.2,
     "nebulaSizes": 1.0,
     "nebulaStretch": 2.0,
-    "nebulaWeb": 8.0,
-    "nebulae": 3.0,
+    "nebulaWeb": 3.0,
+    "nebulae": 1.0,
     "noiseLevel": 0,
     "saturation": 2.6,
     "skyColour": [
