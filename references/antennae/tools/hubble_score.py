@@ -45,11 +45,8 @@ ZONE = 3.0  # their smoothing in bins, about half a kiloparsec
 
 
 def blur(a, s):
-    if s <= 0:
-        return a
-    r = int(math.ceil(4 * s)); x = np.arange(-r, r + 1); k = np.exp(-x * x / (2 * s * s)); k /= k.sum()
-    a = np.apply_along_axis(lambda v: np.convolve(v, k, mode="same"), 0, a)
-    return np.apply_along_axis(lambda v: np.convolve(v, k, mode="same"), 1, a)
+    """A Gaussian of sigma s bins, as three box passes (the ruler's)."""
+    return RULER.blur(np.asarray(a, float), s) if s > 0 else a
 
 
 def levels(light, seen, depth):

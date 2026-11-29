@@ -12,7 +12,8 @@ from tails import measure, read_frame, place
 KEYS = ["pericentre", "eccentricity", "i1", "i2", "w1", "w2", "massRatio", "diskScale", "seed"]
 FIELDS = ["name", "status"] + KEYS + ["peri1", "peri1_kpc", "peri2", "merger", "settled", "score", "myr", "since_peri1",
           "since_peri2", "elevation", "azimuth", "roll", "free_score", "free_myr", "north_sense", "south_sense",
-          "tail_n_kpc", "tail_n_pa", "tail_s_kpc", "tail_s_pa", "rule1", "rule2", "kept"]
+          "tail_n_kpc", "tail_n_pa", "tail_s_kpc", "tail_s_pa", "rule1", "rule2", "kept",
+          "hubble_total", "hubble", "hubble_wide", "hubble_myr", "hubble_pink_near"]
 
 def row(work, s, overrides):
     o = dict(a.split("=", 1) for a in overrides)
@@ -37,6 +38,12 @@ def row(work, s, overrides):
     _, tips, _, _ = measure(s, m, m["megayears"], f"{work}/ref/antennae.map.json")
     r.update(tail_n_kpc=round(tips["north"][0], 1), tail_n_pa=round(tips["north"][1]), tail_s_kpc=round(tips["south"][0], 1), tail_s_pa=round(tips["south"][1]))
     r["kept"] = "yes" if r["rule1"] == "pass" and r["rule2"] == "pass" else "no"
+    if os.path.exists(f"{s}/match/hubble-first.json"):  # the Hubble-first score (#541), its best moment
+        rows = json.load(open(f"{s}/match/hubble-first.json"))
+        if rows:
+            b = max(rows, key=lambda x: x["total"])
+            r.update(hubble_total=b["total"], hubble=b["hubble"], hubble_wide=b["wide"], hubble_myr=b["myr"],
+                     hubble_pink_near=b["pink_near_nuclei"])
     return r
 
 if __name__ == "__main__":
