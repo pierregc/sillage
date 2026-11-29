@@ -200,6 +200,33 @@ struct FlightTests {
         #expect(abs(Flight.roll(of: camera) - .pi / 2) < 1e-6)
     }
 
+    @Test func aBankEasedThroughDenseKeysNeitherPulsesNorOvershoots() throws {
+        // A bank coming on and going off, keyed every sixth of a second as a planner writes it.
+        let keys: [FlightFile.Key] = (0...36).map { n in
+            let at = Double(n) / 6
+            return .init(
+                at: at, myr: n == 0 || n == 36 ? 200 : nil, eye: world(at, -10, 0), aim: world(at, 0, 0),
+                roll: 0.5 * sin(Double.pi * at / 6))
+        }
+        let still = try Flight(FlightFile(keys: keys), take: take())
+        let through = try Flight(FlightFile(ease: .through, keys: keys), take: take())
+        func rates(_ flight: Flight) -> [Double] {
+            stride(from: 1.0, to: 5.0, by: 1.0 / 120).map {
+                (flight.attitude(atSeconds: $0 + 1e-4).roll - flight.attitude(atSeconds: $0).roll) / 1e-4
+            }
+        }
+        let true1 = { (s: Double) in 0.5 * Double.pi / 6 * cos(Double.pi * s / 6) }
+        let worst = { (flight: Flight) in
+            zip(rates(flight), stride(from: 1.0, to: 5.0, by: 1.0 / 120)).map { abs($0 - true1($1)) }.max()!
+        }
+        #expect(worst(still) > 0.1, "eased to a stop at each key, the roll's rate pulses")
+        #expect(worst(through) < 0.02)
+        let rolls = stride(from: 0.0, through: 6.0, by: 1.0 / 240).map { through.attitude(atSeconds: $0).roll }
+        #expect(rolls.max()! <= 0.5 + 1e-9 && rolls.min()! >= -1e-9, "never past the keys")
+        let file = try FlightFile.decoded(from: try FlightFile(ease: .through, keys: keys).encoded())
+        #expect(file.ease == .through)
+    }
+
     @Test func exposureTrimsBrightnessAndStretchTogether() {
         var look = RenderLook.observatory
         look.brightness = 1

@@ -71,6 +71,15 @@ public struct FlightFile: Codable, Sendable, Equatable {
         case nearness
     }
 
+    /// How the field of view, the roll and the exposure go from key to key (#544).
+    public enum Ease: String, Codable, Sendable, Equatable {
+        /// Eased to a stop at every key: a few keys, each a pose.
+        case still
+        /// Through the keys on a curve that does not stop at them and never overshoots them: the
+        /// dense keys of a planned flight, whose bank would pulse if it stopped at each.
+        case through
+    }
+
     public struct Key: Codable, Sendable, Equatable {
         /// Seconds into the video.
         public var at: Double
@@ -143,12 +152,15 @@ public struct FlightFile: Codable, Sendable, Equatable {
     /// What the frames are drawn with once inside a galaxy (#297); absent, `InsideSettings`'s
     /// own values.
     public var inside: InsideSettings?
+    /// Absent, `still`.
+    public var ease: Ease?
     public var keys: [Key]
 
-    public init(near: Double? = nil, inside: InsideSettings? = nil, keys: [Key]) {
+    public init(near: Double? = nil, inside: InsideSettings? = nil, ease: Ease? = nil, keys: [Key]) {
         version = Self.currentVersion
         self.near = near
         self.inside = inside
+        self.ease = ease
         self.keys = keys
     }
 
@@ -158,6 +170,7 @@ public struct FlightFile: Codable, Sendable, Equatable {
         self.init(
             near: try c.decodeIfPresent(Double.self, forKey: .near),
             inside: try c.decodeIfPresent(InsideSettings.self, forKey: .inside),
+            ease: try c.decodeIfPresent(Ease.self, forKey: .ease),
             keys: try c.decode([Key].self, forKey: .keys))
         version = try c.decode(Int.self, forKey: .version)
     }
@@ -354,6 +367,8 @@ public final class Flight {
     public let near: Float
     /// What its frames are drawn with from inside a galaxy (#297).
     public let inside: InsideSettings
+    /// The keys' field of view, roll and exposure eased through them rather than to a stop.
+    private let through: Bool
     private let take: FlightTake
     private let keys: [Resolved]
     /// The look's camera at every captured frame a stretch between two look keys crosses.
@@ -384,6 +399,7 @@ public final class Flight {
         var exposure: Double
         var look: Bool
         var pace: FlightFile.Pace? = nil
+        var fovTangent: Double { log(tan(fov / 2)) }
     }
 
     /// A run of stretches paced by nearness (#406): the path's seconds at even steps of the
@@ -410,6 +426,7 @@ public final class Flight {
         track = try file.timeTrack(megayears: take.megayears, capturedRate: take.capturedRate)
         near = Float(file.near ?? FlightFile.near)
         inside = file.inside ?? InsideSettings()
+        through = file.ease == .through
         let rate = Double(take.capturedRate)
         let track = self.track
         func captured(_ seconds: Double) -> Double { track.captured(atPlayed: seconds * rate) }
@@ -488,7 +505,7 @@ public final class Flight {
         let position = captured(atSeconds: seconds)
         let seconds = pathSeconds(seconds)
         let (i, u) = segment(seconds)
-        let exposure = eased(keys[i].exposure, keys[min(i + 1, keys.count - 1)].exposure, u)
+        let exposure = eased(\.exposure, i, u)
         if i + 1 < keys.count, keys[i].look, keys[i + 1].look, let camera = lookCamera(at: position) {
             var drawn = camera
             drawn.near = near
@@ -510,12 +527,7 @@ public final class Flight {
     /// key. What a recorded flight's thinned keys are checked against (#298).
     func attitude(atSeconds seconds: Double) -> (roll: Double, fov: Double) {
         let (i, u) = segment(seconds)
-        let next = keys[min(i + 1, keys.count - 1)]
-        let tangent = { (fov: Double) in log(tan(fov / 2)) }
-        return (
-            eased(keys[i].roll, next.roll, u),
-            2 * atan(exp(eased(tangent(keys[i].fov), tangent(next.fov), u)))
-        )
+        return (eased(\.roll, i, u), 2 * atan(exp(eased(\.fovTangent, i, u))))
     }
 
     /// The camera and the look a frame at `seconds` draws with.
@@ -667,9 +679,25 @@ public final class Flight {
         return velocity
     }
 
-    private func eased(_ a: Double, _ b: Double, _ u: Double) -> Double {
+    /// A key's value between key `i` and the next, `u` of the way: eased to a stop at each key, or
+    /// with `ease` through, a monotone cubic (Fritsch and Butland's slopes against the video's
+    /// seconds, none at an extremum or at either end), so nothing pulses on dense keys.
+    private func eased(_ value: KeyPath<Resolved, Double>, _ i: Int, _ u: Double) -> Double {
         let s = min(max(u, 0), 1)
-        return a + (b - a) * s * s * (3 - 2 * s)
+        let j = min(i + 1, keys.count - 1)
+        let (a, b) = (keys[i][keyPath: value], keys[j][keyPath: value])
+        guard through, j > i else { return a + (b - a) * s * s * (3 - 2 * s) }
+        func slope(_ k: Int) -> Double {
+            guard k > 0, k + 1 < keys.count else { return 0 }
+            let (h0, h1) = (keys[k].at - keys[k - 1].at, keys[k + 1].at - keys[k].at)
+            let d0 = (keys[k][keyPath: value] - keys[k - 1][keyPath: value]) / h0
+            let d1 = (keys[k + 1][keyPath: value] - keys[k][keyPath: value]) / h1
+            guard d0 * d1 > 0 else { return 0 }
+            return 3 * (h0 + h1) / ((2 * h1 + h0) / d0 + (h1 + 2 * h0) / d1)
+        }
+        let h = keys[j].at - keys[i].at
+        let (s2, s3) = (s * s, s * s * s)
+        return a + (b - a) * (3 * s2 - 2 * s3) + slope(i) * h * (s3 - 2 * s2 + s) + slope(j) * h * (s3 - s2)
     }
 
     // MARK: Paced by nearness
