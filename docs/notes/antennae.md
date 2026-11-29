@@ -518,4 +518,4 @@ its grains, not a model of the starburst.
 **Costs** on the M4 Max (2026-11-28): the 1080p preview 31 min (1.9 frames a second); the 4K ProRes
 master 78 min of drawing and 88 min in all with the automatic exposure's pass, 0.8 frames a second
 (up to 128 M point stars and two renders a frame inside), 9.3 GB; composing the two splits with
-x265, about 20 min.
+x265, 13 min (the intermediate at `veryfast`, the film at `medium`, CRF 14, 2.4 GB).
