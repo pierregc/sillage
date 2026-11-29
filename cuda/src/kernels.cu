@@ -14,7 +14,7 @@ SILLAGE_STRUCT(BarnesHutShaders, BHNode, 32);
 SILLAGE_STRUCT(BarnesHutShaders, BHParams, 32);
 SILLAGE_STRUCT(BarnesHutShaders, HaloGPU, 48);
 SILLAGE_STRUCT(BarnesHutShaders, DiskCooling, 64);
-SILLAGE_STRUCT(BarnesHutShaders, SFParams, 36);
+SILLAGE_STRUCT(BarnesHutShaders, SFParams, 40);
 SILLAGE_STRUCT(BarnesHutShaders, HoleGPU, 32);
 SILLAGE_STRUCT(BarnesHutShaders, TracerStepParams, 48);
 SILLAGE_STRUCT(BarnesHutShaders, DrawnDriftParams, 16);

@@ -223,6 +223,7 @@ static int throughTheAPI(const std::string &root) {
     formation_params.time = 12.5f;
     formation_params.seed = 7u;
     formation_params.nodeCount = uint(nodes.size());
+    formation_params.densityShare = 1.0f;
     size_t gas = 0, formed = 0, otherwise = 0;
     for (float chance : {1.0f, -1.0f}) {
         ok(sc_buffer_upload(positionBuffer, 0, states.data(), states.size() * sizeof(float4)), "the states again");

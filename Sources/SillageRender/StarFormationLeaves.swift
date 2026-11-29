@@ -155,8 +155,9 @@ public struct StarFormationLeaves: Sendable {
         }
         let boost = base * Double(s.compressionBoost * compression)
         let step = Double(s.timeStep)
-        let chance: Double = 1 - exp(-(base + boost) * step)
-        densityRate += gasCount * base
+        let held = base * Double(s.densityShare)
+        let chance: Double = 1 - exp(-(held + boost) * step)
+        densityRate += gasCount * held
         compressionRate += gasCount * boost
         drawnRate += gasCount * chance / step
     }

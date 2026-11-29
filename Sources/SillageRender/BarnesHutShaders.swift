@@ -177,6 +177,7 @@ enum BarnesHutShaders {
             float compressionFloor;
             uint seed;
             uint nodeCount;
+            float densityShare;
         };
 
         // A unit float from two integers. Per particle and per step, so a knot forming is an
@@ -290,7 +291,7 @@ enum BarnesHutShaders {
 
             float rate = s.efficiency
                 * sqrt(32.0f * s.gravitationalConstant * density / (3.0f * M_PI_F))
-                * (1.0f + s.compressionBoost * compression);
+                * (s.densityShare + s.compressionBoost * compression);
             float chance = 1.0f - exp(-rate * s.timeStep);
             if (leafChances) {
                 bhWriteChances(slotChances, order, component, start, count, max(chance, 0.0f));

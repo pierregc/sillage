@@ -158,10 +158,11 @@ public final class BarnesHutHost {
             timeStep: timeStep,
             time: time,
             gravitationalConstant: Physics.gravitationalConstant,
-            compressionBoost: StarFormation.compressionBoost,
-            compressionFloor: StarFormation.compressionFloor,
+            compressionBoost: scene.starFormationRule?.compressionBoost ?? StarFormation.compressionBoost,
+            compressionFloor: scene.starFormationRule?.compressionFloor ?? StarFormation.compressionFloor,
             seed: UInt32(truncatingIfNeeded: stepsSinceFormation),
-            nodeCount: UInt32(nodeCount))
+            nodeCount: UInt32(nodeCount),
+            densityShare: scene.starFormationRule?.densityShare ?? 1)
     }
 
     /// This step's star formation draw over a tree of `nodeCount` nodes, a new one each call;

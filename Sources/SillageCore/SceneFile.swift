@@ -28,6 +28,8 @@ public struct SceneFile: Codable, Sendable, Equatable {
     public var stickyGas: StickyGas?
     /// A factor on star formation's efficiency (#478), when the scene sets one; 0 forms nothing.
     public var starFormation: Float?
+    /// How star formation weighs density against compression (#542), when the scene sets it.
+    public var starFormationRule: StarFormationRule?
 
     public struct Galaxy: Codable, Sendable, Equatable {
         public var name: String
@@ -228,6 +230,7 @@ public struct SceneFile: Codable, Sendable, Equatable {
         draw = scene.draw
         stickyGas = scene.stickyGas
         starFormation = scene.starFormation
+        starFormationRule = scene.starFormationRule
     }
 
     /// The scene at a given number of visible particles. Read back at the count it was written
@@ -254,6 +257,7 @@ public struct SceneFile: Codable, Sendable, Equatable {
         scene.draw = draw
         scene.stickyGas = stickyGas
         scene.starFormation = starFormation
+        scene.starFormationRule = starFormationRule
         scene.retune()
         if let timeStep { scene.timeStep = timeStep }
         if let softening { scene.softening = softening }

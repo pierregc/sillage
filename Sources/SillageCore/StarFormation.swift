@@ -225,3 +225,41 @@ public enum StarFormation {
         ageMyr < 0 ? 0 : exp(-ageMyr / ionisedMyr)
     }
 }
+
+/// How a scene shares its star formation between the gas's density and its compression (#542).
+/// Absent from a scene, the rule of `StarFormation` as every scene always ran, to the bit.
+///
+/// The rate per free-fall time is `densityShare + compressionBoost * compression`: Schmidt's law
+/// at `densityShare` 1, a rate driven by where the gas converges at 0, as a shock-driven rule
+/// (Barnes 2004) has it. In the Antennae the density term puts the knots in the two nuclei, where
+/// the sticky gas piles up, and Hubble's picture has them along the arcs and between the nuclei.
+public struct StarFormationRule: Codable, Sendable, Equatable {
+    /// The weight of the density term: 1 is Schmidt's law, 0 leaves only the compression.
+    public var densityShare: Float = 1
+    /// How much harder gas forms stars when it converges, as `StarFormation.compressionBoost`.
+    public var compressionBoost: Float = StarFormation.compressionBoost
+    /// The convergence that counts as a shock, as `StarFormation.compressionFloor`.
+    public var compressionFloor: Float = StarFormation.compressionFloor
+
+    public init(
+        densityShare: Float = 1, compressionBoost: Float = StarFormation.compressionBoost,
+        compressionFloor: Float = StarFormation.compressionFloor
+    ) {
+        self.densityShare = densityShare
+        self.compressionBoost = compressionBoost
+        self.compressionFloor = compressionFloor
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case densityShare, compressionBoost, compressionFloor
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        densityShare = try c.decodeIfPresent(Float.self, forKey: .densityShare) ?? 1
+        compressionBoost =
+            try c.decodeIfPresent(Float.self, forKey: .compressionBoost) ?? StarFormation.compressionBoost
+        compressionFloor =
+            try c.decodeIfPresent(Float.self, forKey: .compressionFloor) ?? StarFormation.compressionFloor
+    }
+}
