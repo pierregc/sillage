@@ -612,7 +612,7 @@ those remarks:
 | 42 to 48 | an optical zoom from the same eye onto Hubble's framing: the field of view from 0.15 to 0.049, turning 73 degrees as the pictures differ on the sky, two and a half stops down; the sky thins as a longer lens sees it | frozen |
 | 48 to 56 | Hubble's framing, its picture beside it | frozen |
 | 56 to 64 | a dive along the line of sight onto NGC 4039's far edge, the lens widening to 0.7 as the subject nears: the distance falls on a curve of its logarithm that leaves the hold at rest and meets the walk at its speed | frozen |
-| 64 to 103 | the walk, flown by `tools/pilot.py`: onto the edge, along the plane past NGC 4039's core, through the disk into the blue overlap region, by NGC 4038's core, into the red region, back round on the left wing climbing out of NGC 4038's disk, over the pair to a stop | frozen |
+| 64 to 103 | the walk, flown by `tools/pilot.py`: onto the edge, along the plane past NGC 4039's core, through the disk into the blue overlap region, by NGC 4038's core, into the red region, back round on the left wing low over NGC 4038's disk, over the pair to a stop | frozen |
 | 103 to 130 | time runs through the merger to the remnant while the camera backs away on its line of sight, which turns slowly to the pictures' direction, the frame widening to 57 kpc; its up carried, never rolled | 573 to 700 |
 
 - **The pilot** is #474's (`docs/notes/ship-flights.md`, "Between the two", the version Pierre chose),
@@ -624,9 +624,10 @@ those remarks:
   second with the roll that gives the ship's up, and the file says `"ease": "through"` so the bank does
   not pulse.
 - **The world's vertical lies in the disks' plane** here (the take's z is NGC 4039's y within 12
-  degrees), so a level turn inside a disk would point the camera straight up, where Flight.swift stops
-  taking its horizon from the world. The turn back climbs out of the plane steeply enough that the view
-  stays 22 degrees off the vertical at least.
+  degrees), so a level turn inside a disk points the camera straight up, where a roll has no horizon to
+  count from. The first try climbed out of the plane to stay clear of it and filmed empty sky for eight
+  seconds; the keys now carry the ship's up (`up`, flights.md), so the turn back stays low over NGC
+  4038's disk, which fills the lower frame.
 - **Checked without the GPU** on B's take, between keys: the view turns at 15 degrees a second at most;
   the picture rolls about the line of sight at 16 degrees a second at most (the bank coming on, and the
   zoom's 73 degrees over 6 s).

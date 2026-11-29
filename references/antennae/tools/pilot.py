@@ -9,8 +9,9 @@ head stays within 35 degrees of it, the wings bank into a turn, nothing rolls bu
 is ship-flight.py's: waypoints in those axes, each with its tempo, what the head looks at and how far
 round. The speed follows the distance to the take's matter at `myr` (time frozen). `up` is the camera's
 up where the walk starts (world), so the walk carries on from the shot before and levels from it at
-the ship's rate. Keys every sixth of a second, eye, aim and roll, to be eased through (`"ease":
-"through"`), so the bank never pulses."""
+the ship's rate. Keys every sixth of a second, eye, aim, roll and the ship's up, to be eased through (`"ease":
+"through"`), so the bank never pulses; the up holds wherever the view points, the world's vertical
+included."""
 import importlib.util, math, os, sys
 import numpy as np
 
@@ -133,7 +134,7 @@ def walk(scene, myr, frame, route, start_at, seconds=None, up=None, fov=0.7, shi
         n = min(int(round(at * S.RATE)), len(t) - 1)
         keys.append({"at": round(start_at + float(at), 4), "eye": [round(float(v), 4) for v in eye[n]],
                      "aim": [round(float(v), 4) for v in eye[n] + 3 * forward[n]],
-                     "roll": round(float(roll[n]), 4)})
+                     "roll": round(float(roll[n]), 4), "up": [round(float(v), 5) for v in upw[n]]})
     keys[0].update({"myr": myr, "fov": fov})
     keys[-1]["myr"] = myr
     view = np.degrees(np.arccos(np.clip(np.einsum("ij,ij->i", forward[1:], forward[:-1]), -1, 1))) * S.RATE

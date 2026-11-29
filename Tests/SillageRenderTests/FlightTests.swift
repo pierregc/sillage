@@ -229,6 +229,33 @@ struct FlightTests {
         #expect(file.ease == .through)
     }
 
+    @Test func keysThatGiveAnUpHoldItWhereverTheCameraLooks() throws {
+        // Straight up the world's z, where a roll has no horizon to count from, then level.
+        let file = FlightFile(keys: [
+            .init(at: 0, myr: 200, eye: world(0, 0, 0), aim: world(0, 0, 10), up: SIMD3(1, 0, 0)),
+            .init(at: 1, eye: world(0, 0, 1), aim: world(0, 10, 1), up: SIMD3(0, 0, 2)),
+            .init(at: 2, myr: 210, eye: world(0, 1, 1), aim: world(0, 10, 1), up: SIMD3(0, 0, 1)),
+        ])
+        let flight = try Flight(file, take: take())
+        let start = flight.camera(atSeconds: 0).camera
+        #expect(simd_length(double(start.up) - SIMD3(1, 0, 0)) < 1e-6)
+        for s in stride(from: 0.0, through: 1.0, by: 0.05) {
+            let camera = flight.camera(atSeconds: s).camera
+            let forward = simd_normalize(double(camera.target) - double(camera.eye))
+            #expect(abs(simd_dot(double(camera.up), forward)) < 1e-5)
+            #expect(double(camera.up).y < 1e-6, "the up turns from x to z, never through y")
+        }
+        let level = flight.camera(atSeconds: 1).camera
+        #expect(simd_length(double(level.up) - SIMD3(0, 0, 1)) < 1e-6)
+        let refused = FlightFile(keys: [
+            .init(at: 0, myr: 200, eye: world(0, -10, 0), aim: world(0, 0, 0), up: SIMD3(0, 0, 0)),
+            .init(at: 1, myr: 210),
+        ])
+        #expect(throws: FlightFile.ReadError.shape("key 0 at 0.0 s: up is a direction, not zero")) {
+            try refused.validate()
+        }
+    }
+
     @Test func exposureTrimsBrightnessAndStretchTogether() {
         var look = RenderLook.observatory
         look.brightness = 1
@@ -401,7 +428,7 @@ struct FlightTests {
             ),
             (
                 #"{"version": 1, "keys": [{"at": 0, "myr": 200, "look": true}, {"at": 2, "myr": 210, "fov": 1}]}"#,
-                "key 1 at 2.0 s: fov, roll and exposure go on a key that places the camera"
+                "key 1 at 2.0 s: fov, roll, exposure and up go on a key that places the camera"
             ),
             (
                 #"{"version": 1, "keys": [{"at": 0, "myr": 200, "look": true}, {"at": 2, "eye": {"galaxy": 0}}, {"at": 3, "myr": 210}]}"#,

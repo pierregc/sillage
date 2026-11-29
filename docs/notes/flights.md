@@ -117,7 +117,11 @@ field of view on the logarithm of the tangent of its half angle, so a zoom feels
 cubic (Fritsch and Butland's slopes against the video's seconds): they keep moving across a key, never
 overshoot one, and stop only where the keys around a key both go the same way or at either end. This is
 for dense keys written by a planner, whose bank eased to a stop every sixth of a second would pulse;
-two keys holding one value still hold it.
+two keys holding one value still hold it. A key may also give `up`, the camera's up in the world's
+axes: between two keys that both give one, it is eased as the roll is, component by component, squared
+to the line of sight, and the world's z, the roll and the horizon rules below play no part, so a planned
+flight that carries its own up holds it looking straight up or down. Elsewhere the roll decides, which
+such a key therefore gives too, consistent with its up where the world's z is clear.
 
 **Up.** The world's z, turned by the roll about the line of sight, exactly, wherever the camera
 looks more than about 18 degrees off the vertical (`Flight.clear`, |forward . z| 0.95). Nearer the

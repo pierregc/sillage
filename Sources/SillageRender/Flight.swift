@@ -101,11 +101,16 @@ public struct FlightFile: Codable, Sendable, Equatable {
         /// How the eye is timed along the path from this key to the next (#406); absent, by the
         /// keys' seconds.
         public var pace: Pace?
+        /// The camera's up in the world's axes (#544), for a planned flight that carries its own:
+        /// between two keys that both give it, it is eased through them and squared to the line of
+        /// sight, and the world's z, the roll and the horizon rules play no part. Not carried to the
+        /// next key; elsewhere the roll does, which such a key gives too.
+        public var up: SIMD3<Double>?
 
         public init(
             at: Double, myr: Double? = nil, time: Double? = nil, look: Bool? = nil, eye: Point? = nil,
             aim: Point? = nil, fov: Double? = nil, roll: Double? = nil, exposure: Double? = nil,
-            pace: Pace? = nil
+            pace: Pace? = nil, up: SIMD3<Double>? = nil
         ) {
             self.at = at
             self.myr = myr
@@ -117,6 +122,7 @@ public struct FlightFile: Codable, Sendable, Equatable {
             self.roll = roll
             self.exposure = exposure
             self.pace = pace
+            self.up = up
         }
 
         public init(from decoder: any Decoder) throws {
@@ -132,7 +138,8 @@ public struct FlightFile: Codable, Sendable, Equatable {
                 fov: try c.decodeIfPresent(Double.self, forKey: .fov),
                 roll: try c.decodeIfPresent(Double.self, forKey: .roll),
                 exposure: try c.decodeIfPresent(Double.self, forKey: .exposure),
-                pace: try c.decodeIfPresent(Pace.self, forKey: .pace))
+                pace: try c.decodeIfPresent(Pace.self, forKey: .pace),
+                up: try c.decodeIfPresent(SIMD3<Double>.self, forKey: .up))
         }
 
         /// A key that places the camera; one that does not only pins the time.
@@ -227,8 +234,14 @@ public struct FlightFile: Codable, Sendable, Equatable {
             if key.look == true, key.eye != nil || key.aim != nil || key.fov != nil || key.roll != nil {
                 throw fail("\(name): a look key takes its eye, aim, fov and roll from the look")
             }
-            if !key.placesCamera, key.fov != nil || key.roll != nil || key.exposure != nil {
-                throw fail("\(name): fov, roll and exposure go on a key that places the camera")
+            if !key.placesCamera, key.fov != nil || key.roll != nil || key.exposure != nil || key.up != nil {
+                throw fail("\(name): fov, roll, exposure and up go on a key that places the camera")
+            }
+            if let up = key.up, !(simd_length(up) > 1e-9 && simd_length(up).isFinite) {
+                throw fail("\(name): up is a direction, not zero")
+            }
+            if key.look == true, key.up != nil {
+                throw fail("\(name): a look key takes its up from the look")
             }
             if case .galaxy(_, let offset, _) = key.eye, offset == .zero {
                 throw fail("\(name): an eye on a galaxy needs an offset from its centre")
@@ -399,7 +412,11 @@ public final class Flight {
         var exposure: Double
         var look: Bool
         var pace: FlightFile.Pace? = nil
+        var up: SIMD3<Double>? = nil
         var fovTangent: Double { log(tan(fov / 2)) }
+        var upX: Double { up?.x ?? 0 }
+        var upY: Double { up?.y ?? 0 }
+        var upZ: Double { up?.z ?? 0 }
     }
 
     /// A run of stretches paced by nearness (#406): the path's seconds at even steps of the
@@ -483,7 +500,7 @@ public final class Flight {
                 Resolved(
                     at: key.at, eye: eye, aim: aim, fov: key.fov ?? previous?.fov ?? 0.6,
                     roll: key.roll ?? previous?.roll ?? 0, exposure: key.exposure ?? previous?.exposure ?? 0,
-                    look: false, pace: key.pace))
+                    look: false, pace: key.pace, up: key.up.map { simd_normalize($0) }))
         }
         keys = resolved
         if keys.contains(where: { $0.pace != nil }) {
@@ -514,7 +531,9 @@ public final class Flight {
         let (eye, aim) = (point(\.eye, seconds, position), point(\.aim, seconds, position))
         let (roll, fov) = attitude(atSeconds: seconds)
         let forward = Self.normalised(aim - eye) ?? SIMD3(0, 1, 0)
-        let up = rolled(up(at: seconds, forward: forward), forward: forward, by: roll)
+        let up =
+            keyedUp(atSeconds: seconds, forward: forward)
+            ?? rolled(up(at: seconds, forward: forward), forward: forward, by: roll)
         return (
             Camera(
                 eye: Self.float(eye), target: Self.float(aim), up: Self.float(up), fieldOfView: Float(fov),
@@ -677,6 +696,17 @@ public final class Flight {
         let speed = simd_length(velocity)
         if speed > most { velocity *= most / speed }
         return velocity
+    }
+
+    /// Between two keys that both give an up (#544), that up eased as the roll is, component by
+    /// component, and squared to the line of sight; nil elsewhere, where the roll decides.
+    func keyedUp(atSeconds seconds: Double, forward: SIMD3<Double>) -> SIMD3<Double>? {
+        let (i, u) = segment(seconds)
+        let j = min(i + 1, keys.count - 1)
+        guard keys[i].up != nil, keys[j].up != nil else { return nil }
+        let blended = SIMD3(
+            eased(\.upX, i, u), eased(\.upY, i, u), eased(\.upZ, i, u))
+        return Self.normalised(blended - forward * simd_dot(blended, forward))
     }
 
     /// A key's value between key `i` and the next, `u` of the way: eased to a stop at each key, or

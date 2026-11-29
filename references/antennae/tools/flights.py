@@ -110,13 +110,14 @@ route = [
     wp(b + [0, 0, 0.05], c0, tempo=0.7),
     wp(c0 + [-1.2, -1.3, -0.2], c0, most=35, tempo=0.7),
     wp(r1, r1, tempo=0.7),
-    # back round on the left wing, climbing out of NGC 4038's disk (steeply enough that the view stays
-    # clear of the world's vertical, which lies in the disks' plane), then over the pair to a stop
-    wp(r1 + [3.0, 1.0, 0.8], None, tempo=0.8),
-    wp(r1 + [5.0, 4.0, 2.2], c0, most=35, tempo=1.0),
-    wp(r1 + [3.0, 7.5, 3.8], m, most=35, tempo=1.0),
-    wp(r1 + [-1.0, 8.5, 5.0], m, most=35, tempo=0.9),
-    wp(m + [4.0, 4.0, 6.0], m, most=20, tempo=0.5),
+    # back round on the left wing, low over NGC 4038's disk so that it fills the lower frame (the keys
+    # carry the ship's up, so a view along the world's vertical, which lies in the disks' plane, is
+    # no matter), then over the pair to a stop
+    wp(r1 + [2.5, 0.8, 0.8], None, tempo=0.8),
+    wp(r1 + [4.0, 3.5, 1.2], c0, most=35, tempo=0.9),
+    wp(r1 + [2.5, 6.0, 1.6], c0, most=35, tempo=0.9),
+    wp(r1 + [-1.0, 6.5, 2.0], m, most=35, tempo=0.9),
+    wp(m + [4.0, 3.0, 3.5], m, most=20, tempo=0.5),
 ]
 fov_in = 0.7
 up_h = pilot.up_of(unit(np.array(H["aim"]) - eye_w), H["roll"])
@@ -148,6 +149,7 @@ for n in range(1, int(round(dive_s / STEP))):
     keys.append({"at": round(at0 + n * STEP, 4), "eye": r4(eye), "aim": r4(eye + 3 * look),
                  "fov": round(2 * math.atan(math.exp(lt_h + (lt_in - lt_h) * share)), 5),
                  "roll": round(H["roll"] + (walk[0]["roll"] - H["roll"]) * share, 4),
+                 "up": r4(pilot.up_of(look, H["roll"] + (walk[0]["roll"] - H["roll"]) * share)),
                  "exposure": round(-2.5 * (1 - share), 3)})
 walk_at = at0 + dive_s
 for kk in walk:
@@ -165,7 +167,7 @@ e_end = np.array(walk[-1]["eye"]); f_end = unit(np.array(walk[-1]["aim"]) - e_en
 r0 = float(np.linalg.norm(e_end - mid)); d_start = unit(e_end - mid)
 a1 = e_end + f_end * r0                                       # where the walk last looked
 n = int(seconds / STEP)
-prev_f, up = f_end, pilot.up_of(f_end, walk[-1]["roll"])
+prev_f, up = f_end, np.array(walk[-1]["up"])
 roll = walk[-1]["roll"]
 lt0, lt1 = math.log(math.tan(fov_in / 2)), math.log(math.tan(0.15))
 sm = lambda v: v * v * (3 - 2 * v)
@@ -179,6 +181,7 @@ for i in range(1, n + 1):
     roll = pilot.roll_near(f, up, roll)
     keys.append({"at": round(walk_end + i * STEP, 4), "eye": r4(eye), "aim": r4(aim),
                  "fov": round(2 * math.atan(math.exp(lt0 + (lt1 - lt0) * e)), 5), "roll": round(roll, 4),
+                 "up": r4(up),
                  "exposure": round(-2.5 * sm(min(1.0, 2 * e)), 3)})
 keys[-1]["myr"] = 700
 inside = {"field": [6, 14], "glowHaze": 5, "glowFade": 0.5, "stars": 128, "subframes": 2}
