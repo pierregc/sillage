@@ -221,7 +221,9 @@ struct FlightTests {
         }
         #expect(worst(still) > 0.1, "eased to a stop at each key, the roll's rate pulses")
         #expect(worst(through) < 0.02)
-        let rolls = stride(from: 0.0, through: 6.0, by: 1.0 / 240).map { through.attitude(atSeconds: $0).roll }
+        let rolls = stride(from: 0.0, through: 6.0, by: 1.0 / 240).map {
+            through.attitude(atSeconds: $0).roll
+        }
         #expect(rolls.max()! <= 0.5 + 1e-9 && rolls.min()! >= -1e-9, "never past the keys")
         let file = try FlightFile.decoded(from: try FlightFile(ease: .through, keys: keys).encoded())
         #expect(file.ease == .through)

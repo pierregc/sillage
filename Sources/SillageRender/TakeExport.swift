@@ -812,7 +812,8 @@ public final class TakeExport {
             let share = min(max(position - Double(low), 0), 1)
             return megayears[low] + (megayears[high] - megayears[low]) * share
         }
-        let low = max(seconds - 0.5, 0), high = min(seconds + 0.5, flight.seconds)
+        let low = max(seconds - 0.5, 0)
+        let high = min(seconds + 0.5, flight.seconds)
         guard high > low else { return 0 }
         return abs(myr(high) - myr(low)) / (high - low)
     }
