@@ -11,6 +11,7 @@ are not on main (`pictures/` is ignored): they live on the `assets/antennae` bra
 | --- | --- | --- | --- |
 | `antennae-ls-wide.jpg` | Legacy Surveys DR10 colour cutout, 3000 x 3000 px, centre RA 180.452, Dec -18.885, north up, east left | 0.40 arcsec/px, 1200 arcsec across | Legacy Surveys / D. Lang (Perimeter Institute), CC BY 4.0 |
 | `heic0615a.tif`, `heic0615a-large.jpg` | Hubble ACS, B, V, I and H-alpha, 3915 x 3885 px | 0.0501 arcsec/px, 3.27 x 3.25 arcmin | NASA, ESA, and the Hubble Heritage Team (STScI/AURA)-ESA/Hubble Collaboration. Acknowledgement: B. Whitmore (Space Telescope Science Institute) and James Long (ESA/Hubble). CC BY 4.0, <https://esahubble.org/images/heic0615a/> |
+| `noao-n4038twardy.tif`, `kitt-peak.jpg` | Kitt Peak, Advanced Observing Program (2014), colour, 1420 x 953 px, the film's wide picture (#545) | 0.74 arcsec/px from its 22 stars on the cutout's, 1050 arcsec across | KPNO/NOIRLab/NSF/AURA/Bob and Bill Twardy/Adam Block, CC BY 4.0, <https://noirlab.edu/public/images/noao-n4038twardy/> |
 
 The cutout comes from `https://www.legacysurvey.org/viewer/jpeg-cutout?ra=180.452&dec=-18.885&width=3000&height=3000&layer=ls-dr10&pixscale=0.40`.
 The earlier one of #320 (0.66 arcsec/px, 169 kpc across) is the same field, coarser. The tails run
@@ -79,3 +80,14 @@ The crop is what the maps read, so a match on `antennae-crop.map.json` is in the
 `antennae-crop.jpg` and the 1920 x 2160 `panel-ground.png` for `picture-film.py --layout slide`
 (the Cartwheel's panel is the same shape). Tails tip to tip fill 1950 of its 2160 px height; the
 nuclei fall at (834, 955) and (817, 1089), a little left of the middle.
+
+## The Kitt Peak picture (#545)
+
+Pierre chose it for the film over the cutout: a deeper sky, colours closer to Hubble's and no survey
+bleed. It is registered on the cutout's crop by 22 stars (a similarity with a flip, 0.68 px rms), and
+`match-kp.json` is `match.json` carried onto it through that transform: the same view of the take, its
+roll and scale in the Kitt Peak picture's own frame (north turned about 42 degrees from the cutout's).
+The picture is wider than tall, so the film shows it with `--layout shrink` and a key `--fit width`: the
+frame shrinks into the left half at the picture's scale. Hubble's frame is the cutout's direction turned
+30.6 degrees (above) and is reached from the same eye, an optical zoom that turns 73 degrees on the way
+because the two pictures are not oriented alike on the sky.

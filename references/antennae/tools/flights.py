@@ -1,123 +1,190 @@
-"""flights.py <scene folder> [places.json]: the Antennae film's one continuous flight (#528), two minutes,
+"""flights.py <scene folder> [places.json]: the Antennae film's one continuous flight (#528, #544, #545),
 <scene>/flights/film.flight.json. The approach and both passages, time slow round each and fast between;
-time easing into a freeze on the wide picture's view (held 10 s); closing on the heart at Hubble's framing
-(held 8 s); a walk inside with time frozen, along the edge of NGC 4039's disk, down through it into the blue
-overlap region, by NGC 4038's core and into a red region; out to the heart turned upright; then time runs again through the
-merger to the settled remnant. The places come from places.py at the freeze (its output as JSON, or run
-here). Prints the holds for picture-film.py film."""
-import json, math, os, subprocess, sys
+time easing into a freeze on the Kitt Peak picture's view (held); from the same eye an optical zoom onto
+Hubble's framing (held), the sky thinning as a longer lens sees it; a dive along the line of sight that
+widens the lens; the walk inside flown as a pilot would (pilot.py), time frozen: down onto NGC 4039's
+edge, along its plane past its core, through the disk into the blue overlap region, by NGC 4038's core,
+into a red region, out in a climbing turn that comes back over the pair; a stop; then time runs again
+through the merger to the settled remnant while the camera backs away slowly to the end, its up carried,
+never rolled. The places come from places.py at the freeze. Keys eased through (`"ease": "through"`).
+Prints the holds for compose.py."""
+import json, math, os, subprocess, sys, tempfile
+import numpy as np
+
+here = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, here)
+import pilot
+from hubble_score import HUBBLE_KPC, WIDE_KPC, hubble_view
 
 scene = sys.argv[1]
-here = os.path.dirname(os.path.abspath(__file__))
 ref = os.path.join(here, "..")
 film = os.path.join(here, "../../../scripts/picture-film.py")
+STEP = 1 / 6
 
 
-def key(match, aspect):
+def key(match, aspect, fit):
     return json.loads(subprocess.check_output(
-        ["python3", film, "key", f"{ref}/{match}", "--aspect", aspect, "--fit", "height"]))
-
-
-W = key("match.json", "2400x2700")       # the wide panel, held at its height
-H = key("match-hubble.json", "3915x3885")  # Hubble's picture
-T = W["myr"]
-places = json.load(open(sys.argv[2])) if len(sys.argv) > 2 else json.loads(
-    subprocess.check_output(["python3", f"{here}/places.py", scene, str(T)]))
-C0, C1 = places["cores"]
-R1, B = places["red"]["at"], places["blue"]["at"]
+        ["python3", film, "key", match, "--aspect", aspect, "--fit", fit]))
 
 
 def unit(v):
-    n = math.sqrt(sum(x * x for x in v))
-    return [x / n for x in v]
+    v = np.asarray(v, float)
+    return v / np.linalg.norm(v)
 
 
-def add(*terms):
-    return [round(sum(k * v[i] for k, v in terms), 4) for i in range(3)]
+def r4(v):
+    return [round(float(x), 4) for x in v]
 
 
-t = unit([H["eye"][i] - H["aim"][i] for i in range(3)])       # Hubble's line of sight, towards the eye
-r = unit([-t[1], t[0], 0.0])                                    # level, to the right
-u = [t[1] * r[2] - t[2] * r[1], t[2] * r[0] - t[0] * r[2], t[0] * r[1] - t[1] * r[0]]  # up
-mid = [(C0[i] + C1[i]) / 2 for i in range(3)]
-w = unit([W["eye"][i] - W["aim"][i] for i in range(3)])         # the wide view's line of sight
+W = key(f"{ref}/match-kp.json", "1420x953", "width")       # the Kitt Peak picture, its width over the frame's
+T = W["myr"]
+# Hubble's frame from the same eye: the wide match's direction turned, its field scaled as the match's
+legacy = json.load(open(f"{ref}/match.json"))
+view = hubble_view(legacy["view"])
+view["kpcPerWidth"] = HUBBLE_KPC * legacy["view"]["kpcPerWidth"] / WIDE_KPC
+with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+    json.dump(dict(legacy, view=view), f)
+Hk = key(f.name, "3915x3885", "height")
+os.unlink(f.name)
+eye_w = np.array(W["eye"])
+H = {"eye": W["eye"], "aim": Hk["aim"], "roll": Hk["roll"],
+     "fov": round(2 * math.atan(view["kpcPerWidth"] * 3885 / 3915 / 2 / np.linalg.norm(np.array(Hk["aim"]) - eye_w)), 6)}
 
+places = json.load(open(sys.argv[2])) if len(sys.argv) > 2 else json.loads(
+    subprocess.check_output(["python3", f"{here}/places.py", scene, str(T)]))
+C0, C1 = (np.array(c) for c in places["cores"])
+B, R1 = np.array(places["blue"]["at"]), np.array(places["red"]["at"])
+mid = (C0 + C1) / 2
+t = unit(eye_w - np.array(W["aim"]))                          # the line of sight, towards the eye
+# NGC 4039's disk: its spin towards the eye, the way in its plane to NGC 4038, the one across
+z = unit(places["planes"][1]["normal"]); z = z if z @ t > 0 else -z
+x = unit((C0 - C1) - ((C0 - C1) @ z) * z); y = np.cross(z, x)
+axes = np.stack([x, y, z])
+inframe = lambda p: axes @ (np.asarray(p, float) - C1)
+b, c0, r1, m = inframe(B), inframe(C0), inframe(R1), inframe(mid)
 
-def turned(v, yaw, pitch):
-    x, y, z = v
-    x, y = x * math.cos(yaw) - y * math.sin(yaw), x * math.sin(yaw) + y * math.cos(yaw)
-    h = math.hypot(x, y); e = math.atan2(z, h) + pitch; a = math.atan2(y, x)
-    return [math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e)]
-
-
-O = [0.0, 0.0, 0.0]  # the pair's centre of mass stays near the origin
-# The approach is seen from 55 degrees above the orbit's plane (the x-y plane, where the two centres
-# move until the first passage), across the line between them, and turns into the wide view by 25 s.
-d0 = unit([math.cos(math.radians(55)), 0.0, math.sin(math.radians(55))])
+# 1. the approach, the first passage (201 Myr), the tails growing, the return and the second (535)
+O = np.zeros(3)                       # the pair's centre of mass stays near the origin
+d0 = np.array([math.cos(math.radians(55)), 0.0, math.sin(math.radians(55))])
+w = unit(eye_w - np.array(W["aim"]))
 
 
 def slerp(a, b, s):
-    c = max(-1.0, min(1.0, sum(a[i] * b[i] for i in range(3))))
-    o = math.acos(c)
-    if o < 1e-6:
-        return a
-    return [(math.sin((1 - s) * o) * a[i] + math.sin(s * o) * b[i]) / math.sin(o) for i in range(3)]
-# NGC 4039's disk, the flatter of the two at the freeze: its plane's normal, the direction in it towards
-# NGC 4038 and the one across
-n1 = unit(places["planes"][1]["normal"])
-d1 = unit([C0[i] - C1[i] for i in range(3)])
-d1 = unit([d1[i] - sum(d1[j] * n1[j] for j in range(3)) * n1[i] for i in range(3)])
-e1 = [n1[1] * d1[2] - n1[2] * d1[1], n1[2] * d1[0] - n1[0] * d1[2], n1[0] * d1[1] - n1[1] * d1[0]]
+    o = math.acos(max(-1.0, min(1.0, float(a @ b))))
+    return a if o < 1e-6 else (math.sin((1 - s) * o) * a + math.sin(s * o) * b) / math.sin(o)
 
 
-def edge(eye, aim):
-    """The roll that lays NGC 4039's plane level across the frame, seen from eye towards aim."""
-    f = unit([aim[i] - eye[i] for i in range(3)])
-    def up(v):
-        return unit([v[i] - sum(v[j] * f[j] for j in range(3)) * f[i] for i in range(3)])
-    a, b = up([0, 0, 1]), up(n1)
-    cross = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-    return round(math.atan2(sum(cross[i] * f[i] for i in range(3)), sum(a[i] * b[i] for i in range(3))), 4)
-
-
-heart = 13 / math.tan(0.15)  # 26 kpc tall at fov 0.3, the two bodies filling the frame
-wide_hold, hubble_hold = (32.0, 10.0), (46.0, 8.0)
+wide_hold, hubble_hold = (32.0, 10.0), (48.0, 8.0)
 keys = [
-    # 1. the approach, the first passage (201 Myr), the tails growing, the return and the second (535)
-    {"at": 0, "myr": 160, "eye": add((1, O), (110, d0)), "aim": O, "fov": 0.6, "roll": 0},
-    {"at": 8, "myr": 212, "eye": add((1, O), (100, slerp(d0, w, 0.3))), "aim": O},
-    {"at": 14, "myr": 290, "eye": add((1, O), (130, slerp(d0, w, 0.55))), "aim": O, "fov": 0.55},
-    {"at": 20, "myr": 450, "eye": add((1, O), (200, slerp(d0, w, 0.8))), "aim": O, "fov": 0.45,
+    {"at": 0, "myr": 160, "eye": r4(O + 110 * d0), "aim": r4(O), "fov": 0.6, "roll": 0, "exposure": 0},
+    {"at": 8, "myr": 212, "eye": r4(O + 100 * slerp(d0, w, 0.3)), "aim": r4(O), "fov": 0.55},
+    {"at": 14, "myr": 290, "eye": r4(O + 130 * slerp(d0, w, 0.55)), "aim": r4(O), "fov": 0.5},
+    {"at": 20, "myr": 450, "eye": r4(O + 200 * slerp(d0, w, 0.8)), "aim": r4(O), "fov": 0.4,
      "roll": round(0.5 * W["roll"], 4)},
-    {"at": 25, "myr": 535, "eye": add((0.55, W["aim"]), (0.45, W["eye"])), "aim": W["aim"], "fov": 0.3,
+    {"at": 25, "myr": 535, "eye": r4(0.55 * np.array(W["aim"]) + 0.45 * eye_w), "aim": W["aim"], "fov": 0.3,
      "roll": round(0.8 * W["roll"], 4)},
     {"at": 29, "myr": T - 7},
-    # 2. the freeze on the wide picture's view
+    # 2. the freeze on the Kitt Peak picture's view
     dict({"at": wide_hold[0], "myr": T}, **{k: W[k] for k in ("eye", "aim", "fov", "roll")}),
     dict({"at": sum(wide_hold), "myr": T}, **{k: W[k] for k in ("eye", "aim", "fov", "roll")}),
-    # 3. into the heart at Hubble's framing, two and a half stops down
-    dict({"at": hubble_hold[0], "myr": T, "exposure": -2.5}, **{k: H[k] for k in ("eye", "aim", "fov", "roll")}),
-    dict({"at": sum(hubble_hold), "myr": T, "exposure": -2.5}, **{k: H[k] for k in ("eye", "aim", "fov", "roll")}),
-    # 4. inside, time frozen: along the edge of NGC 4039's disk, just above its plane, then down through it
-    # into the overlap region between the nuclei, by NGC 4038's core and into the red region beside it
-    {"at": 60, "eye": add((1, C1), (14, e1), (0.5, n1)), "aim": C1, "fov": 0.6, "roll": edge(add((1, C1), (14, e1), (0.5, n1)), C1),
-     "exposure": 0, "pace": "nearness"},
-    {"at": 66, "eye": add((1, C1), (6, e1), (0.2, n1)), "aim": add((1, C1), (-2, e1)),
-     "roll": edge(add((1, C1), (6, e1), (0.2, n1)), add((1, C1), (-2, e1))), "pace": "nearness"},
-    {"at": 71, "eye": add((1, C1), (1.6, e1), (0.12, n1)), "aim": add((1, C1), (1.5, d1)), "fov": 0.8,
-     "roll": edge(add((1, C1), (1.6, e1), (0.12, n1)), add((1, C1), (1.5, d1))), "pace": "nearness"},
-    {"at": 75, "eye": add((1, C1), (1.2, d1), (-0.4, n1)), "aim": B, "pace": "nearness"},
-    {"at": 79, "eye": add((1, B), (0.9, t)), "aim": C0, "roll": 0, "pace": "nearness"},
-    {"at": 83, "eye": add((1, C0), (1.0, r), (0.4, t)), "aim": R1, "pace": "nearness"},
-    {"at": 87, "eye": add((1, R1), (0.4, t)), "aim": add((1, R1), (-3, t), (0.6, r))},
-    {"at": 91, "myr": T, "eye": add((1, mid), (8, t)), "aim": mid, "fov": 0.6, "exposure": -1.5},
-    # 5. the heart, upright: out until the two bodies fill the frame, level with the frame's top
-    {"at": 98, "myr": T, "eye": add((1, mid), (heart, t)), "aim": mid, "fov": 0.3, "roll": 0, "exposure": -2.5},
-    # 6. the future: time runs through the merger (601) to the settled remnant (675), the frame widening
-    {"at": 120, "myr": 700, "eye": add((1, O), (2.2 * heart, t)), "aim": O, "fov": 0.3, "roll": 0, "exposure": -2.5},
+    # 3. the optical zoom onto Hubble's framing, from the same eye, two and a half stops down; it turns as
+    # far as the two pictures do on the sky
+    dict({"at": hubble_hold[0], "myr": T, "exposure": -2.5}, **H),
+    dict({"at": sum(hubble_hold), "myr": T, "exposure": -2.5}, **H),
 ]
+
+# 5. the walk, flown first: it says where the dive has to bring the eye, and how fast
+O3 = np.zeros(3)
+def wp(at, look=None, most=30, tempo=1.0, **kw):
+    return dict({"at": r4(at), "look": None if look is None else r4(look), "most": most, "tempo": tempo}, **kw)
+
+
+start = np.array([-13.0, -1.0, 18.0])                      # above NGC 4039's far edge, on the eye's side
+heading = unit(axes @ (C1 + axes.T @ start - eye_w))        # straight on from the eye
+route = [
+    wp(start, O3, heading=r4(heading), lead=5),
+    wp([-12, -1, 6], O3),
+    wp([-8, -1, 1.3], O3, tempo=0.8),
+    wp([-3, -1.2, 0.35], O3, tempo=0.6),
+    wp([0.6, -1.4, -0.25], b, tempo=0.6),
+    wp(b + [0, 0, 0.05], c0, tempo=0.7),
+    wp(c0 + [-1.2, -1.3, -0.2], c0, most=35, tempo=0.7),
+    wp(r1, r1, tempo=0.7),
+    # back round on the left wing, climbing out of NGC 4038's disk (steeply enough that the view stays
+    # clear of the world's vertical, which lies in the disks' plane), then over the pair to a stop
+    wp(r1 + [3.0, 1.0, 0.8], None, tempo=0.8),
+    wp(r1 + [5.0, 4.0, 2.2], c0, most=35, tempo=1.0),
+    wp(r1 + [3.0, 7.5, 3.8], m, most=35, tempo=1.0),
+    wp(r1 + [-1.0, 8.5, 5.0], m, most=35, tempo=0.9),
+    wp(m + [4.0, 4.0, 6.0], m, most=20, tempo=0.5),
+]
+fov_in = 0.7
+up_h = pilot.up_of(unit(np.array(H["aim"]) - eye_w), H["roll"])
+walk, report = pilot.walk(scene, T, (C1, x, y, z), route, 0.0, seconds=38, up=up_h, fov=fov_in, stop=2.5,
+                          ship={"turn": 12})
+
+# 4. the dive from Hubble's eye to the walk's start, straight along the line, the lens widening as the
+# subject nears: the distance falls on a curve of its logarithm that leaves the hold at rest and arrives at
+# the walk's own speed, and the view turns from Hubble's centre to where the walk first looks
+s0 = np.array(walk[0]["eye"]); v0 = np.linalg.norm(np.array(walk[1]["eye"]) - s0) / STEP
+f0 = unit(np.array(walk[0]["aim"]) - s0)
+L = float(np.linalg.norm(s0 - eye_w)); c = float(np.linalg.norm(s0 - mid))
+dive_s = 8.0
+at0 = sum(hubble_hold)
+lt_h, lt_in = math.log(math.tan(H["fov"] / 2)), math.log(math.tan(fov_in / 2))
+lo, hi = math.log(c), math.log(L + c)
+along = unit(s0 - eye_w)
+aim_h = np.array(H["aim"])
+turns = 2 * math.pi * round((H["roll"] - walk[0]["roll"]) / (2 * math.pi))
+for kk in walk:
+    kk["roll"] = round(kk["roll"] + turns, 4)
+for n in range(1, int(round(dive_s / STEP))):
+    u = n * STEP / dive_s
+    ln = hi + (lo - hi) * (3 * u * u - 2 * u ** 3) - (v0 / c) * dive_s * (u ** 3 - u * u)
+    q = max(math.exp(ln) - c, 0.0)
+    share = (hi - ln) / (hi - lo)
+    eye = s0 - along * q
+    look = slerp(unit(aim_h - eye), f0, share ** 2)
+    keys.append({"at": round(at0 + n * STEP, 4), "eye": r4(eye), "aim": r4(eye + 3 * look),
+                 "fov": round(2 * math.atan(math.exp(lt_h + (lt_in - lt_h) * share)), 5),
+                 "roll": round(H["roll"] + (walk[0]["roll"] - H["roll"]) * share, 4),
+                 "exposure": round(-2.5 * (1 - share), 3)})
+walk_at = at0 + dive_s
+for kk in walk:
+    kk = dict(kk, at=round(kk["at"] + walk_at, 4))
+    kk.pop("myr", None)
+    keys.append(kk)
+keys[-1]["myr"] = T
+walk_end = keys[-1]["at"]
+
+# 6. the future: time runs through the merger (601) to the settled remnant, the camera backing away along
+# its line of sight, which turns slowly towards the pictures' while the frame widens; its up carried
+heart = 13 / math.tan(0.15)
+far, seconds = 2.2 * heart, 27.0
+e_end = np.array(walk[-1]["eye"]); f_end = unit(np.array(walk[-1]["aim"]) - e_end)
+r0 = float(np.linalg.norm(e_end - mid)); d_start = unit(e_end - mid)
+a1 = e_end + f_end * r0                                       # where the walk last looked
+n = int(seconds / STEP)
+prev_f, up = f_end, pilot.up_of(f_end, walk[-1]["roll"])
+roll = walk[-1]["roll"]
+lt0, lt1 = math.log(math.tan(fov_in / 2)), math.log(math.tan(0.15))
+sm = lambda v: v * v * (3 - 2 * v)
+for i in range(1, n + 1):
+    e = sm(i / n)                                               # eased in from the stop and out at the end
+    centre = mid + (O - mid) * sm(min(1.0, 3 * e))
+    eye = centre + slerp(d_start, t, e) * r0 * (far / r0) ** e
+    aim = a1 + (centre - a1) * sm(min(1.0, 2.5 * e))
+    f = unit(aim - eye)
+    up = pilot.carried(up, prev_f, f); prev_f = f
+    roll = pilot.roll_near(f, up, roll)
+    keys.append({"at": round(walk_end + i * STEP, 4), "eye": r4(eye), "aim": r4(aim),
+                 "fov": round(2 * math.atan(math.exp(lt0 + (lt1 - lt0) * e)), 5), "roll": round(roll, 4),
+                 "exposure": round(-2.5 * sm(min(1.0, 2 * e)), 3)})
+keys[-1]["myr"] = 700
 inside = {"field": [6, 14], "glowHaze": 5, "glowFade": 0.5, "stars": 128, "subframes": 2}
 os.makedirs(f"{scene}/flights", exist_ok=True)
-json.dump({"version": 1, "inside": inside, "keys": keys}, open(f"{scene}/flights/film.flight.json", "w"), indent=1)
+json.dump({"version": 1, "ease": "through", "inside": inside, "keys": keys},
+          open(f"{scene}/flights/film.flight.json", "w"), indent=1)
 print(json.dumps({"freeze": T, "wide_hold": "%g:%g" % wide_hold, "hubble_hold": "%g:%g" % hubble_hold,
-                  "seconds": keys[-1]["at"], "places": places}))
+                  "dive": round(dive_s, 2), "walk": [round(walk_at, 2), round(walk_end, 2)],
+                  "seconds": keys[-1]["at"], "walk_report": report}))

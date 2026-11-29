@@ -10,6 +10,7 @@
     "bloomThreshold": 0.26,
     "brightness": 0.95,
     "columnSmoothing": 300,
+    "dustReddening": 0.7,
     "dustStrength": 0.45,
     "dustWeb": 1,
     "fieldOfView": 0.6,
@@ -18,6 +19,18 @@
     "holeShadow": 0,
     "maximumKernel": 92,
     "minimumKernel": 1.8,
+    "nebulaColour": [
+      1.0,
+      0.32,
+      0.55
+    ],
+    "nebulaMyr": 4.0,
+    "nebulaSeconds": 3.0,
+    "nebulaSize": 0.2,
+    "nebulaSizes": 1.0,
+    "nebulaStretch": 2.0,
+    "nebulaWeb": 8.0,
+    "nebulae": 3.0,
     "noiseLevel": 0,
     "saturation": 2.6,
     "skyColour": [
@@ -35,15 +48,7 @@
     "starSize": 0.5,
     "stretch": 4.0,
     "whitePoint": 2.6,
-    "youngWidth": 3,
-    "nebulae": 10.0,
-    "nebulaSize": 0.35,
-    "nebulaColour": [
-      1.0,
-      0.32,
-      0.55
-    ],
-    "dustReddening": 0.7
+    "youngWidth": 3
   },
   "name": "antennae",
   "palette": [
@@ -218,7 +223,17 @@
       ]
     }
   ],
-  "starCount": 7200,
+  "sky": {
+    "brightness": 0.3,
+    "density": 0.05,
+    "depth": 2.7,
+    "fieldOfView": 0.0413,
+    "halo": 0.1,
+    "spikes": 0.5,
+    "starWidth": 3.0,
+    "turn": 1
+  },
+  "starCount": 0,
   "version": 1,
   "world": "telescope"
 }
