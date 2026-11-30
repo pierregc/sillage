@@ -189,7 +189,7 @@ walk_end = keys[-1]["at"]
 # 6. the future: time runs through the merger (601) to the settled remnant, the camera backing away along
 # its line of sight, which turns slowly towards the pictures' while the frame widens; its up carried
 heart = 13 / math.tan(0.15)
-far, seconds = 3.6 * heart, 27.0
+far, seconds = 5.5 * heart, 27.0
 e_end = np.array(walk[-1]["eye"]); f_end = unit(np.array(walk[-1]["aim"]) - e_end)
 r0 = float(np.linalg.norm(e_end - mid)); d_start = unit(e_end - mid)
 a1 = e_end + f_end * r0                                       # where the walk last looked

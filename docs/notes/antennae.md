@@ -680,4 +680,10 @@ every way, sliding sideways; and when time started again at the end some stars w
 - **The walk**: down onto NGC 4039's edge, straight between the cores, one banked turn close round
   NGC 4038, the head within 10 to 30 degrees of the course and no look aside, ending on the pair 6 kpc
   out; time starts again 8 s into the pull-back, once the eye is out of the matter. Pierre asked for a
-  wider end: the pull-back ends 3.6 times the heart's distance out, the frame 93 kpc tall.
+  wider end, then wider again: the pull-back ends 5.5 times the heart's distance out, the frame
+  143 kpc tall.
+
+**The fourth film**, after Pierre's look at the third: brighter (`brightness` 1.9, the frames' mean up
+a quarter), less smoothing again (`smoothingScale` 0.9, kernels 1 to 30 px), the pink regions larger and
+softer (puffs 0.6 kpc, three times the light, the web's glow 3.5) and gone before a dive reaches the
+matter (`nebulaNear` 8: fading from 8 kpc, gone at 2).
