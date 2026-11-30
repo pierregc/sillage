@@ -491,7 +491,7 @@ they came out:
 | 42 to 54 | full screen again, the camera closing on the heart at Hubble's framing (`match-hubble.json`, -2.5 stops), Hubble's picture beside it from 46.4 to 53.7 s | frozen |
 | 54 to 91 | inside: along the edge of NGC 4039's disk just above its plane, down through it into the overlap region between the nuclei, by NGC 4038's core, into the red region beside it, paced by nearness | frozen |
 | 91 to 98 | out to the heart, both bodies filling a frame 26 kpc tall, rolled level so the heart stands up (the dust lane between the lobes at the top) | frozen |
-| 98 to 120 | time runs: the merger at 601, the remnant settling by 675, the tails falling back, the frame widening to 57 kpc | 573.3 to 700 |
+| 98 to 120 | time runs: the merger at 601, the remnant settling by 675, the tails falling back, the frame widening to 93 kpc | 573.3 to 700 |
 
 - **Between the two pictures** Pierre asked for the whole screen back on Sillage while it reframes on
   Hubble's view, then a new split: the two holds are apart (42 to 46 s), each with its own push in and
@@ -613,7 +613,7 @@ those remarks:
 | 48 to 56 | Hubble's framing, its picture beside it | frozen |
 | 56 to 64 | a dive along the line of sight onto NGC 4039's far edge, the lens widening to 0.7 as the subject nears: the distance falls on a curve of its logarithm that leaves the hold at rest and meets the walk at its speed | frozen |
 | 64 to 103 | the walk, flown by `tools/pilot.py`: onto the edge, along the plane past NGC 4039's core, through the disk into the blue overlap region, by NGC 4038's core, into the red region, back round on the left wing low over NGC 4038's disk, over the pair to a stop | frozen |
-| 103 to 130 | time runs through the merger to the remnant while the camera backs away on its line of sight, which turns slowly to the pictures' direction, the frame widening to 57 kpc; its up carried, never rolled | 573 to 700 |
+| 103 to 130 | time runs through the merger to the remnant while the camera backs away on its line of sight, which turns slowly to the pictures' direction, the frame widening to 93 kpc; its up carried, never rolled | 573 to 700 |
 
 - **The pilot** is #474's (`docs/notes/ship-flights.md`, "Between the two", the version Pierre chose),
   imported from `scripts/spikes/ship-flight.py`, in NGC 4039's disk axes: the course turns at 12
@@ -679,4 +679,5 @@ every way, sliding sideways; and when time started again at the end some stars w
 - **Smoothing**: `smoothingScale` 1.3 (2.18), kernels 1.2 to 48 px (1.8 to 92).
 - **The walk**: down onto NGC 4039's edge, straight between the cores, one banked turn close round
   NGC 4038, the head within 10 to 30 degrees of the course and no look aside, ending on the pair 6 kpc
-  out; time starts again 8 s into the pull-back, once the eye is out of the matter.
+  out; time starts again 8 s into the pull-back, once the eye is out of the matter. Pierre asked for a
+  wider end: the pull-back ends 3.6 times the heart's distance out, the frame 93 kpc tall.
