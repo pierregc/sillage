@@ -91,6 +91,10 @@ public struct RenderLook: Sendable, Equatable {
     /// usually has (#543): by (usual / young) to this power, the web's glow and its ceiling with
     /// them, so a burst stays as sparing as a quiet moment. Zero, the default, leaves it.
     public var nebulaCrowd: Float
+    /// Kiloparsecs from the nearest matter within which a flight's export fades the HII regions,
+    /// puffs and web alike, gone at a quarter of it (#543): a dive leaves them behind. Zero, the
+    /// default, fades only the web's glow, from 3 kpc to 0.5.
+    public var nebulaNear: Float
     /// How far the regions' sizes spread, in octaves either way (#543): a knot's region drawn
     /// between half and twice `nebulaSize` at 1, its light rising with its area so a big complex
     /// glows like one and joins its neighbours. Zero, the default, draws every region the same.
@@ -169,6 +173,7 @@ public struct RenderLook: Sendable, Equatable {
         nebulaMyr: Float = 5,
         nebulaSeconds: Float = 0,
         nebulaCrowd: Float = 0,
+        nebulaNear: Float = 0,
         nebulaSizes: Float = 0,
         nebulaStretch: Float = 0,
         nebulaWeb: Float = 0,
@@ -216,6 +221,7 @@ public struct RenderLook: Sendable, Equatable {
         self.nebulaMyr = nebulaMyr
         self.nebulaSeconds = nebulaSeconds
         self.nebulaCrowd = nebulaCrowd
+        self.nebulaNear = nebulaNear
         self.nebulaSizes = nebulaSizes
         self.nebulaStretch = nebulaStretch
         self.nebulaWeb = nebulaWeb
@@ -275,6 +281,7 @@ public struct RenderLook: Sendable, Equatable {
         out.nebulaMyr = f(a.nebulaMyr, b.nebulaMyr)
         out.nebulaSeconds = f(a.nebulaSeconds, b.nebulaSeconds)
         out.nebulaCrowd = f(a.nebulaCrowd, b.nebulaCrowd)
+        out.nebulaNear = f(a.nebulaNear, b.nebulaNear)
         out.nebulaSizes = f(a.nebulaSizes, b.nebulaSizes)
         out.nebulaStretch = f(a.nebulaStretch, b.nebulaStretch)
         out.nebulaWeb = f(a.nebulaWeb, b.nebulaWeb)
@@ -403,6 +410,7 @@ extension RenderLook: Codable {
             nebulaMyr: try c.value(.nebulaMyr, or: d.nebulaMyr),
             nebulaSeconds: try c.value(.nebulaSeconds, or: d.nebulaSeconds),
             nebulaCrowd: try c.value(.nebulaCrowd, or: d.nebulaCrowd),
+            nebulaNear: try c.value(.nebulaNear, or: d.nebulaNear),
             nebulaSizes: try c.value(.nebulaSizes, or: d.nebulaSizes),
             nebulaStretch: try c.value(.nebulaStretch, or: d.nebulaStretch),
             nebulaWeb: try c.value(.nebulaWeb, or: d.nebulaWeb),

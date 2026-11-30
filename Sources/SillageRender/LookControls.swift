@@ -84,6 +84,7 @@ extension LookFile.Group {
                 .slider(
                     "HII light in a burst", \.nebulaCrowd, 0...2,
                     note: "Above 0, a burst of young knots lowers their light, so the regions stay sparing."),
+                .slider("HII fade near matter (kpc)", \.nebulaNear, 0...20, format: "%.1f"),
                 .slider("HII region sizes (octaves)", \.nebulaSizes, 0...2),
                 .slider("HII region stretch (radii)", \.nebulaStretch, 0...5),
                 .slider(
