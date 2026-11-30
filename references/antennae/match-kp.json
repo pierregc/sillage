@@ -1,21 +1,21 @@
 {
- "capturedFrame": 512,
+ "capturedFrame": 524,
  "ceiling": -1,
  "map": null,
- "megayears": 538.99,
- "picture": "noao-n4038twardy.tif",
- "score": 0.6431544621785482,
- "seconds": 2.8,
- "storedFrame": 128,
+ "megayears": 563.8322989654541,
+ "picture": "kitt-peak.jpg",
+ "score": 0.5824731985727946,
+ "seconds": 1.8,
+ "storedFrame": 131,
  "view": {
-  "azimuth": 101.839,
-  "elevation": 26.961,
+  "azimuth": 119.7996971538981,
+  "elevation": 13.534956511675936,
   "kpcPerWidth": 112.56112706928009,
   "origin": [
-   0.5455344470763346,
-   0.3266690612566697
+   0.5400398296474513,
+   0.2885122317308934
   ],
-  "roll": -116.12655888022812
+  "roll": -136.83257277522011
  },
- "note": "the wide match carried onto the Kitt Peak picture by its stars (22 stars, 0.68 px rms)"
+ "note": "the wide match carried onto the Kitt Peak picture by its stars (22 stars, 0.68 px rms), the picture cropped to 1420 x 799 from y = 77"
 }

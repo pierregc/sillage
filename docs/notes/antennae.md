@@ -660,3 +660,23 @@ NGC 4039's plane past its core into it, passes NGC 4038's core and turns back on
 disk; its turns are 12 degrees a second, its bank 2.5 rad a rad a second of turn up to 30 degrees, eased
 over 5 s, which keeps the picture's roll under 20 degrees a second. The approach's moments are taken from
 the take's passages. The look keeps the puffs at 0.5.
+
+## The third film: back to B (#546)
+
+Pierre on the second film: the split's two halves were not the same size; at Hubble's framing scene
+10 was "one big blot" where Hubble shows an inverted comma; the smoothing was extreme; the walk went
+every way, sliding sideways; and when time started again at the end some stars went back and forth.
+
+- **Hubble's framing** is now Hubble's own view (`match-hubble.json`), matched freely on its outline
+  within each take's second passage and merger: scene 10 0.734 (535 Myr, a head-on second passage leaves
+  one body), the first 8 M take 0.770, **B 0.801 at 563.8 Myr** (elevation 22.8, azimuth -72.4): two
+  bodies, the right one with its pink arc. The film is B's again, both pictures at that moment (the wide
+  match there 0.582).
+- **Between the pictures** the eye swings round the pair from the Kitt Peak view to Hubble's in 18 s,
+  azimuth and elevation eased together, distance and lens from one framing to the other, the up carried
+  and turned onto Hubble's (the picture rolls under 20 degrees a second).
+- **The split**: the Kitt Peak picture cut to 16:9 (`match-kp.json` carries the cut).
+- **Smoothing**: `smoothingScale` 1.3 (2.18), kernels 1.2 to 48 px (1.8 to 92).
+- **The walk**: down onto NGC 4039's edge, straight between the cores, one banked turn close round
+  NGC 4038, the head within 10 to 30 degrees of the course and no look aside, ending on the pair 6 kpc
+  out; time starts again 8 s into the pull-back, once the eye is out of the matter.

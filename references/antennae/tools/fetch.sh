@@ -13,7 +13,8 @@ from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
 p = sys.argv[1]
 Image.open(f"{p}/heic0615a.tif").convert("RGB").save(f"{p}/heic0615a-large.jpg", quality=95)
-Image.open(f"{p}/noao-n4038twardy.tif").convert("RGB").save(f"{p}/kitt-peak.jpg", quality=95)
+# cut to the film frame's shape (16:9), so the two halves of the split are the same size (match-kp.json)
+Image.open(f"{p}/noao-n4038twardy.tif").convert("RGB").crop((0, 77, 1420, 876)).save(f"{p}/kitt-peak.jpg", quality=95)
 P
 "$here/tools/panel.py" "$p/antennae-ls-wide.jpg" "$p"
 "$here/tools/frame.py" "$p/antennae-ls-wide.jpg" "$p/heic0615a.tif" "$p"
