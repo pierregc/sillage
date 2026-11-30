@@ -115,6 +115,11 @@ pixels pink, Hubble's share; the merger (620 Myr) 6 %. Measuring it also showed 
 paced with the puffs when time ran fast: its knots lived longer and each kept its light, so it grew
 with the pace. It is lowered with them now.
 
+**From inside** the web's glow, drawn on the web's coarse targets, turned into pink blotches a
+kiloparsec wide filling the frame. A flight's export fades it as the eye comes within 3 kpc of the
+nearest matter and drops it under 0.5 (`TakeExport.inside`); the puffs stay, and the walk keeps its few
+small regions.
+
 One trap on the way: the light was renamed in the shader and a second `fade` declared below it, which
 the nebula's own library (built with `SILLAGE_NEBULAE`) refused. The renderer then draws without the
 regions, by design, and said nothing; it now says so on stderr.

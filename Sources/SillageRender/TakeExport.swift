@@ -785,7 +785,7 @@ public final class TakeExport {
                 &shot.look, young: young(atCaptured: frame.captured, within: Double(look.look.nebulaMyr)),
                 usual: usualYoung)
             paced = Self.paced(&shot.look, megayearsPerSecond: pace(of: flight, atSeconds: seconds))
-            paced = paced || crowded
+            paced = Self.inside(&shot.look, nearness: Double(within.nearness)) || paced || crowded
             if interval > 0, var report = inside {
                 report.deepestTrim = max(report.deepestTrim, stops)
                 report.mostRenders = max(report.mostRenders, views.count - 1)
@@ -851,6 +851,16 @@ public final class TakeExport {
         look.nebulae *= share
         look.nebulaWeb *= share
         look.nebulaCeiling *= share
+        return true
+    }
+
+    /// The HII regions' glow in the web is a picture of a disk seen whole: from inside one, its
+    /// coarse targets draw it as blotches a kiloparsec wide, so it fades as the eye comes within
+    /// three kiloparsecs of the matter and is gone under half of one (#543). The puffs stay.
+    static func inside(_ look: inout RenderLook, nearness: Double) -> Bool {
+        guard look.nebulaWeb > 0, nearness < 3 else { return false }
+        let u = Float(min(max((nearness - 0.5) / 2.5, 0), 1))
+        look.nebulaWeb *= u * u * (3 - 2 * u)
         return true
     }
 

@@ -1,22 +1,21 @@
 {
- "capturedFrame": 536,
+ "capturedFrame": 512,
  "ceiling": -1,
  "map": null,
- "megayears": 573.3293424224853,
+ "megayears": 538.99,
  "picture": "noao-n4038twardy.tif",
- "score": 0.6501238743464152,
- "seconds": 2,
- "storedFrame": 134,
- "trials": 21977,
+ "score": 0.6431544621785482,
+ "seconds": 2.8,
+ "storedFrame": 128,
  "view": {
-  "azimuth": 121.9487645034061,
-  "elevation": 8.788902073502303,
+  "azimuth": 101.839,
+  "elevation": 26.961,
   "kpcPerWidth": 112.56112706928009,
   "origin": [
-   0.5469696148603668,
-   0.3397248212794617
+   0.5455344470763346,
+   0.3266690612566697
   ],
-  "roll": -140.09901451856763
+  "roll": -116.12655888022812
  },
  "note": "the wide match carried onto the Kitt Peak picture by its stars (22 stars, 0.68 px rms)"
 }

@@ -377,7 +377,9 @@ of it needs before it shows, taken off what it has, so a burst's thin haze of yo
 lights nothing; `nebulaCeiling` the most it gives a pixel, approached softly (0, the defaults, none).
 `nebulaCrowd` lowers all of it in an export while more knots are young than the take usually has (the
 median over its frames of those formed within `nebulaMyr`): by (usual / young) to that power, so a
-burst stays as sparing as a quiet moment, which keeps its regions as they are.
+burst stays as sparing as a quiet moment, which keeps its regions as they are. A flight's export fades
+the web's glow as the eye comes within 3 kpc of the matter, gone under 0.5: from inside a disk its coarse
+targets draw it as blotches a kiloparsec wide.
 
 `look.dustReddening` sets how much more the dust takes from blue and green than from red: 1, the
 default, is the reddening every look drew with before (extinction 1, 1.22 and 1.52 times red's

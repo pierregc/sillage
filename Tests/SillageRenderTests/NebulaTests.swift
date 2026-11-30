@@ -85,4 +85,15 @@ struct NebulaTests {
         var off = RenderLook(nebulae: 2, nebulaWeb: 4)
         #expect(!TakeExport.crowded(&off, young: 4000, usual: 1000))
     }
+
+    @Test func theWebsGlowFadesFromInsideTheMatter() {
+        var near = RenderLook(nebulae: 2, nebulaWeb: 4)
+        #expect(TakeExport.inside(&near, nearness: 0.3))
+        #expect(near.nebulaWeb == 0 && near.nebulae == 2, "the puffs stay")
+        var far = RenderLook(nebulaWeb: 4)
+        #expect(!TakeExport.inside(&far, nearness: 5))
+        var halfway = RenderLook(nebulaWeb: 4)
+        #expect(TakeExport.inside(&halfway, nearness: 1.75))
+        #expect(abs(halfway.nebulaWeb - 2) < 1e-6)
+    }
 }
