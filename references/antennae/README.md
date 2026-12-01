@@ -87,7 +87,8 @@ Pierre chose it for the film over the cutout: a deeper sky, colours closer to Hu
 bleed. It is registered on the cutout's crop by 22 stars (a similarity with a flip, 0.68 px rms), and
 `match-kp.json` is `match.json` carried onto it through that transform: the same view of the take, its
 roll and scale in the Kitt Peak picture's own frame (north turned about 42 degrees from the cutout's).
-The picture is wider than tall, so the film shows it with `--layout shrink` and a key `--fit width`: the
-frame shrinks into the left half at the picture's scale. Hubble's frame is the cutout's direction turned
+The film shows it cut to 1420 x 799 (16:9, from y = 77, `kitt-peak.jpg`) with `--layout shrink` and a key
+`--fit width`: the frame shrinks into the left half and the picture fills the right one at the same size
+and scale. Hubble's frame is the cutout's direction turned
 30.6 degrees (above) and is reached from the same eye, an optical zoom that turns 73 degrees on the way
 because the two pictures are not oriented alike on the sky.

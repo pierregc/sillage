@@ -857,10 +857,16 @@ public final class TakeExport {
     /// The HII regions' glow in the web is a picture of a disk seen whole: from inside one, its
     /// coarse targets draw it as blotches a kiloparsec wide, so it fades as the eye comes within
     /// three kiloparsecs of the matter and is gone under half of one (#543). The puffs stay.
+    /// With `nebulaNear`, the puffs fade too, from that distance to a quarter of it, so a dive
+    /// into a disk leaves its regions behind before it reaches them.
     static func inside(_ look: inout RenderLook, nearness: Double) -> Bool {
-        guard look.nebulaWeb > 0, nearness < 3 else { return false }
-        let u = Float(min(max((nearness - 0.5) / 2.5, 0), 1))
-        look.nebulaWeb *= u * u * (3 - 2 * u)
+        let near = Double(look.nebulaNear)
+        let (far, gone) = near > 0 ? (near, near / 4) : (3.0, 0.5)
+        guard look.nebulaWeb > 0 || (near > 0 && look.nebulae > 0), nearness < far else { return false }
+        let u = Float(min(max((nearness - gone) / (far - gone), 0), 1))
+        let share = u * u * (3 - 2 * u)
+        look.nebulaWeb *= share
+        if near > 0 { look.nebulae *= share }
         return true
     }
 

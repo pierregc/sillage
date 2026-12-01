@@ -1,20 +1,20 @@
 {
- "capturedFrame": 512,
+ "capturedFrame": 524,
  "ceiling": -1,
  "map": "antennae.map.json",
- "megayears": 538.99,
+ "megayears": 563.8322989654541,
  "picture": "antennae-crop.jpg",
- "score": 0.6431544621785482,
- "seconds": 2.8,
- "storedFrame": 128,
+ "score": 0.5824731985727946,
+ "seconds": 1.8,
+ "storedFrame": 131,
  "view": {
-  "azimuth": 101.839,
-  "elevation": 26.961,
+  "azimuth": 119.7996971538981,
+  "elevation": 13.534956511675936,
   "kpcPerWidth": 102.5,
   "origin": [
-   0.42907862751101955,
-   0.5427069309496908
+   0.4127410736076614,
+   0.5516994831814247
   ],
-  "roll": -73.834
+  "roll": -94.540013894992
  }
 }

@@ -95,5 +95,10 @@ struct NebulaTests {
         var halfway = RenderLook(nebulaWeb: 4)
         #expect(TakeExport.inside(&halfway, nearness: 1.75))
         #expect(abs(halfway.nebulaWeb - 2) < 1e-6)
+        var dive = RenderLook(nebulae: 2, nebulaNear: 8, nebulaWeb: 4)
+        #expect(TakeExport.inside(&dive, nearness: 1.5))
+        #expect(dive.nebulae == 0 && dive.nebulaWeb == 0, "gone under a quarter of nebulaNear")
+        var away = RenderLook(nebulae: 2, nebulaNear: 8, nebulaWeb: 4)
+        #expect(!TakeExport.inside(&away, nearness: 9))
     }
 }

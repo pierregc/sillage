@@ -491,7 +491,7 @@ they came out:
 | 42 to 54 | full screen again, the camera closing on the heart at Hubble's framing (`match-hubble.json`, -2.5 stops), Hubble's picture beside it from 46.4 to 53.7 s | frozen |
 | 54 to 91 | inside: along the edge of NGC 4039's disk just above its plane, down through it into the overlap region between the nuclei, by NGC 4038's core, into the red region beside it, paced by nearness | frozen |
 | 91 to 98 | out to the heart, both bodies filling a frame 26 kpc tall, rolled level so the heart stands up (the dust lane between the lobes at the top) | frozen |
-| 98 to 120 | time runs: the merger at 601, the remnant settling by 675, the tails falling back, the frame widening to 57 kpc | 573.3 to 700 |
+| 98 to 120 | time runs: the merger at 601, the remnant settling by 675, the tails falling back, the frame widening to 93 kpc | 573.3 to 700 |
 
 - **Between the two pictures** Pierre asked for the whole screen back on Sillage while it reframes on
   Hubble's view, then a new split: the two holds are apart (42 to 46 s), each with its own push in and
@@ -613,7 +613,7 @@ those remarks:
 | 48 to 56 | Hubble's framing, its picture beside it | frozen |
 | 56 to 64 | a dive along the line of sight onto NGC 4039's far edge, the lens widening to 0.7 as the subject nears: the distance falls on a curve of its logarithm that leaves the hold at rest and meets the walk at its speed | frozen |
 | 64 to 103 | the walk, flown by `tools/pilot.py`: onto the edge, along the plane past NGC 4039's core, through the disk into the blue overlap region, by NGC 4038's core, into the red region, back round on the left wing low over NGC 4038's disk, over the pair to a stop | frozen |
-| 103 to 130 | time runs through the merger to the remnant while the camera backs away on its line of sight, which turns slowly to the pictures' direction, the frame widening to 57 kpc; its up carried, never rolled | 573 to 700 |
+| 103 to 130 | time runs through the merger to the remnant while the camera backs away on its line of sight, which turns slowly to the pictures' direction, the frame widening to 93 kpc; its up carried, never rolled | 573 to 700 |
 
 - **The pilot** is #474's (`docs/notes/ship-flights.md`, "Between the two", the version Pierre chose),
   imported from `scripts/spikes/ship-flight.py`, in NGC 4039's disk axes: the course turns at 12
@@ -660,3 +660,30 @@ NGC 4039's plane past its core into it, passes NGC 4038's core and turns back on
 disk; its turns are 12 degrees a second, its bank 2.5 rad a rad a second of turn up to 30 degrees, eased
 over 5 s, which keeps the picture's roll under 20 degrees a second. The approach's moments are taken from
 the take's passages. The look keeps the puffs at 0.5.
+
+## The third film: back to B (#546)
+
+Pierre on the second film: the split's two halves were not the same size; at Hubble's framing scene
+10 was "one big blot" where Hubble shows an inverted comma; the smoothing was extreme; the walk went
+every way, sliding sideways; and when time started again at the end some stars went back and forth.
+
+- **Hubble's framing** is now Hubble's own view (`match-hubble.json`), matched freely on its outline
+  within each take's second passage and merger: scene 10 0.734 (535 Myr, a head-on second passage leaves
+  one body), the first 8 M take 0.770, **B 0.801 at 563.8 Myr** (elevation 22.8, azimuth -72.4): two
+  bodies, the right one with its pink arc. The film is B's again, both pictures at that moment (the wide
+  match there 0.582).
+- **Between the pictures** the eye swings round the pair from the Kitt Peak view to Hubble's in 18 s,
+  azimuth and elevation eased together, distance and lens from one framing to the other, the up carried
+  and turned onto Hubble's (the picture rolls under 20 degrees a second).
+- **The split**: the Kitt Peak picture cut to 16:9 (`match-kp.json` carries the cut).
+- **Smoothing**: `smoothingScale` 1.3 (2.18), kernels 1.2 to 48 px (1.8 to 92).
+- **The walk**: down onto NGC 4039's edge, straight between the cores, one banked turn close round
+  NGC 4038, the head within 10 to 30 degrees of the course and no look aside, ending on the pair 6 kpc
+  out; time starts again 8 s into the pull-back, once the eye is out of the matter. Pierre asked for a
+  wider end, then wider again: the pull-back ends 5.5 times the heart's distance out, the frame
+  143 kpc tall.
+
+**The fourth film**, after Pierre's look at the third: brighter (`brightness` 1.9, the frames' mean up
+a quarter), less smoothing again (`smoothingScale` 0.9, kernels 1 to 30 px), the pink regions larger and
+softer (puffs 0.6 kpc, three times the light, the web's glow 3.5) and gone before a dive reaches the
+matter (`nebulaNear` 8: fading from 8 kpc, gone at 2).
