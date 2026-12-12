@@ -1,11 +1,12 @@
-"""NGC 2207 and IC 2163, after Struck et al. 2005 (MNRAS 364, 69), from the two spirals of the
-Antennae archetype scene-0023 of 2026-11-21.
+"""NGC 2207 and IC 2163, after Struck et al. 2005 (MNRAS 364, 69), from the committed scene, which
+keeps the two spirals of the Antennae archetype scene-0023 of 2026-11-21 and the seed. `restricted`, so that
+explore --solver barnes-hut places the encounter and turns the disks again.
 usage: make_scene.py <out folder> [ratio] [pericentre kpc] [eccentricity]
                      [NGC 2207 inclination rad] [IC 2163 inclination rad] [NGC arg] [IC arg] [pericentre Myr]
                      [NGC 2207 bulge fraction] [IC 2163 bulge fraction]
 NGC 2207 is the primary, retrograde to the orbit; IC 2163 the secondary, prograde."""
 import json, os, sys
-src = os.path.expanduser("~/claude-workspace/sillage/library/2026-11-21/scene-0023/scene.json")
+src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scene.json")
 a = sys.argv[1:] + [None] * 11
 out = a[0]
 num = lambda v, d: float(v) if v is not None else d
