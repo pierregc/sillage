@@ -1,5 +1,7 @@
-"""row.py <scene folder>: name, score, moment, time since the first pericentre, separation then, view."""
+"""row.py <scene folder>: name, score, moment, time since the first pericentre, separation then, view,
+the free match, each disk's share towards the viewer and the spin rule (spin.py)."""
 import csv, json, os, sys
+from spin import senses, verdict
 s = sys.argv[1]; n = os.path.basename(s.rstrip("/"))
 try:
     m = json.load(open(f"{s}/match/ngc2207.json")); v = m["view"]
@@ -15,5 +17,7 @@ try:
     f = json.load(open(f"{s}/match/ngc2207-free.json")); free = f"{f['score']:.4f},{f['megayears']:.1f}"
 except Exception:
     free = ","
+a = senses(s, v, m["megayears"])
+spin = f"{a[0]:+.2f},{a[1]:+.2f},{verdict(a)}"
 print(f"{n},{m['score']:.4f},{m['megayears']:.1f},{since:.0f},{q:.1f},{d[at]:.1f},"
-      f"{v['elevation']:.1f},{v['azimuth']:.1f},{v['roll']:.1f},{free}")
+      f"{v['elevation']:.1f},{v['azimuth']:.1f},{v['roll']:.1f},{free},{spin}")
