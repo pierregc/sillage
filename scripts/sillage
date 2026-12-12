@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# `sillage` opens the app, built and installed first if the sources changed.
+# `sillage <command> ...` runs `dev.sh <command> ...`. `dev.sh install` links it into ~/.local/bin.
+set -euo pipefail
+DEV="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)/dev.sh"
+if [ $# -eq 0 ]; then
+    exec "$DEV" open
+fi
+exec "$DEV" "$@"

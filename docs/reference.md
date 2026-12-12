@@ -10,12 +10,20 @@ The app and the `sillage-render` command: macOS 14 or later on an Apple Silicon 
 ```bash
 git clone https://github.com/pierregc/sillage.git
 cd sillage
-./scripts/dev.sh app && open .build/dev/Sillage.app
+./scripts/dev.sh install   # once: Sillage.app in ~/Applications, `sillage` in ~/.local/bin
+sillage                    # builds what changed, then opens the app
 ```
 
 The app opens on a setup screen: add galaxies, set their masses, radii, inclinations and spins,
 then start the run. Drag to orbit, scroll to zoom, `F` to fly, space to pause. Presets are
 `encounter`, `merger`, `flyby` and `disk`.
+
+`dev.sh install` copies the app to `~/Applications/Sillage.app`, where the Dock can keep it, and
+links `scripts/sillage` as `~/.local/bin/sillage`. `sillage` alone rebuilds what changed,
+refreshes that copy when the build changed and opens it; `sillage <command> ...` is
+`./scripts/dev.sh <command> ...`, and `dev.sh open <app arguments>` passes arguments to the app.
+The installed copy reads the checkout that installed it last. `./scripts/dev.sh app` alone
+still builds `.build/dev/Sillage.app` and nothing else.
 
 `./scripts/dev.sh test` runs the suite, and `./scripts/dev.sh render` writes an image sequence
 without opening a window, which is how the animation above was made. Everything goes through

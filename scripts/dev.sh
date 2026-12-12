@@ -48,8 +48,12 @@ tests_key() {
     echo "$(render_key) $(hash_files Tests/SillageCoreTests Tests/SillageRenderTests)" \
         | shasum -a 256 | cut -c1-64
 }
+ICON="$ROOT/Sources/SillageApp/Resources/AppIcon.icns"
+APPS="$HOME/Applications"
+
 app_key() {
-    echo "$(cli_key) $(hash_files Sources/SillageApp) $ROOT" | shasum -a 256 | cut -c1-64
+    echo "$(cli_key) $(hash_files Sources/SillageApp) $(shasum -a 256 "$ICON") $ROOT" \
+        | shasum -a 256 | cut -c1-64
 }
 
 build_core() {
@@ -129,7 +133,9 @@ build_app() {
         "$ROOT"/Sources/SillageApp/*.swift -o "$BUILD/Sillage"
 
     rm -rf "$app"
-    mkdir -p "$app/Contents/MacOS"
+    mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+    cp "$ICON" "$app/Contents/Resources/AppIcon.icns"
+    printf '%s\n' "$key" > "$app/Contents/Resources/build-key"
     cp "$BUILD/Sillage" "$app/Contents/MacOS/Sillage"
     # The queue's runner, which the app starts in a session of its own.
     cp "$BUILD/sillage-render" "$app/Contents/MacOS/sillage-render"
@@ -155,6 +161,7 @@ build_app() {
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleLocalizations</key><array><string>en</string></array>
     <key>CFBundleExecutable</key><string>Sillage</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundleIdentifier</key><string>dev.pierregc.sillage</string>
     <key>CFBundleName</key><string>Sillage</string>
     <key>CFBundlePackageType</key><string>APPL</string>
@@ -168,6 +175,42 @@ PLIST
     codesign --force --sign - "$app" 2>/dev/null || true
     built app "$key"
     echo "$app"
+}
+
+# A copy in ~/Applications, where the Dock can keep it and `dev.sh clean` does not reach it,
+# replaced only when the build changed. It reads the checkout that installed it last.
+install_app() {
+    build_app >/dev/null
+    local dest="$APPS/Sillage.app" tmp
+    cmp -s "$BUILD/Sillage.app/Contents/Resources/build-key" "$dest/Contents/Resources/build-key" \
+        && return
+    mkdir -p "$APPS"
+    tmp="$(mktemp -d "$APPS/.sillage.XXXXXX")"
+    ditto "$BUILD/Sillage.app" "$tmp/Sillage.app"
+    rm -rf "$dest"
+    mv "$tmp/Sillage.app" "$dest"
+    rmdir "$tmp"
+    echo "installed $dest"
+}
+
+link_command() {
+    local bin="$HOME/.local/bin"
+    mkdir -p "$bin"
+    ln -sf "$ROOT/scripts/sillage" "$bin/sillage"
+    echo "linked $bin/sillage"
+    case ":$PATH:" in
+        *":$bin:"*) ;;
+        *) echo "add it to the PATH: echo 'export PATH=\"\$HOME/.local/bin:\$PATH\"' >> ~/.zshrc" ;;
+    esac
+}
+
+open_app() {
+    install_app
+    if [ $# -gt 0 ]; then
+        open -a "$APPS/Sillage.app" --args "$@"
+    else
+        open "$APPS/Sillage.app"
+    fi
 }
 
 # The package turns strict concurrency on and plain `swiftc` does not, which is how a
@@ -231,6 +274,8 @@ case "${1:-check}" in
     check)  check ;;
     test)   shift || true; build_render; run_tests "$@" ;;
     app)    build_app ;;
+    install) install_app; link_command ;;
+    open)   shift || true; open_app "$@" ;;
     fixtures)
             build_render
             DYLD_LIBRARY_PATH="$BUILD" "$BUILD/sillage-render" fixtures "$ROOT/Tests/Fixtures/engines"
@@ -240,7 +285,7 @@ case "${1:-check}" in
     explore|hires|look|export|palettes|probe-disk)
             build_render
             DYLD_LIBRARY_PATH="$BUILD" "$BUILD/sillage-render" "$@" ;;
-    *)      echo "usage: ${BASH_SOURCE[0]} [check|build|clean|test|lint|strict|kernels|cuda|render|app|fixtures]" >&2
+    *)      echo "usage: ${BASH_SOURCE[0]} [check|build|clean|test|lint|strict|kernels|cuda|render|app|install|open|fixtures]" >&2
             echo "       ${BASH_SOURCE[0]} explore|hires|look|export|palettes <scene folder> [options]" >&2
             echo "       ${BASH_SOURCE[0]} probe-disk <scene.json | scene folder> <galaxy> [options]" >&2
             exit 2 ;;

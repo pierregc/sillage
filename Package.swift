@@ -15,7 +15,9 @@ let package = Package(
         .target(name: "SillageCore"),
         .target(name: "SillageRender", dependencies: ["SillageCore"]),
         .executableTarget(name: "sillage-render", dependencies: ["SillageCore", "SillageRender"]),
-        .executableTarget(name: "SillageApp", dependencies: ["SillageCore", "SillageRender"]),
+        .executableTarget(
+            name: "SillageApp", dependencies: ["SillageCore", "SillageRender"],
+            exclude: ["Resources"]),
         .testTarget(name: "SillageCoreTests", dependencies: ["SillageCore"]),
         .testTarget(
             name: "SillageRenderTests", dependencies: ["SillageCore", "SillageRender"]),
