@@ -128,9 +128,18 @@ build_app() {
         return
     fi
     stale app
+    # The macOS SDK declares @State as a macro as well as a property wrapper, and the Command Line
+    # Tools lack the SwiftUIMacros plugin that expands it. A typealias is only ever the wrapper,
+    # so the app is compiled from a copy of its sources that names the wrapper through one.
+    local src="$BUILD/app-src"
+    rm -rf "$src" && mkdir -p "$src"
+    for f in "$ROOT"/Sources/SillageApp/*.swift; do
+        sed -E 's/@State([^A-Za-z]|$)/@PlainState\1/g' "$f" > "$src/$(basename "$f")"
+    done
+    printf 'import SwiftUI\ntypealias PlainState<Value> = SwiftUI.State<Value>\n' > "$src/PlainState.swift"
     swiftc -O -I "$BUILD" -L "$BUILD" -lSillageCore -lSillageRender -parse-as-library \
         -Xlinker -rpath -Xlinker @executable_path \
-        "$ROOT"/Sources/SillageApp/*.swift -o "$BUILD/Sillage"
+        "$src"/*.swift -o "$BUILD/Sillage"
 
     rm -rf "$app"
     mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
@@ -139,7 +148,7 @@ build_app() {
     cp "$BUILD/Sillage" "$app/Contents/MacOS/Sillage"
     # The queue's runner, which the app starts in a session of its own.
     cp "$BUILD/sillage-render" "$app/Contents/MacOS/sillage-render"
-    cp "$BUILD/sillage-root" "$app/Contents/MacOS/sillage-root"
+    cp "$BUILD/sillage-root" "$app/Contents/Resources/sillage-root"
     cp "$BUILD"/libSillage*.dylib "$app/Contents/MacOS/"
     # Every reference has to be rewritten, including the ones between the copied dylibs,
     # or dyld loads both the bundled copy and the one left in the build directory.
@@ -172,7 +181,7 @@ build_app() {
 </dict>
 </plist>
 PLIST
-    codesign --force --sign - "$app" 2>/dev/null || true
+    codesign --force --sign - "$app" >/dev/null
     built app "$key"
     echo "$app"
 }
