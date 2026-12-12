@@ -14,3 +14,5 @@ CLAUDE.md
 
 # nightly output
 /library/
+
+__pycache__/
