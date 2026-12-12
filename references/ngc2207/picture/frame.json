@@ -1,0 +1,19 @@
+{
+  "picture": "heic2414a",
+  "credit": "NASA, ESA, CSA, STScI (CC BY 4.0)",
+  "width": 6353,
+  "height": 2983,
+  "arcminAcross": 4.81,
+  "distanceMpc": 35,
+  "kpcAcross": 49.0,
+  "northRightOfVerticalDeg": 11.9,
+  "eastIsLeft": true,
+  "nuclei": {
+    "ngc2207": [0.6569, 0.2415],
+    "ic2163": [0.3691, 0.2213]
+  },
+  "disks": {
+    "ngc2207": {"inclinationDeg": 35, "lineOfNodesPADeg": 140, "nearSide": "N to NE", "turns": "clockwise"},
+    "ic2163": {"inclinationDeg": 40, "lineOfNodesPADeg": 65, "nearSide": "N by NW", "turns": "counter-clockwise"}
+  }
+}
