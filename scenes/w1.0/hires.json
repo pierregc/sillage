@@ -1,0 +1,48 @@
+{
+  "clipEndMyr" : 653.2016311935336,
+  "clipStartMyr" : 148.36499799974263,
+  "engine" : "metal",
+  "fps" : 30,
+  "frames" : 638,
+  "height" : 540,
+  "particles" : 500000,
+  "peakMemoryBytes" : 1693304704,
+  "previewParticles" : 200000,
+  "previewTimeStepMyr" : 0.3956399946659803,
+  "seconds" : 149.65340292453766,
+  "settle" : 750,
+  "softening" : 0.0936219,
+  "stepSchedule" : {
+    "entries" : [
+      {
+        "fromMyr" : 0,
+        "scale" : 2
+      },
+      {
+        "fromMyr" : 147.9,
+        "scale" : 1
+      }
+    ],
+    "margin" : 100
+  },
+  "stepSwitches" : [
+    {
+      "myr" : 0,
+      "scale" : 2,
+      "step" : 0
+    },
+    {
+      "frame" : 0,
+      "myr" : 148.36499799974263,
+      "scale" : 1,
+      "step" : 750
+    }
+  ],
+  "steps" : 2552,
+  "stepsRun" : 2927,
+  "takeBytes" : 658014741,
+  "timeStep" : 0.041999999433755875,
+  "timeStepMyr" : 0.19781999733299016,
+  "timeStepScale" : 3.5,
+  "width" : 960
+}

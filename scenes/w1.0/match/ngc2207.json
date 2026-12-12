@@ -1,0 +1,21 @@
+{
+  "capturedFrame" : 188,
+  "ceiling" : -1,
+  "map" : "ngc2207.map.json",
+  "megayears" : 297.9158367919922,
+  "picture" : "heic2414a-large.jpg",
+  "score" : 0.6498997608820597,
+  "seconds" : 11.5,
+  "storedFrame" : 47,
+  "trials" : 509260,
+  "view" : {
+    "azimuth" : 31.31522525397404,
+    "elevation" : 15.702884566337461,
+    "kpcPerWidth" : 49,
+    "origin" : [
+      0.5894537482584463,
+      0.2437361226645744
+    ],
+    "roll" : -170.2414714043555
+  }
+}

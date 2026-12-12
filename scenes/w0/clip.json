@@ -1,0 +1,16 @@
+{
+  "fps" : 30,
+  "frames" : 900,
+  "height" : 540,
+  "particles" : 200000,
+  "settle" : 375,
+  "steps" : 1800,
+  "story" : {
+    "complete" : true,
+    "endFrame" : 635,
+    "endMyr" : 651.616,
+    "startFrame" : 0,
+    "startMyr" : 149.156
+  },
+  "width" : 960
+}
