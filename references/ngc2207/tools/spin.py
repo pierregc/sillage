@@ -1,4 +1,4 @@
-"""spin.py <scene folder> [match name] [myr]: the sense each disk turns in on the picture, read from the take at
+"""spin.py <scene folder> [match name | view.json] [myr]: the sense each disk turns in on the picture, read from the take at
 the matched moment (the axis its particles turn about, r x v, as the take keeps it) against the matched view.
 The share of the axis towards the viewer: + counter-clockwise on the picture, - clockwise, NGC 2207 then IC 2163.
 The rule is the picture's own: trailing arms that unwind outwards counter-clockwise on NGC 2207, so it turns
@@ -38,7 +38,7 @@ def verdict(s):
 
 if __name__ == "__main__":
     folder = sys.argv[1]; name = sys.argv[2] if len(sys.argv) > 2 else "ngc2207"
-    m = json.load(open(f"{folder}/match/{name}.json"))
+    m = json.load(open(f"{folder}/{name}" if name.endswith(".json") else f"{folder}/match/{name}.json"))
     s = senses(folder, m["view"], float(sys.argv[3]) if len(sys.argv) > 3 else m["megayears"])
     print(f"{s[0]:+.2f} {s[1]:+.2f} {verdict(s)}")
     sys.exit(0 if verdict(s) == "ok" else 1)

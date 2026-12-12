@@ -1,0 +1,11 @@
+{
+  "scores": {
+    "outline": 0.30,
+    "arms": 0.30,
+    "ic2163": 0.15,
+    "zones": 0.15,
+    "luminosity": 0.10
+  },
+  "luminosityTarget": 0.6,
+  "searchOffsetPenaltyPerKpc": 0.1
+}

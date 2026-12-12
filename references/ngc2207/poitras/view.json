@@ -1,0 +1,66 @@
+{
+  "axes": "x west, y north, z towards Earth",
+  "cite": "Poitras et al. 2026 (arXiv:2601.03421)",
+  "halo": {
+    "fit": "Hernquist of the NFW halo's mass and inner density, cut at the virial radius",
+    "r200": [
+      323.9,
+      257.3
+    ]
+  },
+  "ic": "table",
+  "inclinationDeg": {
+    "IC 2163": 55.0,
+    "NGC 2207": 15.0
+  },
+  "leadMyr": 0.0,
+  "megayears": 440.0,
+  "model": "poitras",
+  "momenta": {
+    "IC 2163": [
+      0.671,
+      -0.4698,
+      0.5736
+    ],
+    "NGC 2207": [
+      -0.0885,
+      0.2432,
+      -0.9659
+    ]
+  },
+  "nearSidePADeg": {
+    "IC 2163": 55.0,
+    "NGC 2207": 20.0
+  },
+  "orbitMomentum": [
+    -0.0338,
+    0.0528,
+    0.998
+  ],
+  "passageMyr": 280.0,
+  "picture": "heic2414a",
+  "rotationKms": {
+    "IC 2163": {
+      "10": 291,
+      "20": 301,
+      "3": 234,
+      "5": 262
+    },
+    "NGC 2207": {
+      "10": 356,
+      "20": 380,
+      "3": 280,
+      "5": 312
+    }
+  },
+  "view": {
+    "azimuth": 0,
+    "elevation": 90,
+    "kpcPerWidth": 49.0,
+    "origin": [
+      0.5611,
+      0.2348
+    ],
+    "roll": 11.9
+  }
+}
