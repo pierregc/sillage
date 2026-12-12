@@ -1,0 +1,215 @@
+{
+ "frame": "heic2414a",
+ "layerSize": [
+  512,
+  240
+ ],
+ "kpcPerLayerPixel": 0.095703125,
+ "registration": {
+  "hubble": {
+   "source": "heic2414c.jpg",
+   "box": [
+    0,
+    0,
+    2538,
+    1944
+   ],
+   "size": [
+    2538,
+    1944
+   ],
+   "correlation": 0.902,
+   "transform": {
+    "frameWidthsPerSourcePixel": 0.0003837862889133992,
+    "rotationDeg": -37.99965770919421,
+    "sourceAnchor": [
+     1456.0,
+     1190.0
+    ],
+    "frameAnchor": [
+     0.6579036209068011,
+     0.2415
+    ]
+   },
+   "pcPerSourcePixel": 18.806,
+   "arcsecPerSourcePixel": 0.1106,
+   "residual": {
+    "tiles": 24,
+    "tileRmsKpc": 0.0133,
+    "tileMaxKpc": 0.0272,
+    "tileMeanShiftKpc": [
+     -0.0002,
+     0.0003
+    ],
+    "nucleiShiftKpc": {
+     "ngc2207": 0.0136,
+     "ic2163": 0.0011
+    }
+   }
+  },
+  "webb-c": {
+   "source": "heic2414c.jpg",
+   "box": [
+    2538,
+    0,
+    5076,
+    1944
+   ],
+   "size": [
+    2538,
+    1944
+   ],
+   "correlation": 0.8862,
+   "transform": {
+    "frameWidthsPerSourcePixel": 0.00038346823536338973,
+    "rotationDeg": -37.961645440513855,
+    "sourceAnchor": [
+     1455.0,
+     1191.0
+    ],
+    "frameAnchor": [
+     0.6569,
+     0.2421494017632242
+    ]
+   },
+   "pcPerSourcePixel": 18.79,
+   "arcsecPerSourcePixel": 0.1105,
+   "residual": {
+    "tiles": 24,
+    "tileRmsKpc": 0.0063,
+    "tileMaxKpc": 0.0117,
+    "tileMeanShiftKpc": [
+     0.001,
+     0.0024
+    ],
+    "nucleiShiftKpc": {
+     "ngc2207": 0.005,
+     "ic2163": 0.0161
+    }
+   }
+  },
+  "webb-b": {
+   "source": "heic2414b.jpg",
+   "box": null,
+   "size": [
+    2538,
+    1944
+   ],
+   "correlation": 0.9028,
+   "transform": {
+    "frameWidthsPerSourcePixel": 0.00038346823536338973,
+    "rotationDeg": -37.961645440513855,
+    "sourceAnchor": [
+     1455.0,
+     1191.0
+    ],
+    "frameAnchor": [
+     0.6577855478589422,
+     0.24144096347607052
+    ]
+   },
+   "pcPerSourcePixel": 18.79,
+   "arcsecPerSourcePixel": 0.1105,
+   "residual": {
+    "tiles": 24,
+    "tileRmsKpc": 0.0063,
+    "tileMaxKpc": 0.0113,
+    "tileMeanShiftKpc": [
+     -0.0001,
+     0.0025
+    ],
+    "nucleiShiftKpc": {
+     "ngc2207": 0.0058,
+     "ic2163": 0.016
+    }
+   }
+  }
+ },
+ "layers": {
+  "light": {
+   "skyLinear": 0.0029033110477030277,
+   "p995Linear": 0.523962676525116
+  },
+  "dust": {
+   "skyLinear": 0.005482709035277367,
+   "p995Linear": 0.7683311700820923
+  },
+  "blue": {
+   "skyLinear": 0.0,
+   "p995Linear": 0.28438064455986023
+  }
+ },
+ "starsMasked": [
+  [
+   0.7078,
+   0.2683,
+   0.4
+  ],
+  [
+   0.4509,
+   0.199,
+   0.4
+  ],
+  [
+   0.9427,
+   0.187,
+   0.6
+  ],
+  [
+   0.6304,
+   0.398,
+   0.5
+  ],
+  [
+   0.954,
+   0.4213,
+   0.8
+  ],
+  [
+   0.8218,
+   0.2972,
+   0.35
+  ],
+  [
+   0.7771,
+   0.2941,
+   0.35
+  ],
+  [
+   0.9074,
+   0.3186,
+   0.35
+  ],
+  [
+   0.8382,
+   0.398,
+   0.35
+  ],
+  [
+   0.8634,
+   0.386,
+   0.35
+  ],
+  [
+   0.981,
+   0.1184,
+   1.4
+  ],
+  [
+   0.1606,
+   0.0605,
+   0.6
+  ],
+  [
+   0.8054,
+   0.034,
+   0.6
+  ],
+  [
+   0.9225,
+   0.136,
+   0.35
+  ]
+ ],
+ "maskBodyShare": 0.02
+}

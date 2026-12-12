@@ -113,6 +113,7 @@ mkdir -p "$WORK/drive/Sillage"
 scene="$WORK/lib/2026-11-26-a/scene-0001"
 mkdir -p "$scene/.checkpoint"
 head -c 4096 /dev/urandom > "$scene/take.sillage"
+printf 'A' | dd of="$scene/take.sillage" bs=1 seek=100 conv=notrunc 2>/dev/null
 echo '{"engine":"cuda"}' > "$scene/hires.json"
 echo partial > "$scene/.checkpoint/state"
 store="$ROOT/scripts/take-store.sh"
