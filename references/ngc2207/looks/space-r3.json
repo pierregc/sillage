@@ -1,0 +1,28 @@
+{
+ "base": "hand-h25.look.json",
+ "set": {"starCount": 0, "galaxyCount": 0, "look.spikeIntensity": 0},
+ "vary": {
+  "look.brightness": [0.3, 0.55, "log"],
+  "look.stretch": [0.15, 0.5, "log"],
+  "look.whitePoint": [2, 3.5],
+  "look.saturation": [1.5, 2.2],
+  "look.dustStrength": [0.2, 0.7],
+  "look.dustGlow": [0.2, 0.45, "log"],
+  "look.dustReddening": [0.2, 0.8],
+  "look.dustWidth": [0.7, 1.4],
+  "look.smoothingScale": [1.5, 2.5],
+  "look.oldWidth": [1.5, 2.5],
+  "look.bulgeWidth": [4, 9],
+  "look.youngWidth": [1.2, 2.5],
+  "look.knotWidth": [1, 2],
+  "look.glint": [0.05, 0.4],
+  "look.nebulae": [1, 5, "log"],
+  "look.nebulaSize": [0.08, 0.25],
+  "look.nebulaSizes": [0.5, 1.2],
+  "look.nebulaStretch": [0, 3],
+  "look.nebulaWeb": [1, 5],
+  "look.nebulaCeiling": [0.25, 0.7],
+  "look.nebulaFloor": [0, 0.12],
+  "look.nebulaMyr": [6, 20, "log"]
+ }
+}
