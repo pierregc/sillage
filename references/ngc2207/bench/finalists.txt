@@ -1,0 +1,10 @@
+F00 r1-559-082-n500000-s2  total 0.5624 myr 425.3 clock 42
+F01 r1-559-209-n500000-s2  total 0.5535 myr 456.9 clock 74
+F02 r1-559-052-n500000-s2  total 0.5326 myr 444.3 clock 61
+F03 r2-5592-04-02-n500000-s2 total 0.5266 myr 368.3 clock -12
+F04 r2-5592-02-07-n500000-s2 total 0.5257 myr 447.4 clock 71
+F05 r1-559-097-n500000-s2  total 0.5249 myr 390.4 clock 10
+F02 r2-5592-01-03-n500000-s2 total 0.5179 myr 428.4 clock 52
+F06 r1-559-014-n500000-s2  total 0.5172 myr 320.7 clock -59
+F07 r1-559-200-n500000-s2  total 0.5135 myr 393.6 clock 4
+F02 r2-5592-01-08-n500000-s2 total 0.5118 myr 460.1 clock 80
