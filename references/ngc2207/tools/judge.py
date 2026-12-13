@@ -4,14 +4,17 @@ the judge of the take for NGC 2207 and IC 2163 (#557), with no rendering.
 
 At each stored frame of the window (one in K with --stride), the take is seen from the view of --view (a match
 JSON with a "view", or a bare view JSON; default references/ngc2207/earth-view.json), searched within --span
-degrees of its direction and of its roll, the scale held, the scene placed so that NGC 2207's nucleus (galaxy 0's
+degrees of its direction and of its roll (carried on from the best view up to three more times while that view
+sits at the limit, #558; hold it with --span 0 for the scenes written in the sky's frame), the scale held, the scene placed so that NGC 2207's nucleus (galaxy 0's
 core) lands on its mark. The view kept at a frame is the one with the best outline, less 0.1 a kiloparsec of IC
 2163's offset from its mark. At that view the frame gets four gates and five scores:
 
   gates   1 spin: NGC 2207 clockwise and IC 2163 counter-clockwise on the picture (the disk axes the take keeps)
           2 behind: IC 2163 farther from Earth than NGC 2207
           3 orbit: IC 2163 west of NGC 2207 at the first passage, east now, gone round counter-clockwise on the
-            picture; the orbit plane's tilt from face on is reported
+            picture; the orbit plane's tilt from face on is reported. The first passage is the moment IC 2163's
+            centre goes through NGC 2207's disk plane (#558), not the first minimum of the separation, which a
+            grazing orbit does not have there
           4 nuclei: IC 2163 within 2 kpc of its mark (NGC 2207 is pinned on its own)
   scores  outline, NGC 2207's arms, IC 2163 (eye, tail, bridge), zones (gas, blue, HII), luminosity ratio
 
@@ -46,6 +49,7 @@ ARM_IN, ARM_OUT, NR, NT = 2.0, 20.0, 40, 96
 ZONE_KPC = 0.5
 IC_MASK_KPC = 5.0                      # the disc round IC 2163 left out of NGC 2207's arms
 EYE_DEC, TAIL_DEC = 0.6, 1.6
+P_MIN = 2.0                            # |p| of the transform: 2 / tan(pitch) at 45 degrees
 RIDGE_KPC = 1.0                        # the ridge distance that scores 1/e
 blur = HS.blur
 
@@ -146,6 +150,22 @@ class Picture:
             sys.exit(f"judge.py: {folder} lacks {', '.join(m if m != 'gas' else 'dust' for m in missing)}.png")
         self.contrast = {k: contrast_map(self.maps[k], self) for k in ("light", "gas")}
         self.arms = layers["arms"] > 0.5 if layers["arms"] is not None else ridges(self.maps)
+        self.trace_points = None
+        tp = os.path.join(folder, "traces.json")
+        if os.path.exists(tp):
+            tr = json.load(open(tp))
+            pts = [p for k, v in tr.items() if v.get("galaxy") == "ngc2207" and k.startswith("ngc2207-arm") for p in v["points"]]
+            if pts:
+                self.trace_points = np.array(pts, float) * self.W
+        # the arms' winding as traced (arms.json): the layers' own measure reads 59 and -20 degrees on the picture
+        # from the 2 to 13 kpc it sees of the disk, the traces 13 to 19 (mean 16), counter-clockwise outwards
+        self.pitch_ref = None
+        ap = os.path.join(folder, "arms.json")
+        if os.path.exists(ap):
+            arms = json.load(open(ap)).get("ngc2207", {}).get("arms", {})
+            ps = [(1 if "counter-clockwise" in a.get("sense", "") else -1) * a["pitchDeg"] for a in arms.values() if "pitchDeg" in a]
+            if ps:
+                self.pitch_ref = float(np.mean(ps))
         nu = self.frame["nuclei"]
         self.nuclei = [np.array(nu["ngc2207"], float) * self.W, np.array(nu["ic2163"], float) * self.W]
         d = self.frame["disks"]["ngc2207"]
@@ -196,7 +216,14 @@ class Take:
         self.stars, self.gas = stars, gas
         self.bulge = [np.nonzero((self.comp == 4) & (self.galaxy == g) & mine)[0] for g in (0, 1)]
         self.track = read_track(folder)
-        self.peri = first_passage(self.track) if self.track else None
+        self.peri = None
+        if self.track:
+            try:
+                _, axes0 = SPIN.axes(folder, float(self.track["t"][0]))
+                axis0 = np.array(axes0[0], float)
+            except Exception:
+                axis0 = None
+            self.peri = first_passage(self.track, axis0)
 
     def frame(self, i):
         t, xyz, _, _ = TAILS.read_frame(self.folder, self.times[i])
@@ -216,11 +243,22 @@ def read_track(folder):
     return {"t": t, "d": d, "sep": np.array([float(r["separation_kpc"]) for r in rows])}
 
 
-def first_passage(track):
-    """The first pericentre: the first local minimum of the separation (peri.py)."""
-    s = track["sep"]
-    i = next((i for i in range(1, len(s) - 1) if s[i] <= s[i - 1] and s[i] <= s[i + 1]), None)
-    return float(track["t"][i]) if i is not None else None
+def first_passage(track, axis=None):
+    """The first passage, as the papers date it (#558): the moment IC 2163's centre goes through NGC 2207's disk
+    plane (the sign of its offset along NGC 2207's axis changes) while it is within 40 kpc. On a grazing orbit the
+    separation has no minimum there (Struck's pair closes from 23 to 11 kpc through the passage), and a first
+    local minimum of the raw separation is a noise minimum or a later encounter. Without the axis, or when the
+    plane is never crossed, the first local minimum of the separation smoothed over 5 stored frames."""
+    t, d, s = track["t"], track["d"], track["sep"]
+    if axis is not None:
+        z = d @ (axis / np.linalg.norm(axis))
+        z = np.convolve(z, np.ones(5) / 5, "same")
+        for i in range(3, len(z) - 3):
+            if z[i - 1] * z[i] < 0 and s[i] < 40:
+                return float(t[i - 1] + (t[i] - t[i - 1]) * z[i - 1] / (z[i - 1] - z[i]))
+    k = np.convolve(s, np.ones(5) / 5, "same")
+    i = next((i for i in range(3, len(k) - 3) if k[i] <= k[i - 1] and k[i] <= k[i + 1]), None)
+    return float(t[i]) if i is not None else None
 
 
 def project(xyz, view, W):
@@ -347,6 +385,62 @@ def ridge_distance(r_take, r_pic, pic):
     return float((nearest(a, b).mean() + nearest(b, a).mean()) / 2 / pic.ppk)
 
 
+def trace_score(tm, pic):
+    """How well the take's arms lie on the picture's traced arms (#558). The contrast maps (0.3 kpc over 2.5 kpc, as
+    the arms score reads them) of the stars and of the gas are sampled, in log, at the points of NGC 2207's three
+    traced arms (`traces.json`, within 20 kpc of the nucleus and away from IC 2163), and at the same points turned
+    about the nucleus in the disk's plane by 90, 180 and 270 degrees, which keeps each arm's radii. The gain is the
+    first mean less the second's; the score is the take's gain over the picture's own (1 when the take's arms are as
+    well on the traces as the picture's, 0 when no better than turned ones), the stars' and the gas's averaged.
+    It replaces the two-way mean distance between ridge lines, which gave the picture 0.34 against itself: the
+    traces leave out spurs and the tail that ridge lines find. A one-way distance to ridges did no better, the
+    ridges being everywhere within a kpc (0.81 against 0.77 for turned traces)."""
+    pts = pic.trace_points
+    if pts is None:
+        return 0.0, 0.0, 0.0
+    c0, c1 = pic.nuclei
+    g = pic.geo; ci = math.cos(g["incl"]); a = g["lon"]
+    rel = pts - c0
+    right, up = rel[:, 0] / pic.ppk, -rel[:, 1] / pic.ppk
+    p1 = right * math.cos(a) + up * math.sin(a); p2 = (-right * math.sin(a) + up * math.cos(a)) / ci
+    R, T = np.hypot(p1, p2), np.arctan2(p2, p1)
+
+    def sky(shift):
+        q1, q2 = R * np.cos(T + shift), R * np.sin(T + shift) * ci
+        x = c0[0] + (q1 * math.cos(a) - q2 * math.sin(a)) * pic.ppk
+        y = c0[1] - (q1 * math.sin(a) + q2 * math.cos(a)) * pic.ppk
+        return np.stack([x, y], 1)
+
+    def sample(img, p):
+        ix = np.clip(np.rint(p[:, 0] - 0.5).astype(int), 0, pic.W - 1)
+        iy = np.clip(np.rint(p[:, 1] - 0.5).astype(int), 0, pic.H - 1)
+        return np.log(np.maximum(img[iy, ix], 1e-3))
+
+    def usable(p, valid):
+        ok = (p[:, 0] >= 1) & (p[:, 0] < pic.W - 1) & (p[:, 1] >= 1) & (p[:, 1] < pic.H - 1)
+        ok &= np.hypot(p[:, 0] - c1[0], p[:, 1] - c1[1]) > IC_MASK_KPC * pic.ppk
+        ok &= np.hypot(p[:, 0] - c0[0], p[:, 1] - c0[1]) < ARM_OUT * pic.ppk
+        ix = np.clip(np.rint(p[:, 0] - 0.5).astype(int), 0, pic.W - 1); iy = np.clip(np.rint(p[:, 1] - 0.5).astype(int), 0, pic.H - 1)
+        return ok & valid[iy, ix]
+
+    shifts = [math.pi / 2, math.pi, 3 * math.pi / 2]
+    out = []
+    for key, valid in (("light", pic.valid_h), ("gas", pic.valid_w)):
+        tmap = contrast_map(tm[key], pic); pmap = pic.contrast[key]
+        gains = []
+        for img in (tmap, pmap):
+            on = [usable(pts, valid)] + [usable(sky(s), valid) for s in shifts]
+            if on[0].sum() < 20:
+                gains.append(0.0); continue
+            first = sample(img, pts)[on[0]].mean()
+            rest = [sample(img, sky(s))[o].mean() for s, o in zip(shifts, on[1:]) if o.sum() >= 20]
+            gains.append(first - float(np.mean(rest)) if rest else 0.0)
+        out.append((gains[0], gains[1]))
+    take_gain = float(np.mean([t for t, _ in out])); pic_gain = float(np.mean([p for _, p in out]))
+    score = float(np.mean([np.clip(t / p, 0.0, 1.0) if p > 1e-6 else 0.0 for t, p in out]))
+    return take_gain, pic_gain, score
+
+
 def polar(img, valid, geo, pic):
     """NGC 2207's disk deprojected: the map sampled on log-spaced radii (ARM_IN to ARM_OUT kpc) and NT azimuths in
     the disk's plane, counted counter-clockwise from the line of nodes as the viewer sees it; and where the sample is
@@ -399,12 +493,26 @@ def spiral(r, th, v, absolute, keep, geo, north):
     ps = np.arange(-40, 40.001, 0.1)
     E = np.exp(-1j * np.outer(ps, lnr)) / len(rr)
     power, best = {}, {}
+    allowed = np.abs(ps) >= P_MIN        # pitches 45 degrees and under: a ring or an oval (p near 0) is not an arm
     for m in (1, 2, 3, 4):
         A = E @ F[:, m]
-        j = int(np.argmax(np.abs(A)))
-        power[m], best[m] = float(abs(A[j]) ** 2), (ps[j], A[j])
+        pw = np.where(allowed, np.abs(A) ** 2, 0.0)
+        j = int(np.argmax(pw))
+        power[m], best[m] = float(pw[j]), (ps[j], A[j])
     share = power[2] / max(sum(power.values()), 1e-30)
     p, A = best[2]
+    # the winding is the centroid of the peak's main lobe (down to half its power), not its top: the top of a broad
+    # peak moves by tens of degrees between frames that differ by noise (#558)
+    A2 = E @ F[:, 2]
+    pw2 = np.where(allowed, np.abs(A2) ** 2, 0.0)
+    j2 = int(np.argmax(pw2)); lo = j2; hi = j2
+    while lo > 0 and pw2[lo - 1] >= 0.5 * pw2[j2] and allowed[lo - 1]:
+        lo -= 1
+    while hi < len(ps) - 1 and pw2[hi + 1] >= 0.5 * pw2[j2] and allowed[hi + 1]:
+        hi += 1
+    if hi > lo:
+        p = float(np.sum(ps[lo:hi + 1] * pw2[lo:hi + 1]) / np.sum(pw2[lo:hi + 1]))
+        A = A2[j2]
     pitch = (math.degrees(math.atan2(-2.0, p)) + 90) % 180 - 90
     phi = -np.angle(A)
     rmid = math.exp((lnr[0] + lnr[-1]) / 2)
@@ -567,13 +675,15 @@ def compare(tm, geo, pic, ridges_take=None):
         _, _, ap, _ = polar(blur(pic.maps[key], s), valid, pic.geo, pic)
         keep = kt & kp
         mt, mp = spiral(r, th, vt, at, keep, geo, pic.north), spiral(r, th, vp, ap, keep, pic.geo, pic.north)
+        if mp is not None and pic.pitch_ref is not None:
+            mp["pitch"] = pic.pitch_ref
         sc = arm_scores(mt, mp)
         arms[name] = {"take": mt, "picture": mp, "scores": sc, "score": float(np.mean(list(sc.values())))}
-    rt = ridges(tm, pic.ppk) if ridges_take is None else ridges_take
-    arms["ridge_kpc"] = ridge_distance(rt, pic.arms, pic)
-    arms["ridge"] = math.exp(-arms["ridge_kpc"] / RIDGE_KPC)
+    arms["ridge_kpc"], arms["ridge_chance_kpc"], arms["ridge"] = trace_score(tm, pic)
     parts["arms_detail"] = arms
-    parts["arms"] = float((arms["stars"]["score"] + arms["gas"]["score"] + arms["ridge"]) / 3)
+    # without traces (a synthetic picture) the arms are the stars' and the gas's alone
+    parts["arms"] = float((arms["stars"]["score"] + arms["gas"]["score"] + (arms["ridge"] if pic.trace_points is not None else 0.0))
+                          / (3 if pic.trace_points is not None else 2))
     parts["zones_detail"] = zone_scores(tm, pic)
     parts["zones"] = float(np.mean(list(parts["zones_detail"].values())))
     return parts
@@ -606,6 +716,8 @@ def orbit_gate(take, t, X, Y, u, north):
     if tr is None or take.peri is None or t <= take.peri:
         return {"pass": False, "why": "before the first passage" if take.peri is not None else "no track"}
     k = (tr["t"] >= take.peri) & (tr["t"] <= t)
+    if k.sum() < 2:
+        return {"pass": False, "why": "less than two stored positions since the first passage"}
     d = tr["d"][k]
     px, py = d @ X, -(d @ Y)
     ang = np.unwrap(np.arctan2(py, px))
@@ -666,9 +778,26 @@ def search(fr, base, span, pic, take, weights):
     return best[1], best[2]
 
 
+def search_wide(fr, base, span, pic, take, weights, rounds=3):
+    """`search`, carried on from the best view while that view sits at the span's limit (#558): up to `rounds` more
+    searches, each centred on the last best, so the view is found when the match is more than the span away and
+    the offset reported (from `base`) says how far it went."""
+    view, off = search(fr, base, span, pic, take, weights)
+    if span <= 0:
+        return view, off
+    for _ in range(rounds):
+        if off[0] < span * 0.99 and abs(off[1]) < span * 0.99:
+            break
+        view, off = search(fr, view, span, pic, take, weights)
+    X0, Y0, u0 = view_basis(base); X, Y, u = view_basis(view)
+    tilt = math.degrees(math.acos(max(-1.0, min(1.0, float(u @ u0)))))
+    roll = math.degrees(math.atan2(float(np.cross(X0, X) @ u0), float(X0 @ X)))
+    return view, (tilt, roll)
+
+
 def judge_frame(take, i, base, span, pic, weights, fr=None):
     fr = fr or take.frame(i)
-    view, off = search(fr, base, span, pic, take, weights)
+    view, off = search_wide(fr, base, span, pic, take, weights)
     tm, geo = take_maps(fr, view, pic, take)
     parts = compare(tm, geo, pic)
     lum = take.lum.astype(float)
@@ -741,7 +870,7 @@ def block(scene, row):
             lines.append(f"  arms on the {name:5s}: m2 share {t['share']:.2f}/{q['share']:.2f}  pitch {t['pitch']:+.0f}/{q['pitch']:+.0f}  "
                          f"phase {t['phase']:.0f}/{q['phase']:.0f}  width {t['width']:.2f}/{q['width']:.2f} kpc  "
                          f"extent {t['extent']:.1f}/{q['extent']:.1f} kpc  -> {a[name]['score']:.2f}")
-    lines.append(f"  ridges {a['ridge_kpc']:.2f} kpc apart -> {a['ridge']:.2f}")
+    lines.append(f"  traced arms: the take's contrast gain on them {a['ridge_kpc']:.2f} (the picture's {a['ridge_chance_kpc']:.2f}, in ln) -> {a['ridge']:.2f}")
     it, ip = p["ic2163_take"], p["ic2163_picture"]
     f = lambda x: "nan" if x is None else f"{x:.1f}"
     lines.append(f"  IC 2163 eye {f(it['eye_length'])}/{f(ip['eye_length'])} kpc, ratio {it['eye_ratio']:.2f}/{ip['eye_ratio']:.2f}, "
@@ -755,7 +884,8 @@ def block(scene, row):
 
 FLAT = ["scene", "myr", "after_passage", "passes", "spin", "behind", "orbit", "nuclei", "spin_ngc2207", "spin_ic2163",
         "behind_kpc", "orbit_turned_deg", "orbit_tilt_deg", "ic2163_offset_kpc", "outline", "arms", "ic2163", "zones",
-        "luminosity", "luminosity_ratio", "total", "elevation", "azimuth", "roll"]
+        "luminosity", "luminosity_ratio", "total", "elevation", "azimuth", "roll", "arms_share", "arms_pitch", "arms_turns",
+        "arms_trace"]
 
 
 def flat(scene, row):
@@ -766,7 +896,19 @@ def flat(scene, row):
             "behind_kpc": g["behind"]["kpc"], "orbit_turned_deg": g["orbit"].get("turned_deg"),
             "orbit_tilt_deg": g["orbit"].get("tilt_deg"), "ic2163_offset_kpc": g["nuclei"]["ic2163_kpc"],
             **row["scores"], "luminosity_ratio": row["parts"]["luminosity_ratio"], "total": row["total"],
-            **{k: row["view"][k] for k in ("elevation", "azimuth", "roll")}}
+            **{k: row["view"][k] for k in ("elevation", "azimuth", "roll")}, **arms_columns(row)}
+
+
+def arms_columns(row):
+    """NGC 2207's two-armed pattern in the take at this frame (the stars' contrast map): the m = 2 share of the power,
+    the winding in degrees, the turns one arm makes between 3 and 12 kpc (ln(12/3) / (2 pi tan pitch)), the score on
+    the traced arms."""
+    t = row["parts"]["arms_detail"]["stars"]["take"]
+    if not t:
+        return {"arms_share": None, "arms_pitch": None, "arms_turns": None, "arms_trace": row["parts"]["arms_detail"]["ridge"]}
+    turns = math.log(4) / (2 * math.pi * math.tan(math.radians(max(abs(t["pitch"]), 1.0))))
+    return {"arms_share": round(t["share"], 3), "arms_pitch": round(t["pitch"], 1), "arms_turns": round(turns, 2),
+            "arms_trace": round(row["parts"]["arms_detail"]["ridge"], 3)}
 
 
 _JOB = {}

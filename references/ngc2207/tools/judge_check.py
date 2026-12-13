@@ -154,13 +154,13 @@ def main():
     maps = {k: v for k, v in real.maps.items()}
     back = J.compare(maps, real.geo, real)
     sub = {"outline": back["outline"], "arms on the stars": back["arms_detail"]["stars"]["score"],
-           "arms on the gas": back["arms_detail"]["gas"]["score"], "ridges": back["arms_detail"]["ridge"],
+           "arms on the gas": back["arms_detail"]["gas"]["score"], "traced arms": back["arms_detail"]["ridge"],
            "IC 2163": back["ic2163"], "zones": back["zones"]}
     results["picture_fed_back"] = sub
     print("the picture's layers fed back as a take's maps")
     print("  " + "  ".join(f"{k} {v:.3f}" for k, v in sub.items()))
-    expect("picture fed back: near 1", all(v >= 0.95 for k, v in sub.items() if k != "ridges"),
-           ", ".join(f"{k} {v:.2f}" for k, v in sub.items() if k != "ridges") + f" (ridges {sub['ridges']:.2f}, reported)")
+    expect("picture fed back: near 1", all(v >= 0.95 for k, v in sub.items() if real.trace_points is not None or k != "traced arms"),
+           ", ".join(f"{k} {v:.2f}" for k, v in sub.items()))
 
     # 3. gate 1 on both takes at their old match
     for name, scene, want in (("w0.5", a.w05, True), ("w4.19", a.w419, False)):
