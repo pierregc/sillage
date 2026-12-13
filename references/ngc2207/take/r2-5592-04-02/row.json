@@ -1,0 +1,168 @@
+{
+ "myr": 372.3,
+ "after_passage": 213.3,
+ "frame": 129,
+ "view": {
+  "elevation": 90.0,
+  "azimuth": 0.0,
+  "roll": 11.9,
+  "kpcPerWidth": 49.0,
+  "origin": [
+   0.5236,
+   0.2887
+  ]
+ },
+ "view_offset": {
+  "tilt_deg": 0.0,
+  "roll_deg": 0.0
+ },
+ "gates": {
+  "spin": {
+   "pass": true,
+   "ngc2207": -0.835,
+   "ic2163": 0.53
+  },
+  "behind": {
+   "pass": true,
+   "kpc": 1.26
+  },
+  "orbit": {
+   "pass": true,
+   "turned_deg": 115.5,
+   "pa_at_passage": 343.0,
+   "pa_now": 98.5,
+   "tilt_deg": 15.6,
+   "sense": "ccw"
+  },
+  "nuclei": {
+   "pass": true,
+   "ic2163_kpc": 1.66,
+   "ngc2207_kpc": 0.0
+  }
+ },
+ "passes": true,
+ "scores": {
+  "outline": 0.5193,
+  "arms": 0.4736,
+  "ic2163": 0.4188,
+  "zones": 0.3253,
+  "luminosity": 0.9795
+ },
+ "total": 0.5074,
+ "parts": {
+  "outline": 0.5193,
+  "ic2163_take": {
+   "eye_length": 2.7992,
+   "eye_ratio": 0.6032,
+   "eye_pa": 105.6318,
+   "tail_length": 9.6173,
+   "tail_pa": 112.5338,
+   "tail_width": 5.3501,
+   "bridge": -1.1861,
+   "bridge_seen": true
+  },
+  "ic2163_picture": {
+   "eye_length": 7.7524,
+   "eye_ratio": 0.8716,
+   "eye_pa": 134.354,
+   "tail_length": 11.0063,
+   "tail_pa": 95.4857,
+   "tail_width": 4.7436,
+   "bridge": -0.7413,
+   "bridge_seen": true
+  },
+  "ic2163_scores": {
+   "eye_length": 0.0811,
+   "eye_ratio": 0.2613,
+   "eye_pa": 0.2379,
+   "tail_length": 0.717,
+   "tail_width": 0.8406,
+   "tail_pa": 0.5665,
+   "bridge": 0.2271
+  },
+  "ic2163": 0.4188,
+  "arms_detail": {
+   "stars": {
+    "take": {
+     "share": 0.7356,
+     "pitch": 17.352,
+     "phase": 77.0044,
+     "width": 1.6541,
+     "contrast": 1.9224,
+     "extent": 9.8478
+    },
+    "picture": {
+     "share": 0.6001,
+     "pitch": 15.9587,
+     "phase": 100.5357,
+     "width": 3.5287,
+     "contrast": 2.606,
+     "extent": 10.4467
+    },
+    "scores": {
+     "share": 0.508,
+     "pitch": 0.8699,
+     "phase": 0.4564,
+     "width": 0.3352,
+     "extent": 0.8645
+    },
+    "score": 0.6068
+   },
+   "gas": {
+    "take": {
+     "share": 0.6411,
+     "pitch": 18.1215,
+     "phase": 79.7368,
+     "width": 1.8689,
+     "contrast": 1.588,
+     "extent": 10.4467
+    },
+    "picture": {
+     "share": 0.5132,
+     "pitch": 15.9587,
+     "phase": 86.4311,
+     "width": 3.1172,
+     "contrast": 1.8167,
+     "extent": 11.082
+    },
+    "scores": {
+     "share": 0.5276,
+     "pitch": 0.8055,
+     "phase": 0.8,
+     "width": 0.478,
+     "extent": 0.8645
+    },
+    "score": 0.6951
+   },
+   "ridge_kpc": 0.0722,
+   "ridge_chance_kpc": 0.6149,
+   "ridge": 0.119
+  },
+  "arms": 0.4736,
+  "zones_detail": {
+   "gas": 0.6043,
+   "blue": 0.1999,
+   "hii": 0.1718
+  },
+  "zones": 0.3253,
+  "luminosity_ratio": 0.5915,
+  "luminosity": 0.9795
+ },
+ "motion": [
+  {
+   "median_turn_deg": -7.96,
+   "ccw_share": 0.059
+  },
+  {
+   "median_turn_deg": 5.02,
+   "ccw_share": 0.942
+  }
+ ],
+ "dropped": false,
+ "scene": "r2-5592-04-02",
+ "seconds": 10.5,
+ "frames": 167,
+ "gated": true,
+ "picture": "/Users/pierregc/Projects/sillage/references/ngc2207/picture",
+ "span": 0.0
+}
