@@ -97,6 +97,28 @@ struct NGC2207PaperSceneTests {
         #expect(simd_length(velocity - SIMD3(-25, 210, -25)) < 0.1)
     }
 
+    /// `aim=-8` (#558) turns Struck's start velocity by -8 degrees about the orbit's normal (the right
+    /// hand's rule about x cross v), the speed, the separation and the disks as the table has them:
+    /// the scene the clock's grid chose, `references/ngc2207/struck-clock`.
+    @Test func aimTurnsTheStartVelocityInTheOrbitPlane() throws {
+        let table = try Self.scene("struck")
+        let aimed = try Self.scene("struck-clock")
+        let (position, v0) = Self.relative(table)
+        let (position1, v1) = Self.relative(aimed)
+        #expect(simd_length(position1 - position) < 1e-2, "the start separation is the table's")
+        #expect(abs(simd_length(v1) - simd_length(v0)) < 0.1, "so is the speed")
+        let cosine = Double(simd_dot(v0, v1) / (simd_length(v0) * simd_length(v1)))
+        #expect(abs(acos(cosine) * 180 / .pi - 8) < 0.1, "turned by 8 degrees")
+        let normal = simd_cross(position, v0)
+        #expect(simd_dot(simd_cross(v0, v1), normal) < 0, "-8 turns it clockwise about x cross v")
+        let outOfPlane = abs(simd_dot(v1, normal)) / simd_length(normal)
+        #expect(outOfPlane < 0.05 * simd_length(v1), "inside the orbit's plane")
+        for k in 0..<2 {
+            let off = Self.momentum(aimed.galaxies[k]) - Self.momentum(table.galaxies[k])
+            #expect(simd_length(off) < 1e-3, "the disks are the table's")
+        }
+    }
+
     /// Table 3: the angular momenta at (theta, phi) = (195, 15) and (305, 230), B at (85, -25, 4)
     /// kpc moving at (-25, 185, 4) km/s, the whole turned 85 degrees clockwise about z.
     @Test func poitrasIsTheTable() throws {

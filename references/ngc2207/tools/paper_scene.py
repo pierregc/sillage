@@ -16,6 +16,8 @@ Keys:
                        orbit in the scene's own mass profiles, without friction.
   haloExtent=N         both halos' edge, in scale radii.
   massA, scaleA, massB, scaleB   a halo by hand instead of the fit (1e10 solar masses, kpc).
+  dist=F, speed=F      the start separation and the start speed times F (#558).
+  aim=DEG              the start velocity turned by DEG in the orbit's plane (#558).
   pitch=DEG            NGC 2207's arm pitch (default: the mean of the picture's traced arms when
                        picture/arms.json is there, else the template's).
   seed=N
@@ -220,8 +222,14 @@ def build(model, keys, template=None):
         g[0]["armPitch"] = round(math.radians(sum(a["pitchDeg"] for a in traced) / len(traced)), 4)
     g[0]["armCount"] = 2
 
-    x = [c for c in position]
-    v = [c / KMS for c in velocity]
+    x = [c * float(keys.get("dist", 1)) for c in position]
+    v = [c * float(keys.get("speed", 1)) / KMS for c in velocity]
+    if "aim" in keys:       # the start velocity turned by this many degrees in the orbit's plane (Rodrigues)
+        n = unit((x[1] * v[2] - x[2] * v[1], x[2] * v[0] - x[0] * v[2], x[0] * v[1] - x[1] * v[0]))
+        c, sn = math.cos(math.radians(float(keys["aim"]))), math.sin(math.radians(float(keys["aim"])))
+        cross = (n[1] * v[2] - n[2] * v[1], n[2] * v[0] - n[0] * v[2], n[0] * v[1] - n[1] * v[0])
+        dot = sum(a * b for a, b in zip(n, v))
+        v = [v[i] * c + cross[i] * sn + n[i] * dot * (1 - c) for i in range(3)]
     lead = float(keys.get("lead", 0))
     if lead:
         x, v = run_back(g, x, v, lead)
@@ -250,6 +258,8 @@ def build(model, keys, template=None):
         inclinationDeg={g[k]["name"]: round(near_side(momenta[k])[1], 1) for k in range(2)},
         rotationKms={g[k]["name"]: {str(r): round(speed(g[k], r)) for r in (3, 5, 10, 20)} for k in range(2)},
     )
+    if keys:
+        view["keys"] = dict(keys)
     return scene, view, earth_flight(look, present, frame["height"] / frame["width"])
 
 
