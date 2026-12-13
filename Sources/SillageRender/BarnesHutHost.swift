@@ -154,7 +154,7 @@ public final class BarnesHutHost {
             // A scene's factor only when it sets one, so every other runs to the bit (#478).
             efficiency: scene.starFormation.map { StarFormation.efficiency * max($0, 0) }
                 ?? StarFormation.efficiency,
-            threshold: StarFormation.thresholdDensity,
+            threshold: scene.starFormationRule?.thresholdDensity ?? StarFormation.thresholdDensity,
             timeStep: timeStep,
             time: time,
             gravitationalConstant: Physics.gravitationalConstant,
@@ -162,7 +162,18 @@ public final class BarnesHutHost {
             compressionFloor: scene.starFormationRule?.compressionFloor ?? StarFormation.compressionFloor,
             seed: UInt32(truncatingIfNeeded: stepsSinceFormation),
             nodeCount: UInt32(nodeCount),
-            densityShare: scene.starFormationRule?.densityShare ?? 1)
+            densityShare: scene.starFormationRule?.densityShare ?? 1,
+            gasCell: UInt32(max(scene.starFormationRule?.gasCell ?? 0, 0)))
+    }
+
+    /// What the gas cells' passes read when star formation takes the gas's own density (#561):
+    /// the sticky gas's sums over cells of the rule's count, nothing held. Nil under the usual
+    /// rule.
+    public var formationCells: StickyGasGPU? {
+        guard let cell = scene.starFormationRule?.gasCell, cell > 0 else { return nil }
+        return StickyGasGPU(
+            soundSpeed: 0, rate: 0, crossing: 0, reachSquared: 0, timeStep: timeStep, jeans: 0,
+            minimum: UInt32(max(cell, 2)))
     }
 
     /// This step's star formation draw over a tree of `nodeCount` nodes, a new one each call;

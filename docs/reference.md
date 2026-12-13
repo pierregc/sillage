@@ -1089,7 +1089,17 @@ rate per free-fall time, `densityShare + compressionBoost * compression`: Schmid
 where the gas converges faster than the floor at 0, as a shock-driven rule does. Each field left
 out keeps its default; absent, the run forms as it always has, to the bit. The Antennae's sweep
 of #546 takes `{"densityShare": 0, "compressionBoost": 20, "compressionFloor": 20}`, the knots then
-forming along the arcs and the bodies' edges rather than in the nuclei (#542). Metal and CUDA alike.
+forming along the arcs and the bodies' edges rather than in the nuclei (#542). A fourth field,
+`"thresholdDensity"`, is the density below which nothing forms (0.03, in code units of mass per
+cubic kiloparsec): a wide disk whose gas is thin outside its centre forms nothing along its outer
+arms at the usual threshold (#561). Metal and CUDA alike. A fifth, `"gasCell"`, changes the density
+the rule reads: left out or 0, the leaf's own, its stars and its gas over the leaf's volume; at 64,
+say, the unformed gas alone, over the smallest cell of the tree around the leaf that holds that many
+gas particles. The first follows the stars' disk and so the nuclei; the second follows the gas, its
+lanes along the arms when the scene's `"stickyGas"` gathers it there. The threshold and
+`densityShare` are then the gas's own: a gas lane is ten to a hundred times thinner than the
+baryons of a leaf, so both are set anew (0.003 to 0.01, and a share of 10 or so, in the notes of
+NGC 2207). The compression term is unchanged. Metal alone so far; CUDA refuses the scene (#561).
 
 **A ring of dust.** A galaxy's dust is drawn along its arms, on an exponential half again as long
 as the stars'. A galaxy of `scene.json` that carries

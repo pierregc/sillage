@@ -135,7 +135,8 @@ public final class MetalBarnesHutSolver: StepChangingSolver {
     private let formStars: MTLComputePipelineState
     /// Sticky gas (#401): each cell's gas mass, momentum and place, the cell each node's gas is
     /// held against, and the four kernels. Made again from the particles every step, so nothing of
-    /// it is in a checkpoint or a take.
+    /// it is in a checkpoint or a take. A star formation rule on the gas's own density (#561)
+    /// runs the first three before its pass, over cells of its own count.
     private let gasKernels:
         (
             leaves: MTLComputePipelineState, fold: MTLComputePipelineState,
@@ -351,7 +352,7 @@ public final class MetalBarnesHutSolver: StepChangingSolver {
             ? try pipeline("bhDissipate") : nil
         formStars = try specialised("bhFormStars", [(2, tracing)])
         gasKernels =
-            scene.stickyGas == nil
+            scene.stickyGas == nil && (scene.starFormationRule?.gasCell ?? 0) <= 0
             ? nil
             : (
                 try pipeline("bhGasLeaves"), try pipeline("bhGasFold"), try pipeline("bhGasChoose"),
@@ -522,6 +523,14 @@ public final class MetalBarnesHutSolver: StepChangingSolver {
             return
         }
         let first = tracerCount
+        // The gas's own density (#561): the cells' sums, made from these positions and this
+        // tree before the pass that reads them. Without them the rule falls back on the leaf.
+        var cells: (flow: MTLBuffer, cells: MTLBuffer)?
+        if params.gasCell > 0, let p = host.formationCells, let encoder = buffer.makeComputeCommandEncoder() {
+            cells = encodeGasCells(with: encoder, p)
+            encoder.endEncoding()
+        }
+        if cells == nil { params.gasCell = 0 }
         encode(into: buffer, formStars, threads: nodeCount) { encoder in
             encoder.setBuffer(formationBuffer, offset: 0, index: 0)
             encoder.setBuffer(componentBuffer, offset: 0, index: 1)
@@ -533,6 +542,9 @@ public final class MetalBarnesHutSolver: StepChangingSolver {
             encoder.setBuffer(positionBuffer, offset: first * 16, index: 6)
             encoder.setBuffer(velocityBuffer, offset: first * 16, index: 7)
             encoder.setBuffer(slotChances ?? massBuffer, offset: 0, index: 8)
+            // Read under a gas cell alone; the usual rule is handed buffers it never opens.
+            encoder.setBuffer(cells?.flow ?? massBuffer, offset: 0, index: 9)
+            encoder.setBuffer(cells?.cells ?? massBuffer, offset: 0, index: 10)
         }
     }
 
@@ -595,18 +607,41 @@ public final class MetalBarnesHutSolver: StepChangingSolver {
     /// velocities are this step's: the cells' sums from the leaves up, the cell each leaf reads
     /// from the root down, then the particles.
     private func encodeStickyGas(into buffer: MTLCommandBuffer) {
-        guard let gasKernels, var p = host.stickyGas, nodeCount > 0, let componentBuffer else {
+        guard let gasKernels, let p = host.stickyGas, nodeCount > 0, componentBuffer != nil else {
             return
         }
+        // One encoder for the lot: there is a dispatch a level, twice, and an encoder each cost
+        // more than the levels did.
+        guard let encoder = buffer.makeComputeCommandEncoder() else { return }
+        if encodeGasCells(with: encoder, p) != nil {
+            var p = p
+            p.first = 0
+            p.end = UInt32(nodeCount)
+            encoder.setComputePipelineState(gasKernels.stick)
+            encoder.setBytes(&p, length: MemoryLayout<StickyGasGPU>.stride, index: 8)
+            encoder.dispatchThreads(
+                MTLSize(width: nodeCount, height: 1, depth: 1),
+                threadsPerThreadgroup: MTLSize(
+                    width: gasKernels.stick.maxTotalThreadsPerThreadgroup, height: 1, depth: 1))
+        }
+        encoder.endEncoding()
+    }
+
+    /// The gas of every cell of the tree, into `encoder`: each leaf's unformed gas summed, the
+    /// branches folded from the deepest level up, then the cell each node reads chosen from the
+    /// root down. Leaves the leaves' and the particles' buffers bound as `bhGasStick` reads
+    /// them, and returns the sums and the cells; nil without a tree or the kernels.
+    private func encodeGasCells(
+        with encoder: MTLComputeCommandEncoder, _ params: StickyGasGPU
+    ) -> (flow: MTLBuffer, cells: MTLBuffer)? {
+        guard let gasKernels, nodeCount > 0, let componentBuffer else { return nil }
         if (gasFlow?.length ?? 0) < builder.nodeCapacity * 16 {
             gasFlow = device.makeBuffer(length: builder.nodeCapacity * 16, options: .storageModePrivate)
             gasPlaces = device.makeBuffer(length: builder.nodeCapacity * 16, options: .storageModePrivate)
             gasCells = device.makeBuffer(length: builder.nodeCapacity * 4, options: .storageModePrivate)
         }
-        guard let gasFlow, let gasPlaces, let gasCells else { return }
-        // One encoder for the lot: there is a dispatch a level, twice, and an encoder each cost
-        // more than the levels did.
-        guard let encoder = buffer.makeComputeCommandEncoder() else { return }
+        guard let gasFlow, let gasPlaces, let gasCells else { return nil }
+        var p = params
         func dispatch(_ pipeline: MTLComputePipelineState, _ nodes: Range<Int>, params index: Int) {
             p.first = UInt32(nodes.lowerBound)
             p.end = UInt32(nodes.upperBound)
@@ -643,8 +678,7 @@ public final class MetalBarnesHutSolver: StepChangingSolver {
         for level in levels.reversed() { dispatch(gasKernels.fold, level, params: 3) }
         for level in levels { dispatch(gasKernels.choose, level, params: 5) }
         bindParticles()
-        dispatch(gasKernels.stick, 0..<nodeCount, params: 8)
-        encoder.endEncoding()
+        return (gasFlow, gasCells)
     }
 
     private var params: BHParams { host.params }

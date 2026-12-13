@@ -178,6 +178,8 @@ enum BarnesHutShaders {
             uint seed;
             uint nodeCount;
             float densityShare;
+            // Gas particles a cell holds when the density is the gas's own (#561); 0 the leaf's.
+            uint gasCell;
         };
 
         // A unit float from two integers. Per particle and per step, so a knot forming is an
@@ -223,6 +225,7 @@ enum BarnesHutShaders {
                                      device const uint *order, constant SFParams &s,
                                      device const float3 *positions,
                                      device const float3 *velocities, device float *slotChances,
+                                     device const float4 *flow, device const uint *cells,
                                      bool leafChances, uint n) {
             if (n >= s.nodeCount) { return; }
             BHNode node = nodes[n];
@@ -240,6 +243,17 @@ enum BarnesHutShaders {
                 if (component[i] != 3u) { baryons += mass[i]; }
             }
             float density = baryons / (width * width * width);
+            // A leaf is as small as its particles make it, and most of them are stars: its
+            // density follows the stellar disk, so a wide disk forms its stars at the nucleus
+            // and none along the arms its gas has gathered in (#561). A rule that sets a gas
+            // cell reads the unformed gas alone, over the smallest cell around the leaf that
+            // holds that many gas particles, summed by the sticky gas's passes before this one:
+            // `flow` holds each cell's gas mass and `cells` the cell each node reads.
+            if (s.gasCell != 0u) {
+                uint cell = cells[n];
+                float cellWidthSquared = nodes[cell].packed.x;
+                density = flow[cell].w / (sqrt(max(cellWidthSquared, 1e-12f)) * cellWidthSquared);
+            }
             if (density < s.threshold) { return; }
 
             // Density alone gives no burst, and finding that out is the point of the term
@@ -958,9 +972,11 @@ enum BarnesHutShaders {
                                 device const float3 *positions [[buffer(6)]],
                                 device const float3 *velocities [[buffer(7)]],
                                 device float *slotChances [[buffer(8)]],
+                                device const float4 *flow [[buffer(9)]],
+                                device const uint *cells [[buffer(10)]],
                                 uint n [[thread_position_in_grid]]) {
             massiveFormStars(formation, component, mass, nodes, order, s, positions, velocities,
-                             slotChances, bhLeafChances, n);
+                             slotChances, flow, cells, bhLeafChances, n);
         }
 
         kernel void bhTracerFormStars(device float4 *states [[buffer(0)]],

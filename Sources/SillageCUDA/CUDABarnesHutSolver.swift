@@ -184,6 +184,10 @@ public final class CUDABarnesHutSolver: StepChangingSolver {
         if scene.stickyGas != nil {
             throw CUDAError(.invalidArgument, "sticky gas runs on Metal alone so far (#401)")
         }
+        if (scene.starFormationRule?.gasCell ?? 0) > 0 {
+            throw CUDAError(
+                .invalidArgument, "star formation on the gas's own density runs on Metal alone so far (#561)")
+        }
         if let store, store.capacity < count {
             throw CUDAError(
                 .invalidArgument, "light tracers' buffers hold \(store.capacity) particles, not \(count)")

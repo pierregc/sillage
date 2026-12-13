@@ -34,8 +34,8 @@ __global__ void bhDissipate(const float3 *positions, float3 *velocities, const f
 template <bool leafChances>
 __global__ void bhFormStars(float *formation, const uint *component, const float *mass, const BHNode *nodes,
                             const uint *order, SFParams s, const float3 *positions, const float3 *velocities,
-                            float *slotChances) {
-    massiveFormStars(formation, component, mass, nodes, order, s, positions, velocities, slotChances,
+                            float *slotChances, const float4 *flow, const uint *cells) {
+    massiveFormStars(formation, component, mass, nodes, order, s, positions, velocities, slotChances, flow, cells,
                      leafChances, blockIdx.x * blockDim.x + threadIdx.x);
 }
 
@@ -137,7 +137,8 @@ static uint32_t blocks(uint32_t threads, uint32_t wide = width) { return (thread
     } while (0)
 
 using FormStars = void (*)(float *, const metal::uint *, const float *, const bh::BHNode *, const metal::uint *,
-                           bh::SFParams, const metal::float3 *, const metal::float3 *, float *);
+                           bh::SFParams, const metal::float3 *, const metal::float3 *, float *, const metal::float4 *,
+                           const metal::uint *);
 using Acceleration = void (*)(const metal::float4 *, metal::float3 *, const bh::BHNode *, const metal::uint *,
                               const bh::HaloGPU *, bh::BHParams, metal::uint *, const metal::float4 *,
                               const metal::ulong *, metal::uint);
@@ -279,6 +280,8 @@ sc_status sc_solver_form_stars(sc_solver *solver, sc_tree *tree, const void *for
         return fail(SC_INVALID_ARGUMENT, "sc_solver_form_stars: no tree of %u nodes", s.nodeCount);
     }
     if (s.nodeCount == 0u) { return SC_OK; }
+    // The gas's own density reads the sums of the sticky gas's passes, which run on Metal alone so far (#401).
+    if (s.gasCell != 0u) { return fail(SC_INVALID_ARGUMENT, "sc_solver_form_stars: no gas cells on CUDA (#561)"); }
     const sc_solver_buffers &b = solver->buffers;
     FormStars bhFormStars = solver->config.leaf_chances != 0 ? bh::bhFormStars<true> : bh::bhFormStars<false>;
     // A placeholder without the tracers' chances, which the kernel then never writes.
@@ -286,7 +289,8 @@ sc_status sc_solver_form_stars(sc_solver *solver, sc_tree *tree, const void *for
     LAUNCH(bhFormStars, blocks(s.nodeCount), width, pointer<float>(b.formation), pointer<const metal::uint>(b.component),
            pointer<const float>(b.mass), pointer<const bh::BHNode>(sc_tree_buffer_of(tree, SC_TREE_NODES_BUFFER)),
            pointer<const metal::uint>(sc_tree_buffer_of(tree, SC_TREE_ORDER_BUFFER)), s, positions(solver),
-           velocities(solver), chances);
+           velocities(solver), chances, static_cast<const metal::float4 *>(nullptr),
+           static_cast<const metal::uint *>(nullptr));
     return SC_OK;
 }
 
