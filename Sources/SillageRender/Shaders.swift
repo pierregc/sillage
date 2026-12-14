@@ -3847,6 +3847,11 @@ enum Shaders {
         // burst's thin haze of knots everywhere lights nothing, and under a ceiling it nears softly,
         // `c (1 - e^(-x/c))`, so where they crowd it stays a glow. `shape` is (floor, ceiling); a
         // ceiling of zero sets none.
+        static float nebulaWebLight(float carried, float4 shape) {
+            float x = max(carried - shape.x, 0.0f);
+            return shape.y > 0.0f ? shape.y * (1.0f - exp(-x / shape.y)) : x;
+        }
+
         fragment LightTarget nebulaGlowFragment(WebResolveOut in [[stage_in]],
                                                 constant DiskFrame *frames [[buffer(0)]],
                                                 constant WebUniforms &w [[buffer(1)]],
@@ -3860,10 +3865,285 @@ enum Shaders {
             if (!webCarried(carrier)) { discard_fragment(); }
             float4 webbed = float4(webResolved(uv, carrier, float4(tagged.sample(pointSampler, uv)),
                                                frames, w, lace));
-            float x = max(glow.w * dot(webbed, float4(1.0f)) - shape.x, 0.0f);
-            float light = shape.y > 0.0f ? shape.y * (1.0f - exp(-x / shape.y)) : x;
             LightTarget out;
-            out.light = half4(half3(glow.rgb * light), half(0.0f));
+            out.light = half4(half3(glow.rgb * nebulaWebLight(glow.w * dot(webbed, float4(1.0f)), shape)),
+                              half(0.0f));
+            return out;
+        }
+
+        // The web torn across its lanes (#571, docs/notes/dust-web.md): the lace alone leaves a lane
+        // of gathered gas a ribbon, since it only ever takes a share of the dust the grains laid.
+        // Here a pixel reads that dust from where a field of turbulence took it, along the plane
+        // and, in spurs, along the radius, and multiplies it by shells and clumps on a log scale.
+        // Metal only, in its own pipelines: a look without it draws what it drew.
+        struct TornUniforms {
+            /// The clumps' contrast (the spread of the dust's natural logarithm), how far the
+            /// spurs reach and how far the turbulence carries the dust in kpc, the galaxies.
+            float4 shape;
+            /// The baked clumps' mean and one over their spread.
+            float4 norm;
+        };
+
+        // The baked tile holds this many cells of the web on a side.
+        constant int tornTile = 32;
+
+        static float2 tornGradient(int2 c, int period, uint seed) {
+            float2 h = webHash(uint2(laceWrap(c, period)) + uint2(seed * 7919u, seed * 104729u));
+            float a = 2.0f * M_PI_F * h.x;
+            return float2(cos(a), sin(a)) * (0.6f + 0.8f * h.y);
+        }
+
+        // Gradient noise over the tile, `at` from 0 to 1, `period` cycles across it.
+        static float tornNoise(float2 at, int period, uint seed) {
+            float2 p = at * float(period);
+            float2 i = floor(p);
+            float2 f = p - i;
+            float2 s = f * f * f * (f * (f * 6.0f - 15.0f) + 10.0f);
+            int2 c = int2(i);
+            float a = dot(tornGradient(c, period, seed), f);
+            float b = dot(tornGradient(c + int2(1, 0), period, seed), f - float2(1.0f, 0.0f));
+            float d = dot(tornGradient(c + int2(0, 1), period, seed), f - float2(0.0f, 1.0f));
+            float e = dot(tornGradient(c + int2(1, 1), period, seed), f - float2(1.0f, 1.0f));
+            return 1.5f * mix(mix(a, b, s.x), mix(d, e, s.x), s.y);
+        }
+
+        static float tornFbm(float2 at, int period, int octaves, float gain, uint seed) {
+            float total = 0.0f;
+            float weight = 1.0f;
+            for (int i = 0; i < octaves; ++i) {
+                total += weight * tornNoise(at, period << i, seed + uint(i) * 31u);
+                weight *= gain;
+            }
+            return total;
+        }
+
+        // Bubbles: near one at a wall between two cells, under zero inside one, each wall at a
+        // strength of its own so that few shells close.
+        static float tornShell(float2 at, int period, uint seed) {
+            float2 p = at * float(period);
+            int2 base = int2(floor(p));
+            float first = 9.0f;
+            float second = 9.0f;
+            float own = 0.0f;
+            for (int y = -1; y <= 1; ++y) {
+                for (int x = -1; x <= 1; ++x) {
+                    int2 c = base + int2(x, y);
+                    uint2 key = uint2(laceWrap(c, period)) + uint2(seed * 7919u, seed * 104729u);
+                    float d = distance(float2(c) + 0.05f + 0.9f * webHash(key), p);
+                    if (d < first) {
+                        second = first;
+                        first = d;
+                        own = webHash(key + 977u).y;
+                    } else if (d < second) {
+                        second = d;
+                    }
+                }
+            }
+            float gap = (second - first) / 0.16f;
+            return exp(-gap * gap) - 0.9f * own * smoothstep(0.1f, 0.6f, second - first);
+        }
+
+        // Round knots strewn at random, most of them faint and a few bright, as the gas heated
+        // round young clusters beads an arm.
+        static float tornKnots(float2 at, int period, uint seed) {
+            float2 p = at * float(period);
+            int2 base = int2(floor(p));
+            float total = 0.0f;
+            for (int y = -1; y <= 1; ++y) {
+                for (int x = -1; x <= 1; ++x) {
+                    int2 c = base + int2(x, y);
+                    uint2 key = uint2(laceWrap(c, period)) + uint2(seed * 7919u, seed * 104729u);
+                    float2 own = webHash(key + 977u);
+                    float d = distance(float2(c) + webHash(key), p) / (0.14f + 0.2f * own.x);
+                    total += own.y * own.y * own.y * exp(-d * d);
+                }
+            }
+            return total;
+        }
+
+        static float tornClumps(float2 at) {
+            float2 bent = at + (0.4f / float(tornTile))
+                * float2(tornFbm(at, 32, 4, 0.55f, 3u), tornFbm(at, 32, 4, 0.55f, 5u));
+            float clumps = tornFbm(bent, 24, 6, 0.72f, 11u);
+            float ridge = 0.0f;
+            float weight = 1.0f;
+            for (int i = 0; i < 4; ++i) {
+                float r = 1.0f - min(abs(tornNoise(bent, 40 << i, 41u + uint(i))) * 2.6f, 1.0f);
+                ridge += weight * r * r;
+                weight *= 0.75f;
+            }
+            float shells = tornShell(bent, 48, 61u) + 0.6f * tornShell(bent, 112, 67u);
+            float knots = tornKnots(bent, 96, 71u) + 0.9f * tornKnots(at, 192, 73u) + 0.8f * tornKnots(at, 352, 79u);
+            return 1.0f * clumps + 0.2f * ridge + 0.35f * shells + 1.6f * knots;
+        }
+
+        // The tile: the clumps, the turbulence's two components, and the clumps squared, so that
+        // a level of it knows how much of their spread it has averaged away.
+        kernel void bakeTorn(texture2d<half, access::write> torn [[texture(0)]],
+                             uint2 gid [[thread_position_in_grid]]) {
+            if (gid.x >= torn.get_width() || gid.y >= torn.get_height()) { return; }
+            float2 at = (float2(gid) + 0.5f) / float(torn.get_width());
+            float clumps = tornClumps(at);
+            float2 carry = float2(tornFbm(at, 24, 5, 0.55f, 101u), tornFbm(at, 24, 5, 0.55f, 151u));
+            torn.write(half4(half(clumps), half2(carry), half(clumps * clumps)), gid);
+        }
+
+        static float2 tornPlace(float3 world, constant WebUniforms &w) {
+            float3 rel = world - w.eye.xyz;
+            float depth = max(dot(rel, w.forward.xyz), 1e-4f);
+            return float2(0.5f + 0.5f * dot(rel, w.right.xyz) / (depth * w.forward.w * w.target.z),
+                          0.5f - 0.5f * dot(rel, w.up.xyz) / (depth * w.forward.w));
+        }
+
+        // Where a pixel's dust comes from and what the clumps make of it, for one galaxy.
+        static float3 tornAt(DiskFrame frame, constant WebUniforms &w, constant TornUniforms &t, float2 uv,
+                             float3 ray, float3 stepX, float3 stepY, texture2d<half> lace,
+                             texture2d<half> torn) {
+            float period = frame.web.y;
+            if (period <= 0.0f) { return float3(uv, 1.0f); }
+            float3 u3 = frame.axisU.xyz;
+            float3 v3 = frame.axisV.xyz;
+            float3 axis = cross(u3, v3);
+            float3 rel = w.eye.xyz - frame.center.xyz;
+            float along = dot(ray, axis);
+            float facing = smoothstep(0.12f, 0.35f, abs(along) / length(ray));
+            float at = -dot(rel, axis) / (abs(along) < 1e-6f ? 1e-6f : along);
+            if (facing <= 0.0f || at <= 0.0f) {
+                return float3(uv, webAt(frame, w, ray, stepX, stepY, lace));
+            }
+            float3 meet = rel + ray * at;
+            float3 ex = at * (stepX - ray * (dot(stepX, axis) / along));
+            float3 ey = at * (stepY - ray * (dot(stepY, axis) / along));
+            float2 p = float2(dot(meet, u3), dot(meet, v3));
+            float2 dx = float2(dot(ex, u3), dot(ex, v3));
+            float2 dy = float2(dot(ey, u3), dot(ey, v3));
+            float h = max(frame.center.w, 1e-3f);
+            float radius = max(length(p), 1e-3f);
+            if (radius > 8.0f * h) { return float3(uv, 1.0f); }
+            float cell = clamp(w.params.y * h, w.params.z, w.params.w);
+            float scale = 1.0f / (cell * float(tornTile));
+            float omega = webOmega(frame, radius);
+            float shear = webOmegaSlope(frame, radius) / radius;
+            float clumps = 0.0f;
+            float lost = 0.0f;
+            float2 carry = float2(0.0f);
+            float spur = 0.0f;
+            float norm = 0.0f;
+            for (int k = 0; k < 2; ++k) {
+                float s = w.up.w / period + frame.web.z + 0.5f * float(k);
+                float cycle = floor(s);
+                float phase = s - cycle;
+                float weight = sinpi(phase);
+                weight *= weight;
+                float age = (phase - w.params.x) * period;
+                float angle = omega * age;
+                float c = cos(angle);
+                float n = sin(angle);
+                float2 q = float2(c * p.x + n * p.y, n * -p.x + c * p.y);
+                float2 turn = float2(n * -p.x + c * p.y, -c * p.x - n * p.y) * (shear * age);
+                float2 qx = float2(c * dx.x + n * dx.y, n * -dx.x + c * dx.y) + turn * dot(p, dx);
+                float2 qy = float2(c * dy.x + n * dy.y, n * -dy.x + c * dy.y) + turn * dot(p, dy);
+                float2 offset = webHash(uint2(int2(int(cycle) * 2 + k, int(frame.pattern.w * 10.0f) + 5)));
+                float4 read = float4(torn.sample(laceSampler, q * scale + offset, gradient2d(qx * scale, qy * scale)));
+                float clump = (read.x - t.norm.x) * t.norm.y;
+                clumps += weight * clump;
+                lost += weight * weight * max(read.w - read.x * read.x, 0.0f) * t.norm.y * t.norm.y;
+                // Carried in the copy's own frame, turned back into the disk's.
+                carry += weight * float2(c * read.y - n * read.z, n * read.y + c * read.z);
+                // The spurs' comb, on the angle and the logarithm of the radius so that it closes
+                // on itself: narrow along the rotation, three times longer along the radius.
+                float2 polar = float2(atan2(q.y, q.x), log(radius / h)) * (2.0f / (2.0f * M_PI_F));
+                float per = (2.0f / (2.0f * M_PI_F)) / (radius * radius);
+                float2 gx = float2(q.x * qx.y - q.y * qx.x, dot(q, qx) / 3.0f) * per;
+                float2 gy = float2(q.x * qy.y - q.y * qy.x, dot(q, qy) / 3.0f) * per;
+                spur += weight * float(torn.sample(laceSampler, float2(polar.x, polar.y / 3.0f) + offset.yx,
+                                                   gradient2d(gx, gy)).y);
+                norm += weight * weight;
+            }
+            float keep = rsqrt(max(norm, 1e-4f));
+            // Calm in the bulge, whose dust lanes hold together.
+            float calm = smoothstep(0.3f, 1.6f, radius / h) * facing;
+            float2 moved = (carry * (keep * t.shape.z) + p / radius * (spur * keep * t.shape.y)) * calm;
+            float3 from = frame.center.xyz + u3 * (p.x + moved.x) + v3 * (p.y + moved.y);
+            float2 place = uv + tornPlace(from, w) - tornPlace(frame.center.xyz + u3 * p.x + v3 * p.y, w);
+            float spread = t.shape.x * mix(0.4f, 1.0f, calm) * facing;
+            // The mean of e^x over a spread is kept, the part averaged in this level included.
+            float broken = exp(spread * clumps * keep - 0.5f * spread * spread * max(1.0f - lost * keep * keep, 0.0f));
+            float web = webAt(frame, w, ray, stepX, stepY, lace);
+            return float3(place, broken * mix(1.0f, web, t.norm.z));
+        }
+
+        static float4 tornResolved(float2 uv, texture2d<half> carried, texture2d<half> tagged,
+                                   constant DiskFrame *frames, constant WebUniforms &w,
+                                   constant TornUniforms &t, texture2d<half> lace, texture2d<half> torn) {
+            float2 ndc = float2(uv.x * 2.0f - 1.0f, 1.0f - uv.y * 2.0f);
+            float3 across = w.right.xyz * (w.forward.w * w.target.z);
+            float3 upward = w.up.xyz * w.forward.w;
+            float3 ray = w.forward.xyz + ndc.x * across + ndc.y * upward;
+            float3 stepX = across * (2.0f / w.target.x);
+            float3 stepY = upward * (-2.0f / w.target.y);
+            float4 here = float4(tagged.sample(pointSampler, uv)) * 255.0f;
+            float4 out = float4(0.0f);
+            // A slab some galaxy filled here is that galaxy's; one left empty is whichever's dust
+            // was carried to it.
+            for (int g = 0; g < int(t.shape.w); ++g) {
+                float mine = float(g + 1);
+                float3 at = tornAt(frames[g], w, t, uv, ray, stepX, stepY, lace, torn);
+                if (any(at.xy < 0.0f) || any(at.xy > 1.0f)) { at.xy = uv; }
+                float4 carrier = float4(carried.sample(bilinear, at.xy));
+                float4 tags = float4(tagged.sample(pointSampler, at.xy)) * 255.0f;
+                bool4 owns = abs(here - mine) < 0.5f || (here < 0.5f && abs(tags - mine) < 0.5f);
+                // A share of a lane stays where it lies, under the same clumps: the arm holds.
+                float4 stayed = float4(carried.sample(bilinear, uv)) * float4(here > 0.5f);
+                out = select(out, mix(carrier, stayed, t.norm.w) * at.z, owns);
+            }
+            return out;
+        }
+
+        fragment DustTarget tornResolveFragment(WebResolveOut in [[stage_in]],
+                                                constant DiskFrame *frames [[buffer(0)]],
+                                                constant WebUniforms &w [[buffer(1)]],
+                                                constant TornUniforms &t [[buffer(4)]],
+                                                texture2d<half> lace [[texture(0)]],
+                                                texture2d<half> carried [[texture(1)]],
+                                                texture2d<half> tagged [[texture(2)]],
+                                                texture2d<half> torn [[texture(5)]]) {
+            DustTarget out;
+            out.dust = half4(tornResolved(webResolveAt(in.position.xy, w), carried, tagged, frames, w, t,
+                                          lace, torn));
+            return out;
+        }
+
+        fragment LightTarget tornGlowFragment(WebResolveOut in [[stage_in]],
+                                              constant DiskFrame *frames [[buffer(0)]],
+                                              constant WebUniforms &w [[buffer(1)]],
+                                              constant float4 &glow [[buffer(2)]],
+                                              constant TornUniforms &t [[buffer(4)]],
+                                              texture2d<half> lace [[texture(0)]],
+                                              texture2d<half> carried [[texture(1)]],
+                                              texture2d<half> tagged [[texture(2)]],
+                                              texture2d<half> torn [[texture(5)]]) {
+            LightTarget out;
+            out.light = webGlowPixel(glow, tornResolved(webResolveAt(in.position.xy, w), carried, tagged,
+                                                        frames, w, t, lace, torn));
+            return out;
+        }
+
+        fragment LightTarget tornNebulaFragment(WebResolveOut in [[stage_in]],
+                                                constant DiskFrame *frames [[buffer(0)]],
+                                                constant WebUniforms &w [[buffer(1)]],
+                                                constant float4 &glow [[buffer(2)]],
+                                                constant float4 &shape [[buffer(3)]],
+                                                constant TornUniforms &t [[buffer(4)]],
+                                                texture2d<half> lace [[texture(0)]],
+                                                texture2d<half> carried [[texture(1)]],
+                                                texture2d<half> tagged [[texture(2)]],
+                                                texture2d<half> torn [[texture(5)]]) {
+            float4 webbed = tornResolved(webResolveAt(in.position.xy, w), carried, tagged, frames, w, t, lace,
+                                         torn);
+            LightTarget out;
+            out.light = half4(half3(glow.rgb * nebulaWebLight(glow.w * dot(webbed, float4(1.0f)), shape)),
+                              half(0.0f));
             return out;
         }
         #endif

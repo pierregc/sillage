@@ -90,6 +90,10 @@ Shaders webCarrierFragment cuda in webCarrierVertex webCarrierTracerVertex
 Shaders webResolveVertex metal-only: the triangle that covers the frame, where CUDA launches webResolveFragment a pixel
 Shaders webResolveFragment cuda
 Shaders webGlowFragment cuda
+Shaders bakeTorn metal-only: the tile a torn web is read off (#571), which CUDA does not draw
+Shaders tornResolveFragment metal-only: the web torn across its lanes (#571)
+Shaders tornGlowFragment metal-only: its glow (#571)
+Shaders tornNebulaFragment metal-only: the HII regions' glow in it (#571)
 Shaders splatFragment cuda in splatVertex splatTracerVertex
 Shaders countVertex cuda
 Shaders countTracerVertex cuda

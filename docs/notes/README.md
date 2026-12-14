@@ -94,7 +94,7 @@ session. Read the note for an area before changing it.
 - [The style editor](style-editor.md): renderings, palettes and locks, Auto, Before / After
 - [Making a galaxy read as matter rather than as a graphic](galaxy-as-matter.md)
 - [Gigantism](gigantism.md): why a render reads as sand, the compact minority, the kernel in projection, what more particles cost
-- [A web of dust that turns without tearing](dust-web.md): spike #173, the web carried round and renewed, finer grains, the web where the disk is intact; #200, the lace baked and paid once per pixel; #197, on in the shipped and generated styles
+- [A web of dust that turns without tearing](dust-web.md): spike #173, the web carried round and renewed, finer grains, the web where the disk is intact; #200, the lace baked and paid once per pixel; #197, on in the shipped and generated styles; #571, torn across the lanes, with spurs into the gaps
 - [Ten times the particles](ten-times-the-particles.md): fifty million a galaxy, what it looks like, the softening floor, the halo, the take's grid, tracers
 - [Immensity inside an arm](immensity-inside-an-arm.md): a study on paper of how far the counts can go now that a flight enters an arm, simulated particles against the point stars of #357, the real spacing of stars and what a 4K frame can hold, why larger galaxies would change nothing and what gives the sense of scale, the halo's share against the literature, what a take weighs past 8 M and how to store less, tracers and their randomness
 - [Director shots that fill the frame](director-shots.md): `ShotPlan`, the cuts, the core and plane measured on the take, the disk states takes never carried

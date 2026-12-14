@@ -93,6 +93,22 @@ trials):
 - **A preview at 2 M tells where and how steadily**, not how the clusters look at 8 M: it has a
   quarter of the stars in each.
 
+## Dust lanes that break and throw spurs
+
+A close picture of a spiral shows its dust in shells, clumps and spurs across the arms. A take whose gas has gathered
+into lanes draws them as smooth ribbons until the look tears them (`docs/notes/dust-web.md`, "Torn across a lane").
+No new run is needed, on any take with a dust web:
+
+```json
+"dustWeb": 1, "dustClumps": 0.8, "dustSpurs": 1
+```
+
+- **`dustSpurs`**, in kpc, first: about a third of the gap between two arms on the picture. Too far and the arms
+  dissolve.
+- **`dustClumps`** next, 0.5 to 1, at 4K and on close-ups: raise it until the lanes break, and stop before the clumps
+  burn. Then take a little off `dustGlow`, since the same light is gathered in fewer places.
+- **A disk whose gas is spread evenly** has no lane to tear: the two fields only mottle it. Metal only.
+
 ## Traps, on one screen
 
 - The picture's frame width: from the archive's field of view, not from a feature in it.

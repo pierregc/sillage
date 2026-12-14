@@ -60,6 +60,9 @@ public struct RenderSettings: Sendable {
     public var glint: Float = 1
     /// Share of the dust drawn as a web of filaments.
     public var dustWeb: Float = 0
+    /// How hard the web is broken across its lanes, and how far in kpc it is thrown out of them.
+    public var dustClumps: Float = 0
+    public var dustSpurs: Float = 0
     /// Background galaxies behind the field stars.
     public var galaxyCount: Int = 0
     /// The deep sky drawn per pixel behind the dust (#512); nil, none.
@@ -180,6 +183,8 @@ public struct RenderSettings: Sendable {
         columnSmoothing = look.columnSmoothing
         glint = look.glint
         dustWeb = look.dustWeb
+        dustClumps = look.dustClumps
+        dustSpurs = look.dustSpurs
         dustGlow = look.dustGlow
         dustGlowColour = look.dustGlowColour
         nebulae = look.nebulae

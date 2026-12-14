@@ -353,6 +353,12 @@ The looks that carry dust draw it as a web of filaments in each disk's plane, ca
 the disk and renewed, and handed back to the grains where an encounter tears the disk (`dustWeb`,
 #197, [the note](notes/dust-web.md)); a `look.json` written before keeps its grains.
 
+Under a `dustWeb`, `look.dustClumps` breaks the filaments across a lane into shells and clumps (the
+spread of the dust's logarithm, its mean kept; 0.5 to 1 on a lane of gathered gas) and
+`look.dustSpurs` throws dust out of the lanes into the gaps between two arms, in ragged edges and
+spurs, as far as that many kpc. Both are 0 by default, which draws the web as it was, and Metal only
+(#571, [the note](notes/dust-web.md)).
+
 Two options draw what a mid-infrared picture shows ([the Cartwheel](notes/cartwheel.md)):
 `look.dustGlow` draws the dust a second time into the light, in proportion to what it holds, in
 `look.dustGlowColour` (linear sRGB, coral by default), on top of what it absorbs, and under a

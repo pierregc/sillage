@@ -69,6 +69,12 @@ extension LookFile.Group {
                 .slider("Dust opacity", \.dustStrength, 0...1.2, format: "%.3f"),
                 .slider("Dust web", \.dustWeb, 0...1),
                 .slider(
+                    "Dust web clumps", \.dustClumps, 0...2,
+                    note: "Breaks the web's filaments into shells and clumps across a lane."),
+                .slider(
+                    "Dust web spurs (kpc)", \.dustSpurs, 0...4,
+                    note: "Throws the web's dust out of its lanes into the gaps between two arms."),
+                .slider(
                     "Dust glow", \.dustGlow, 0...8,
                     note: "The dust shining as in a mid-infrared picture, on top of what it hides."),
                 .slider(

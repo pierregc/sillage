@@ -329,3 +329,29 @@ changed.
 not, and stands out more once the orange haze around it has gone into filaments; torn disks draw
 the grains' dust, coarse as before; on scene-0030's disk at 8 M the web stays faint at every
 strength tried. Sheets on the branch `assets/197-dust-web-on`.
+
+## Torn across a lane (#571)
+
+On a disk whose gas the run has gathered into narrow lanes (sticky gas, `gasCell`), the web reads as
+long smooth ribbons along the arms. The lace is the reason: it only takes a share of the dust the grains
+laid, down to about 0.46 of it, so it can thin a lane but not cut it, and it has nothing to draw where no
+grain lies. Two fields of a look change that, both 0 by default:
+
+- **`dustClumps`**, the spread of the dust's natural logarithm. The smooth dust is multiplied by
+  `exp(s L - s^2 / 2)`, `L` a baked field of noise, ridges, bubble walls and round knots: shells and clumps a few
+  hundred parsecs across. The mean is kept, and a level of the mipmaps knows how much of the spread it
+  has averaged away, so a far view holds the light of a near one.
+- **`dustSpurs`**, in kpc. A pixel reads the smooth dust from where a field of turbulence took it, in the
+  plane, and from further in or out along the radius on a comb of narrow teeth: ragged edges and spurs
+  across the rotation, into the gaps. Four tenths of a lane's dust stay where they lie, or the arm is lost.
+
+The tile (2048 texels, 32 cells) is baked once, like the lace, and carried round and renewed the same way. It is
+calm near the bulge. The passes are separate pipelines, built the first time a look asks: the 4K still of the
+look NGC 2207 had before is the same to the last bit with and without this change.
+
+**Measured on the 8 M take of NGC 2207.** Over 24 stills 0.72 Myr apart at 1920, the mean change from one
+to the next is 6.36 to 6.52 levels of 255 where the untorn look had 6.90 to 6.95: the web turns without a jump. The
+24 stills took 15.5 s against 14.1 s.
+
+**What it does not do.** CUDA draws the web untorn. A dust screen (`dustScreen`) has a structure of its own and is left to it. The clumps
+are the look's, not the gas's: they do not know where the young stars are.

@@ -57,6 +57,9 @@ public final class Renderer {
     /// What a frame with the dust web draws with, built the first time one is drawn.
     private var webPass: DustWeb.Pass?
     private var webUnavailable = false
+    /// What a torn web draws with (#571), from this library and from the inside's.
+    private var tornPasses: [Bool: DustWeb.Torn] = [:]
+    private var tornUnavailable = false
     /// The stars' pipelines of a look that widens some population (#339), from a library of
     /// their own, built the first time one is drawn.
     private var widened: (library: MTLLibrary, massive: MTLRenderPipelineState)?
@@ -1050,7 +1053,15 @@ public final class Renderer {
             case .webResolve:
                 guard let web, var webUniforms = webbed, let encoder = frameEncoder()
                 else { continue }
-                encoder.setRenderPipelineState(web.resolve)
+                // A dust screen's dust has a structure of its own, and is left to it.
+                let torn = within?.settings.dustScreen == nil ? tornResources(deep) : nil
+                if let torn {
+                    var tearing = DustWeb.TornUniforms(settings, galaxies: galaxySlots, torn: torn)
+                    encoder.setFragmentBytes(
+                        &tearing, length: MemoryLayout<DustWeb.TornUniforms>.stride, index: 4)
+                    encoder.setFragmentTexture(torn.tile, index: 5)
+                }
+                encoder.setRenderPipelineState(torn?.resolve ?? web.resolve)
                 encoder.setFragmentBuffer(frameBuffer, offset: 0, index: 0)
                 encoder.setFragmentBytes(&webUniforms, length: webLength, index: 1)
                 encoder.setFragmentTexture(web.lace, index: 0)
@@ -1078,7 +1089,7 @@ public final class Renderer {
                 }
                 if settings.dustGlow > 0 && !settings.plain {
                     var glow = SIMD4<Float>(settings.dustGlowColour, settings.dustGlow)
-                    encoder.setRenderPipelineState(web.webGlow)
+                    encoder.setRenderPipelineState(torn?.webGlow ?? web.webGlow)
                     encoder.setFragmentBytes(&glow, length: MemoryLayout<SIMD4<Float>>.stride, index: 2)
                     for target in apart ?? [(web.carrier, web.tags)] {
                         encoder.setFragmentTexture(target.carrier, index: 1)
@@ -1089,7 +1100,7 @@ public final class Renderer {
                 if settings.nebulaWeb > 0 && !settings.plain {
                     var glow = SIMD4<Float>(settings.nebulaColour, 1)
                     var shape = SIMD4<Float>(settings.nebulaFloor, settings.nebulaCeiling, 0, 0)
-                    encoder.setRenderPipelineState(web.nebulaGlow)
+                    encoder.setRenderPipelineState(torn?.nebulaGlow ?? web.nebulaGlow)
                     encoder.setFragmentBytes(&glow, length: MemoryLayout<SIMD4<Float>>.stride, index: 2)
                     encoder.setFragmentBytes(&shape, length: MemoryLayout<SIMD4<Float>>.stride, index: 3)
                     encoder.setFragmentTexture(web.nebulaTargets.carrier, index: 1)
@@ -1246,6 +1257,20 @@ public final class Renderer {
         } catch {
             nebulaeUnavailable = true
             FileHandle.standardError.write(Data("nebulae: drawn without them, \(error)\n".utf8))
+            return nil
+        }
+    }
+
+    /// Nil when the look does not tear the web, or it could not be built.
+    private func tornResources(_ deep: InsidePass?) -> DustWeb.Torn? {
+        guard DustWeb.tears(settings), !tornUnavailable else { return nil }
+        if let held = tornPasses[deep != nil] { return held }
+        do {
+            let built = try DustWeb.Torn(library: deep?.library ?? library, device: device)
+            tornPasses[deep != nil] = built
+            return built
+        } catch {
+            tornUnavailable = true
             return nil
         }
     }
