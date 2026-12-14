@@ -65,6 +65,34 @@ For the Antennae, the Mice and the other pairs most of the above holds; what cha
 - **The film** freezes on the match's view and splits the screen with the picture
   (`scripts/picture-film.py film`).
 
+## Young stars in clusters
+
+A picture taken by Hubble or Webb shows an arm's young stars in clumps a few hundred parsecs across;
+a take forms them one particle at a time unless the scene asks otherwise. Two fields of
+`starFormationRule` in `scene.json` group them, on any scene and either engine, with the rate the
+rule had (`docs/notes/star-formation.md`, "Stars born in clusters"; [NGC 2207](ngc2207.md) has the
+trials):
+
+```json
+"starFormationRule": {"densityShare": 12, "compressionBoost": 0, "thresholdDensity": 0.001,
+                      "gasCell": 1024, "cluster": 0.5, "clusterStars": 64}
+```
+
+- **`cluster`** is the widest cluster, in kpc: the size of the clumps on the picture, 0.3 to 0.8.
+  A cluster holds a fifth of the gas particles of a cube that wide, so count the gas of such cubes
+  along an arm of a first take (a few lines of numpy over the take's unformed gas) and widen until
+  that is ten or more. A cube's count goes as the particle count: what 0.5 kpc holds at 8 M takes
+  0.8 kpc at 2 M.
+- **`clusterStars`** is the most particles a cluster forms, 16 to 48 at 2 M: without it the
+  nuclei, whose cubes hold tens of times an arm's gas, form in flashes. It reads the gas's
+  density, so give the rule a `gasCell`, and the sticky gas that goes with it if the arms should
+  be lanes.
+- **The look decides whether they show.** Young stars drawn as points (`youngWidth` and `knotWidth`
+  near 1.2 to 1.5) and nebulae held small; under a look that draws them wide a cluster is one
+  soft blob, and at 500 k there are too few stars for either.
+- **A preview at 2 M tells where and how steadily**, not how the clusters look at 8 M: it has a
+  quarter of the stars in each.
+
 ## Traps, on one screen
 
 - The picture's frame width: from the archive's field of view, not from a feature in it.
