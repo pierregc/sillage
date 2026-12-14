@@ -780,7 +780,7 @@ extension CUDABarnesHutSolver {
         footprint.tracers = tracing ? tracers * 32 + buffer(tracers * 4) : 0
         footprint.massive =
             massive * 32 + buffer(massive * 16) * 2 + buffer(massive * 4) * (4 + (dissipates ? 1 : 0))
-            + (tracing ? buffer(massive * 4) : 0)
+            + (tracing ? buffer(massive * 8) : 0)
         if !tracing { footprint.massive += 2 * (buffer(massive * 16) - massive * 16) }
         footprint.tree =
             tree(count: massive, nodes: nodes, moments: quadrupole, order: true)

@@ -574,9 +574,9 @@ the halos, the tree at its first node capacity of 2.5 M nodes, two disks cooled)
 | 200 M | 198 M | 7.13 | 0.44 | 0.30 | 0.09 | 7.96 | 40 |
 | 1 G | 998 M | 35.93 | 0.44 | 0.30 | 0.09 | 36.76 | 37 |
 
-- **The tracers are 36 bytes each and nothing else grows with them.** A massive particle holds 88
+- **The tracers are 36 bytes each and nothing else grows with them.** A massive particle holds 92
   bytes (its position and velocity, acceleration, gathered copy, mass, formation time, kind,
-  galaxy, cost, slot chance), the tree 64 a node with the quadrupole and 24 a massive particle of
+  galaxy, cost, slot chance and since #570 the level of its leaf's clusters; 88 when measured), the tree 64 a node with the quadrupole and 24 a massive particle of
   codes and orders, the sort 86 MB at any count, as on Metal (light-tracers.md).
 - **200 M fits a 32 GB card with room for the renderer.** The solver holds 8.0 GB; with about
   4 GB for the renderer's targets at 4K with supersampling 2 and the CUDA context's own few
