@@ -417,8 +417,9 @@ public final class MetalBarnesHutSolver: StepChangingSolver {
             ? try GPUTreeBuilder(device: device, count: sortChunk, nodeCapacity: 1, ownOrder: false)
             : nil
         if tracing, tracerOrder == nil { throw RenderError.textureAllocation }
+        // A chance a slot, then the level of its cluster's cubes (#570).
         slotChances =
-            tracing ? device.makeBuffer(length: massive * 4, options: .storageModePrivate) : nil
+            tracing ? device.makeBuffer(length: massive * 8, options: .storageModePrivate) : nil
 
         func attribute(_ values: [UInt32], _ fallback: UInt32) -> [UInt32] {
             values.count == massive ? values : [UInt32](repeating: fallback, count: massive)

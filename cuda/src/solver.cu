@@ -246,7 +246,7 @@ sc_status sc_solver_create(sc_context *context, const sc_solver_config *config, 
              Wanted{buffers->component, 0u, massive * 4u, "components", false},
              Wanted{buffers->galaxy, 0u, massive * 4u, "galaxies", true},
              Wanted{buffers->cost, 0u, massive * 4u, "costs", false},
-             Wanted{buffers->slot_chances, 0u, massive * 4u, "slot chances", config->leaf_chances == 0},
+             Wanted{buffers->slot_chances, 0u, massive * 8u, "slot chances", config->leaf_chances == 0},
              Wanted{buffers->tracer_order, 0u, first * 4u, "tracers' walk order", first == 0u},
          }) {
         if (!wanted.buffer && wanted.optional) { continue; }

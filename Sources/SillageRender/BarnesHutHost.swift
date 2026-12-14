@@ -163,7 +163,10 @@ public final class BarnesHutHost {
             seed: UInt32(truncatingIfNeeded: stepsSinceFormation),
             nodeCount: UInt32(nodeCount),
             densityShare: scene.starFormationRule?.densityShare ?? 1,
-            gasCell: UInt32(max(scene.starFormationRule?.gasCell ?? 0, 0)))
+            gasCell: UInt32(max(scene.starFormationRule?.gasCell ?? 0, 0)),
+            cluster: max(scene.starFormationRule?.cluster ?? 0, 0),
+            clusterStars: Float(max(scene.starFormationRule?.clusterStars ?? 0, 0)),
+            slots: UInt32(massive))
     }
 
     /// What the gas cells' passes read when star formation takes the gas's own density (#561):

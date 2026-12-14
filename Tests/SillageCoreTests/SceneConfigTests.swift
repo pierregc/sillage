@@ -157,6 +157,20 @@ struct SceneFileTests {
         #expect(colours.count > 1)
     }
 
+    /// A rule's cluster (#570) is kept by the scene and its file, and written only when set.
+    @Test func aRulesClusterIsWrittenOnlyWhenASceneSetsOne() throws {
+        var scene = SceneConfig.merger(particleCount: 1_000)
+        scene.starFormationRule = StarFormationRule(gasCell: 64, cluster: 0.4, clusterStars: 12)
+        let decoded = try SceneConfig.decoded(from: scene.encoded())
+        #expect(decoded.starFormationRule == scene.starFormationRule)
+        let read = SceneFile(scene).scene(particleCount: 1_000).starFormationRule
+        #expect(read?.cluster == 0.4 && read?.clusterStars == 12)
+        scene.starFormationRule = StarFormationRule(gasCell: 64, cluster: 0.4)
+        #expect(!String(decoding: try scene.encoded(), as: UTF8.self).contains("clusterStars"))
+        scene.starFormationRule = StarFormationRule(gasCell: 64)
+        #expect(!String(decoding: try scene.encoded(), as: UTF8.self).contains("cluster"))
+    }
+
     @Test func anUnknownVersionOrBadSharesAreRefused() throws {
         var file = SceneFile(.merger(particleCount: 1_000))
         file.version = 2
