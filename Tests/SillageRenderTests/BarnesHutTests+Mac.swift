@@ -765,6 +765,30 @@ extension BarnesHutTests {
         #expect(!String(decoding: try scene.encoded(), as: UTF8.self).contains("starFormationRule"))
         let file = SceneFile(squeezed)
         #expect(file.scene(particleCount: 1000).starFormationRule == squeezed.starFormationRule)
+        // The density threshold (#561): one no gas reaches forms nothing, a lower one forms no
+        // less than the usual, and it is written only when a scene sets it.
+        var barred = scene
+        barred.starFormationRule = StarFormationRule(thresholdDensity: 1e9)
+        #expect(count(try formed(barred)) == count(sampled.formation))
+        var open = scene
+        open.starFormationRule = StarFormationRule(thresholdDensity: StarFormation.thresholdDensity / 30)
+        #expect(count(try formed(open)) >= count(plain))
+        #expect(try SceneConfig.decoded(from: open.encoded()).starFormationRule == open.starFormationRule)
+        #expect(!String(decoding: try squeezed.encoded(), as: UTF8.self).contains("thresholdDensity"))
+        // The gas's own density (#561): read over cells of sixteen gas particles it forms stars,
+        // the same ones each run and not the leaf rule's; no gas cell reaches a threshold out of
+        // reach; and the field is written only when a scene sets it.
+        var gas = scene
+        gas.starFormationRule = StarFormationRule(thresholdDensity: 0, gasCell: 16)
+        let onGas = try formed(gas)
+        #expect(count(onGas) > count(sampled.formation))
+        #expect(try formed(gas) == onGas)
+        #expect(onGas != plain)
+        var gasBarred = scene
+        gasBarred.starFormationRule = StarFormationRule(thresholdDensity: 1e9, gasCell: 16)
+        #expect(count(try formed(gasBarred)) == count(sampled.formation))
+        #expect(try SceneConfig.decoded(from: gas.encoded()).starFormationRule == gas.starFormationRule)
+        #expect(!String(decoding: try open.encoded(), as: UTF8.self).contains("gasCell"))
     }
 
     @Test func gasFormsStarsExactlyOnce() throws {
