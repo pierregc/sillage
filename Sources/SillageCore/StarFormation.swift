@@ -251,21 +251,35 @@ public struct StarFormationRule: Codable, Sendable, Equatable {
     /// disk and peaks at the nucleus; the gas's own density follows the gas, whose ridges are
     /// the arms.
     public var gasCell: Int = 0
+    /// The width of a cluster of stars born together, in kpc (#570). 0, the usual, forms each
+    /// gas particle on its own draw: an arm's young stars then bead along its lane one by one.
+    /// Over 0, space is cut into cubes this wide and a cube forms the gas near its centre in
+    /// one step, as often as keeps every particle's chance: the same stars a megayear, in
+    /// clumps under this width.
+    public var cluster: Float = 0
+    /// The most particles a cluster forms, about (#570): where the gas is dense enough for a
+    /// cube to form more, the cubes are halved until it does not. 0, any number: a nucleus,
+    /// whose cubes hold thousands, then forms in bursts of hundreds.
+    public var clusterStars: Int = 0
 
     public init(
         densityShare: Float = 1, compressionBoost: Float = StarFormation.compressionBoost,
         compressionFloor: Float = StarFormation.compressionFloor,
-        thresholdDensity: Float = StarFormation.thresholdDensity, gasCell: Int = 0
+        thresholdDensity: Float = StarFormation.thresholdDensity, gasCell: Int = 0,
+        cluster: Float = 0, clusterStars: Int = 0
     ) {
         self.densityShare = densityShare
         self.compressionBoost = compressionBoost
         self.compressionFloor = compressionFloor
         self.thresholdDensity = thresholdDensity
         self.gasCell = gasCell
+        self.cluster = cluster
+        self.clusterStars = clusterStars
     }
 
     private enum CodingKeys: String, CodingKey {
-        case densityShare, compressionBoost, compressionFloor, thresholdDensity, gasCell
+        case densityShare, compressionBoost, compressionFloor, thresholdDensity, gasCell, cluster
+        case clusterStars
     }
 
     public init(from decoder: Decoder) throws {
@@ -278,10 +292,12 @@ public struct StarFormationRule: Codable, Sendable, Equatable {
         thresholdDensity =
             try c.decodeIfPresent(Float.self, forKey: .thresholdDensity) ?? StarFormation.thresholdDensity
         gasCell = try c.decodeIfPresent(Int.self, forKey: .gasCell) ?? 0
+        cluster = try c.decodeIfPresent(Float.self, forKey: .cluster) ?? 0
+        clusterStars = try c.decodeIfPresent(Int.self, forKey: .clusterStars) ?? 0
     }
 
-    /// The threshold and the gas cell are written only when a scene sets them, so a rule saved
-    /// before #561 reads and writes as it did.
+    /// The threshold, the gas cell and the cluster are written only when a scene sets them, so
+    /// a rule saved before #561 reads and writes as it did.
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(densityShare, forKey: .densityShare)
@@ -291,5 +307,7 @@ public struct StarFormationRule: Codable, Sendable, Equatable {
             try c.encode(thresholdDensity, forKey: .thresholdDensity)
         }
         if gasCell != 0 { try c.encode(gasCell, forKey: .gasCell) }
+        if cluster != 0 { try c.encode(cluster, forKey: .cluster) }
+        if clusterStars != 0 { try c.encode(clusterStars, forKey: .clusterStars) }
     }
 }

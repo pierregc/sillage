@@ -28,6 +28,7 @@ RunVideosTests.swift          # CoreGraphics, Metal
 SolverCheckTests.swift        # Metal
 SombreroFixtureTests.swift    # EngineFixtures.insideFrame, which draws on Metal
 StageJobsTests+Mac.swift      # ExportedFile, which reads videos with AVFoundation
+StarClusterTests.swift        # Metal
 StepScheduleRunTests.swift    # Metal
 StickyGasTests.swift         # Metal
 TakePassCheckpointTests.swift # AVFoundation, Metal

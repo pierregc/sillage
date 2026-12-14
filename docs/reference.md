@@ -1100,6 +1100,19 @@ lanes along the arms when the scene's `"stickyGas"` gathers it there. The thresh
 `densityShare` are then the gas's own: a gas lane is ten to a hundred times thinner than the
 baryons of a leaf, so both are set anew (0.003 to 0.01, and a share of 10 or so, in the notes of
 NGC 2207). The compression term is unchanged. Metal alone so far; CUDA refuses the scene (#561).
+A sixth, `"cluster"`, groups the births: left out or 0, each gas particle forms on its own draw, and
+an arm's young stars bead along its lane one by one; at 0.4, say, space is cut into cubes 0.4 kpc
+wide, on a grid moved at random each step, and a cube that draws a cluster forms the gas near its
+centre in that one step, all of it at the centre and none past the ball the cube holds. A cube
+draws as often as keeps each particle's chance, so the rule forms the same stars a megayear, in
+clumps under that width with a hole in the gas where each formed. A cluster holds a fifth of its
+cube's gas, a few particles in a thin outer arm and hundreds in a nucleus, which then forms in
+bursts. A seventh, `"clusterStars"`, is the most particles a cluster forms, about: where the gas is
+dense enough for a cube to form more, the cubes are halved until it does not, so a cluster holds
+between an eighth of that count and all of it, in a smaller clump the denser the gas. It reads the
+density the rule reads, and is meant for a rule with a `"gasCell"`: a leaf's own is too uneven to
+set a size on. Both are in massive particles, so a count of particles changes what a width holds
+(#570). Metal and CUDA alike, light tracers included.
 
 **A ring of dust.** A galaxy's dust is drawn along its arms, on an exponential half again as long
 as the stars'. A galaxy of `scene.json` that carries
