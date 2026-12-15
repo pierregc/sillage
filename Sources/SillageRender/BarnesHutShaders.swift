@@ -178,6 +178,14 @@ enum BarnesHutShaders {
             uint seed;
             uint nodeCount;
             float densityShare;
+            // Gas particles a cell holds when the density is the gas's own (#561); 0 the leaf's.
+            uint gasCell;
+            // The width of a cluster of stars born together (#570); 0 one particle at a time.
+            float cluster;
+            // The most particles a cluster forms, the cubes halved in denser gas; 0 any number.
+            float clusterStars;
+            // The massive particles: the tracers' chances are followed by as many cube levels.
+            uint slots;
         };
 
         // A unit float from two integers. Per particle and per step, so a knot forming is an
@@ -190,14 +198,64 @@ enum BarnesHutShaders {
             return float(h) * (1.0f / 4294967296.0f);
         }
 
+        // Whether a gas particle whose chance of forming this step is `chance` stays gas.
+        //
+        // Each particle on its own draw forms an arm's stars one by one, evenly along the lane,
+        // where a real arm carries them in clusters (#570). A rule that sets a cluster's width
+        // draws a place first: space is cut into cubes that wide, on a grid moved at random each
+        // step, and each cube draws whether a cluster forms in it. In a cube that forms one, a
+        // particle forms with a share that falls from one at the cube's centre to nothing at the
+        // ball the cube holds; in every other cube nothing forms. The cube's chance is the
+        // particle's over the mean of that share over a cube, pi over 15, and the grid's move
+        // puts every particle anywhere in its cube with equal odds: a particle's chance of
+        // forming is the one it was given, and the rate is the rule's, only gathered. `level`
+        // halves the cubes that many times, where the gas is dense enough for a cube to hold
+        // more than a cluster's worth. A tracer reads the same cubes, so it joins the cluster of
+        // the massive gas around it.
+        SHARED bool bhStaysGas(float3 position, uint draw, float chance, float level,
+                               constant SFParams &s) {
+            if (s.cluster <= 0.0f) { return hashUnit(draw, s.seed) >= chance; }
+            float3 moved = float3(hashUnit(0x51ed270bu, s.seed), hashUnit(0x2545f491u, s.seed),
+                                  hashUnit(0x7f4a7c15u, s.seed));
+            float3 place = position * (exp2(level) / s.cluster) + moved;
+            float3 cube = float3(floor(place.x), floor(place.y), floor(place.z));
+            float3 off = place - cube - float3(0.5f);
+            float share = 1.0f - 4.0f * dot(off, off);
+            if (share <= 0.0f) { return true; }
+            uint key = uint(int(cube.x)) * 73856093u ^ uint(int(cube.y)) * 19349663u
+                     ^ uint(int(cube.z)) * 83492791u ^ uint(level) * 2654435761u;
+            float forms = chance * (15.0f / M_PI_F);
+            if (hashUnit(key, s.seed ^ 0x85ebca6bu) >= forms) { return true; }
+            // A chance past the mean share has its cube form every step: the rest goes to the
+            // particles' own.
+            return hashUnit(draw, s.seed) >= share * max(forms, 1.0f);
+        }
+
+        // How many times a cluster's cube is halved around gas of this density, whose
+        // particles weigh `grain` each: until the cluster it forms, a fifth of the cube's gas,
+        // is no more than the rule's count. Without it a nucleus, where a cube holds thousands,
+        // forms in bursts of hundreds with nothing between them.
+        SHARED float bhClusterLevel(float density, float grain, constant SFParams &s) {
+            if (s.cluster <= 0.0f || s.clusterStars <= 0.0f || grain <= 0.0f) { return 0.0f; }
+            float held = density * s.cluster * s.cluster * s.cluster / grain * (M_PI_F / 15.0f);
+            float level = 0.0f;
+            while (held > s.clusterStars && level < 6.0f) {
+                held *= 0.125f;
+                level += 1.0f;
+            }
+            return level;
+        }
+
         // Light tracers (#187) are not in the tree, so their gas reads the chance of a massive
         // gas particle's leaf: each leaf writes its chance into its gas slots, and -1 into the
-        // others.
+        // others. A rule that forms clusters writes the level of the leaf's cubes `slots`
+        // further on (#570).
         SHARED void bhWriteChances(device float *slotChances, device const uint *order,
                                    device const uint *component, uint start, uint count,
-                                   float chance) {
+                                   float chance, float level, constant SFParams &s) {
             for (uint k = 0u; k < count; ++k) {
                 slotChances[start + k] = component[order[start + k]] == 2u ? chance : -1.0f;
+                if (s.cluster > 0.0f) { slotChances[s.slots + start + k] = level; }
             }
         }
 
@@ -223,6 +281,7 @@ enum BarnesHutShaders {
                                      device const uint *order, constant SFParams &s,
                                      device const float3 *positions,
                                      device const float3 *velocities, device float *slotChances,
+                                     device const float4 *flow, device const uint *cells,
                                      bool leafChances, uint n) {
             if (n >= s.nodeCount) { return; }
             BHNode node = nodes[n];
@@ -231,7 +290,9 @@ enum BarnesHutShaders {
             uint count = uint(-bhSignedCount(node));
             if (count == 0u) { return; }
             uint start = uint(bhRange(node));
-            if (leafChances) { bhWriteChances(slotChances, order, component, start, count, 0.0f); }
+            if (leafChances) {
+                bhWriteChances(slotChances, order, component, start, count, 0.0f, 0.0f, s);
+            }
             float width = sqrt(max(node.packed.x, 1e-12f));
 
             float baryons = 0.0f;
@@ -240,6 +301,17 @@ enum BarnesHutShaders {
                 if (component[i] != 3u) { baryons += mass[i]; }
             }
             float density = baryons / (width * width * width);
+            // A leaf is as small as its particles make it, and most of them are stars: its
+            // density follows the stellar disk, so a wide disk forms its stars at the nucleus
+            // and none along the arms its gas has gathered in (#561). A rule that sets a gas
+            // cell reads the unformed gas alone, over the smallest cell around the leaf that
+            // holds that many gas particles, summed by the sticky gas's passes before this one:
+            // `flow` holds each cell's gas mass and `cells` the cell each node reads.
+            if (s.gasCell != 0u) {
+                uint cell = cells[n];
+                float cellWidthSquared = nodes[cell].packed.x;
+                density = flow[cell].w / (sqrt(max(cellWidthSquared, 1e-12f)) * cellWidthSquared);
+            }
             if (density < s.threshold) { return; }
 
             // Density alone gives no burst, and finding that out is the point of the term
@@ -293,8 +365,27 @@ enum BarnesHutShaders {
                 * sqrt(32.0f * s.gravitationalConstant * density / (3.0f * M_PI_F))
                 * (s.densityShare + s.compressionBoost * compression);
             float chance = 1.0f - exp(-rate * s.timeStep);
+            // The cubes a cluster forms in (#570), halved where this leaf's gas is dense: the
+            // gas's own density under a gas cell, the leaf's unformed gas over its volume
+            // otherwise.
+            float level = 0.0f;
+            if (s.cluster > 0.0f && s.clusterStars > 0.0f && chance > 0.0f) {
+                float gas = 0.0f;
+                float grains = 0.0f;
+                for (uint k = 0u; k < count; ++k) {
+                    uint i = order[start + k];
+                    if (component[i] != 2u || formation[i] < 1e8f) { continue; }
+                    gas += mass[i];
+                    grains += 1.0f;
+                }
+                if (grains > 0.0f) {
+                    level = bhClusterLevel(s.gasCell != 0u ? density : gas / (width * width * width),
+                                           gas / grains, s);
+                }
+            }
             if (leafChances) {
-                bhWriteChances(slotChances, order, component, start, count, max(chance, 0.0f));
+                bhWriteChances(slotChances, order, component, start, count, max(chance, 0.0f),
+                               level, s);
             }
             if (chance <= 0.0f) { return; }
 
@@ -305,7 +396,7 @@ enum BarnesHutShaders {
                 // history of a run.
                 if (component[i] != 2u) { continue; }
                 if (formation[i] < 1e8f) { continue; }
-                if (hashUnit(i, s.seed) >= chance) { continue; }
+                if (bhStaysGas(positions[i], i, chance, level, s)) { continue; }
                 formation[i] = s.time;
             }
         }
@@ -743,14 +834,19 @@ enum BarnesHutShaders {
             // Gas is a minority of the tree, dark matter included, so it may be a few slots
             // back. Far from any, there is none to read.
             float chance = -1.0f;
+            uint read = 0u;
             for (uint back = 0u; back < 256u && back < low && chance < 0.0f; ++back) {
-                chance = slotChances[low - 1u - back];
+                read = low - 1u - back;
+                chance = slotChances[read];
             }
             for (uint ahead = low; ahead < min(low + 256u, counts.y) && chance < 0.0f; ++ahead) {
-                chance = slotChances[ahead];
+                read = ahead;
+                chance = slotChances[read];
             }
             if (chance <= 0.0f) { return; }
-            if (hashUnit(i | 0x80000000u, s.seed) >= chance) { return; }
+            // The cubes of the leaf it read, so that it forms in that leaf's clusters (#570).
+            float level = s.cluster > 0.0f ? slotChances[s.slots + read] : 0.0f;
+            if (bhStaysGas(state.xyz, i | 0x80000000u, chance, level, s)) { return; }
             state.w = s.time;
             states[i] = state;
         }
@@ -958,9 +1054,11 @@ enum BarnesHutShaders {
                                 device const float3 *positions [[buffer(6)]],
                                 device const float3 *velocities [[buffer(7)]],
                                 device float *slotChances [[buffer(8)]],
+                                device const float4 *flow [[buffer(9)]],
+                                device const uint *cells [[buffer(10)]],
                                 uint n [[thread_position_in_grid]]) {
             massiveFormStars(formation, component, mass, nodes, order, s, positions, velocities,
-                             slotChances, bhLeafChances, n);
+                             slotChances, flow, cells, bhLeafChances, n);
         }
 
         kernel void bhTracerFormStars(device float4 *states [[buffer(0)]],

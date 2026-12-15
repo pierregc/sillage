@@ -1,0 +1,993 @@
+{
+ "frame": "heic2414a",
+ "layer": "512 x 240",
+ "arcsecPerKpc": 5.882,
+ "ngc2207": {
+  "inclinationDeg": 35,
+  "lineOfNodesPADeg": 140,
+  "spectra": {
+   "3-12.5 kpc": {
+    "ringFourierAmplitudeByM": {
+     "1": 0.1622,
+     "2": 0.334,
+     "3": 0.0991,
+     "4": 0.139,
+     "5": 0.1147,
+     "6": 0.1012,
+     "7": 0.0985,
+     "8": 0.0841
+    },
+    "logSpiralTransformByM": {
+     "1": {
+      "amplitude": 0.2089,
+      "pitchDeg": 12.7,
+      "outwardSense": "clockwise"
+     },
+     "2": {
+      "amplitude": 0.3271,
+      "pitchDeg": 24.2,
+      "outwardSense": "clockwise"
+     },
+     "3": {
+      "amplitude": 0.098,
+      "pitchDeg": 29.3,
+      "outwardSense": "counter-clockwise"
+     },
+     "4": {
+      "amplitude": 0.1139,
+      "pitchDeg": 42.0,
+      "outwardSense": "clockwise"
+     },
+     "5": {
+      "amplitude": 0.1108,
+      "pitchDeg": 21.8,
+      "outwardSense": "counter-clockwise"
+     },
+     "6": {
+      "amplitude": 0.123,
+      "pitchDeg": 28.2,
+      "outwardSense": "counter-clockwise"
+     },
+     "m2AtPitch": {
+      "pitchDeg": 15.0,
+      "amplitudeByOutwardSense": {
+       "counter-clockwise": 0.05,
+       "clockwise": 0.215
+      }
+     }
+    },
+    "dominantM": 2
+   },
+   "6-12.5 kpc": {
+    "ringFourierAmplitudeByM": {
+     "1": 0.1659,
+     "2": 0.371,
+     "3": 0.1126,
+     "4": 0.1933,
+     "5": 0.1311,
+     "6": 0.1159,
+     "7": 0.1302,
+     "8": 0.092
+    },
+    "logSpiralTransformByM": {
+     "1": {
+      "amplitude": 0.2042,
+      "pitchDeg": 6.6,
+      "outwardSense": "counter-clockwise"
+     },
+     "2": {
+      "amplitude": 0.2765,
+      "pitchDeg": 13.1,
+      "outwardSense": "counter-clockwise"
+     },
+     "3": {
+      "amplitude": 0.1529,
+      "pitchDeg": 16.0,
+      "outwardSense": "counter-clockwise"
+     },
+     "4": {
+      "amplitude": 0.142,
+      "pitchDeg": 20.0,
+      "outwardSense": "clockwise"
+     },
+     "5": {
+      "amplitude": 0.1716,
+      "pitchDeg": 30.2,
+      "outwardSense": "counter-clockwise"
+     },
+     "6": {
+      "amplitude": 0.125,
+      "pitchDeg": 26.3,
+      "outwardSense": "counter-clockwise"
+     },
+     "m2AtPitch": {
+      "pitchDeg": 15.0,
+      "amplitudeByOutwardSense": {
+       "counter-clockwise": 0.3118,
+       "clockwise": 0.0854
+      }
+     }
+    },
+    "dominantM": 2
+   }
+  },
+  "completeRingsToKpc": 12.5,
+  "arms": {
+   "ngc2207-arm1": {
+    "points": 111,
+    "rStartKpc": 2.7,
+    "rEndKpc": 15.03,
+    "rStartArcsec": 15.9,
+    "rEndArcsec": 88.4,
+    "turns": 0.85,
+    "angleStartDeg": 12.0,
+    "angleEndDeg": 319.5,
+    "pitchDeg": 15.656,
+    "pitchResidualLn": 0.087,
+    "pitchInnerHalfDeg": 22.4,
+    "pitchOuterHalfDeg": 17.0,
+    "sense": "counter-clockwise outward",
+    "radiusVsAngle": [
+     [
+      12.0,
+      2.7
+     ],
+     [
+      18.0,
+      2.88
+     ],
+     [
+      25.5,
+      3.06
+     ],
+     [
+      42.0,
+      3.26
+     ],
+     [
+      50.0,
+      3.47
+     ],
+     [
+      54.0,
+      3.69
+     ],
+     [
+      58.0,
+      3.93
+     ],
+     [
+      62.0,
+      4.18
+     ],
+     [
+      66.0,
+      4.45
+     ],
+     [
+      70.0,
+      4.74
+     ],
+     [
+      74.0,
+      5.04
+     ],
+     [
+      82.5,
+      5.37
+     ],
+     [
+      108.5,
+      5.71
+     ],
+     [
+      133.5,
+      6.08
+     ],
+     [
+      162.0,
+      6.47
+     ],
+     [
+      182.0,
+      6.89
+     ],
+     [
+      194.0,
+      7.33
+     ],
+     [
+      198.0,
+      7.81
+     ],
+     [
+      215.0,
+      8.31
+     ],
+     [
+      238.5,
+      8.84
+     ],
+     [
+      257.5,
+      9.41
+     ],
+     [
+      268.0,
+      10.02
+     ],
+     [
+      272.5,
+      10.67
+     ],
+     [
+      278.5,
+      11.35
+     ],
+     [
+      286.5,
+      12.08
+     ],
+     [
+      294.5,
+      12.86
+     ],
+     [
+      298.5,
+      13.69
+     ],
+     [
+      306.5,
+      14.57
+     ]
+    ],
+    "widthAcross": {
+     "4": {
+      "dustFwhmKpc": 0.64,
+      "lightFwhmKpc": null
+     },
+     "6": {
+      "dustFwhmKpc": null,
+      "lightFwhmKpc": null
+     },
+     "8": {
+      "dustFwhmKpc": 1.48,
+      "lightFwhmKpc": 1.1
+     },
+     "10": {
+      "dustFwhmKpc": 0.95,
+      "lightFwhmKpc": 0.76
+     },
+     "12": {
+      "dustFwhmKpc": 0.76,
+      "lightFwhmKpc": null
+     }
+    },
+    "contrast": {
+     "4": {
+      "dust": {
+       "arm": 173.3,
+       "interArm": 110.4,
+       "ratio": 1.57
+      },
+      "light": {
+       "arm": 63.2,
+       "interArm": 37.8,
+       "ratio": 1.67
+      }
+     },
+     "6": {
+      "dust": {
+       "arm": 48.9,
+       "interArm": 19.9,
+       "ratio": 2.46
+      },
+      "light": {
+       "arm": 22.9,
+       "interArm": 9.6,
+       "ratio": 2.39
+      }
+     },
+     "8": {
+      "dust": {
+       "arm": 75.6,
+       "interArm": 44.9,
+       "ratio": 1.69
+      },
+      "light": {
+       "arm": 10.5,
+       "interArm": 12.0,
+       "ratio": 0.87
+      }
+     },
+     "10": {
+      "dust": {
+       "arm": 165.4,
+       "interArm": 22.7,
+       "ratio": 7.28
+      },
+      "light": {
+       "arm": 86.9,
+       "interArm": 7.5,
+       "ratio": 11.51
+      }
+     },
+     "12": {
+      "dust": {
+       "arm": 73.4,
+       "interArm": 5.5,
+       "ratio": 13.25
+      },
+      "light": {
+       "arm": 10.7,
+       "interArm": 1.8,
+       "ratio": 6.09
+      }
+     }
+    }
+   },
+   "ngc2207-arm2": {
+    "points": 89,
+    "rStartKpc": 4.05,
+    "rEndKpc": 16.0,
+    "rStartArcsec": 23.9,
+    "rEndArcsec": 94.1,
+    "turns": 0.88,
+    "angleStartDeg": 182.0,
+    "angleEndDeg": 137.5,
+    "pitchDeg": 12.808,
+    "pitchResidualLn": 0.068,
+    "pitchInnerHalfDeg": 14.4,
+    "pitchOuterHalfDeg": 15.7,
+    "sense": "counter-clockwise outward",
+    "radiusVsAngle": [
+     [
+      -178.0,
+      4.05
+     ],
+     [
+      -166.5,
+      4.25
+     ],
+     [
+      -143.5,
+      4.45
+     ],
+     [
+      -125.5,
+      4.67
+     ],
+     [
+      -122.5,
+      4.89
+     ],
+     [
+      -119.5,
+      5.12
+     ],
+     [
+      -116.5,
+      5.37
+     ],
+     [
+      -106.5,
+      5.63
+     ],
+     [
+      -103.5,
+      5.9
+     ],
+     [
+      -100.5,
+      6.18
+     ],
+     [
+      -97.5,
+      6.47
+     ],
+     [
+      -89.0,
+      6.78
+     ],
+     [
+      -62.0,
+      7.11
+     ],
+     [
+      -37.5,
+      7.45
+     ],
+     [
+      -12.0,
+      7.81
+     ],
+     [
+      6.5,
+      8.18
+     ],
+     [
+      10.5,
+      8.57
+     ],
+     [
+      20.5,
+      8.98
+     ],
+     [
+      39.0,
+      9.41
+     ],
+     [
+      56.0,
+      9.87
+     ],
+     [
+      72.0,
+      10.34
+     ],
+     [
+      88.5,
+      10.83
+     ],
+     [
+      91.5,
+      11.35
+     ],
+     [
+      97.0,
+      11.9
+     ],
+     [
+      102.0,
+      12.47
+     ],
+     [
+      105.0,
+      13.06
+     ],
+     [
+      108.0,
+      13.69
+     ],
+     [
+      111.0,
+      14.34
+     ],
+     [
+      118.5,
+      15.03
+     ],
+     [
+      136.5,
+      15.75
+     ]
+    ],
+    "widthAcross": {
+     "4": {
+      "dustFwhmKpc": 1.1,
+      "lightFwhmKpc": 0.57
+     },
+     "6": {
+      "dustFwhmKpc": 0.64,
+      "lightFwhmKpc": 0.86
+     },
+     "8": {
+      "dustFwhmKpc": 0.97,
+      "lightFwhmKpc": 0.72
+     },
+     "10": {
+      "dustFwhmKpc": 0.83,
+      "lightFwhmKpc": 0.76
+     },
+     "12": {
+      "dustFwhmKpc": 0.68,
+      "lightFwhmKpc": 0.59
+     }
+    },
+    "contrast": {
+     "4": {
+      "dust": {
+       "arm": 56.8,
+       "interArm": 110.4,
+       "ratio": 0.51
+      },
+      "light": {
+       "arm": 29.7,
+       "interArm": 37.8,
+       "ratio": 0.79
+      }
+     },
+     "6": {
+      "dust": {
+       "arm": 128.9,
+       "interArm": 19.9,
+       "ratio": 6.48
+      },
+      "light": {
+       "arm": 34.5,
+       "interArm": 9.6,
+       "ratio": 3.61
+      }
+     },
+     "8": {
+      "dust": {
+       "arm": 72.3,
+       "interArm": 44.9,
+       "ratio": 1.61
+      },
+      "light": {
+       "arm": 32.9,
+       "interArm": 12.0,
+       "ratio": 2.74
+      }
+     },
+     "10": {
+      "dust": {
+       "arm": 96.8,
+       "interArm": 22.7,
+       "ratio": 4.26
+      },
+      "light": {
+       "arm": 38.6,
+       "interArm": 7.5,
+       "ratio": 5.12
+      }
+     },
+     "12": {
+      "dust": {
+       "arm": 68.1,
+       "interArm": 5.5,
+       "ratio": 12.3
+      },
+      "light": {
+       "arm": 19.7,
+       "interArm": 1.8,
+       "ratio": 11.24
+      }
+     }
+    }
+   },
+   "ngc2207-arm3": {
+    "points": 107,
+    "rStartKpc": 3.06,
+    "rEndKpc": 16.0,
+    "rStartArcsec": 18.0,
+    "rEndArcsec": 94.1,
+    "turns": 0.79,
+    "angleStartDeg": 255.0,
+    "angleEndDeg": 179.0,
+    "pitchDeg": 19.412,
+    "pitchResidualLn": 0.138,
+    "pitchInnerHalfDeg": 12.3,
+    "pitchOuterHalfDeg": 27.9,
+    "sense": "counter-clockwise outward",
+    "radiusVsAngle": [
+     [
+      -105.0,
+      3.06
+     ],
+     [
+      -90.5,
+      3.26
+     ],
+     [
+      -78.5,
+      3.47
+     ],
+     [
+      -49.0,
+      3.69
+     ],
+     [
+      -41.5,
+      3.93
+     ],
+     [
+      -11.0,
+      4.18
+     ],
+     [
+      21.0,
+      4.45
+     ],
+     [
+      39.0,
+      4.74
+     ],
+     [
+      43.0,
+      5.04
+     ],
+     [
+      49.5,
+      5.37
+     ],
+     [
+      56.5,
+      5.71
+     ],
+     [
+      70.0,
+      6.08
+     ],
+     [
+      74.5,
+      6.47
+     ],
+     [
+      85.5,
+      6.89
+     ],
+     [
+      92.5,
+      7.33
+     ],
+     [
+      96.5,
+      7.81
+     ],
+     [
+      100.5,
+      8.31
+     ],
+     [
+      104.5,
+      8.84
+     ],
+     [
+      108.5,
+      9.41
+     ],
+     [
+      112.5,
+      10.02
+     ],
+     [
+      116.5,
+      10.67
+     ],
+     [
+      123.5,
+      11.35
+     ],
+     [
+      135.5,
+      12.08
+     ],
+     [
+      142.0,
+      12.86
+     ],
+     [
+      150.5,
+      13.69
+     ],
+     [
+      162.0,
+      14.57
+     ],
+     [
+      172.5,
+      15.51
+     ]
+    ],
+    "widthAcross": {
+     "4": {
+      "dustFwhmKpc": 2.87,
+      "lightFwhmKpc": null
+     },
+     "6": {
+      "dustFwhmKpc": null,
+      "lightFwhmKpc": null
+     },
+     "8": {
+      "dustFwhmKpc": 0.79,
+      "lightFwhmKpc": 0.75
+     },
+     "10": {
+      "dustFwhmKpc": 0.83,
+      "lightFwhmKpc": 0.88
+     },
+     "12": {
+      "dustFwhmKpc": 0.59,
+      "lightFwhmKpc": null
+     }
+    },
+    "contrast": {
+     "4": {
+      "dust": {
+       "arm": 92.9,
+       "interArm": 110.4,
+       "ratio": 0.84
+      },
+      "light": {
+       "arm": 54.5,
+       "interArm": 37.8,
+       "ratio": 1.44
+      }
+     },
+     "6": {
+      "dust": {
+       "arm": 42.8,
+       "interArm": 19.9,
+       "ratio": 2.15
+      },
+      "light": {
+       "arm": 9.2,
+       "interArm": 9.6,
+       "ratio": 0.96
+      }
+     },
+     "8": {
+      "dust": {
+       "arm": 143.3,
+       "interArm": 44.9,
+       "ratio": 3.19
+      },
+      "light": {
+       "arm": 47.8,
+       "interArm": 12.0,
+       "ratio": 3.97
+      }
+     },
+     "10": {
+      "dust": {
+       "arm": 160.5,
+       "interArm": 22.7,
+       "ratio": 7.06
+      },
+      "light": {
+       "arm": 62.9,
+       "interArm": 7.5,
+       "ratio": 8.33
+      }
+     },
+     "12": {
+      "dust": {
+       "arm": 123.4,
+       "interArm": 5.5,
+       "ratio": 22.27
+      },
+      "light": {
+       "arm": 35.1,
+       "interArm": 1.8,
+       "ratio": 20.05
+      }
+     }
+    }
+   }
+  },
+  "tracedArms": 3
+ },
+ "ic2163": {
+  "inclinationDeg": 40,
+  "lineOfNodesPADeg": 65,
+  "spectra": {
+   "1.5-4.5 kpc": {
+    "ringFourierAmplitudeByM": {
+     "1": 0.0738,
+     "2": 0.1451,
+     "3": 0.0878,
+     "4": 0.1039,
+     "5": 0.0558,
+     "6": 0.0624,
+     "7": 0.0466,
+     "8": 0.0212
+    },
+    "logSpiralTransformByM": {
+     "1": {
+      "amplitude": 0.1983,
+      "pitchDeg": 9.7,
+      "outwardSense": "clockwise"
+     },
+     "2": {
+      "amplitude": 0.4372,
+      "pitchDeg": 19.2,
+      "outwardSense": "clockwise"
+     },
+     "3": {
+      "amplitude": 0.2966,
+      "pitchDeg": 27.6,
+      "outwardSense": "counter-clockwise"
+     },
+     "4": {
+      "amplitude": 0.1538,
+      "pitchDeg": 33.3,
+      "outwardSense": "clockwise"
+     },
+     "5": {
+      "amplitude": 0.1564,
+      "pitchDeg": 40.0,
+      "outwardSense": "counter-clockwise"
+     },
+     "6": {
+      "amplitude": 0.1305,
+      "pitchDeg": 45.7,
+      "outwardSense": "clockwise"
+     },
+     "m2AtPitch": {
+      "pitchDeg": 15.0,
+      "amplitudeByOutwardSense": {
+       "counter-clockwise": 0.1206,
+       "clockwise": 0.4113
+      }
+     }
+    },
+    "dominantM": 2
+   },
+   "3-7 kpc": {
+    "ringFourierAmplitudeByM": {
+     "1": 0.1716,
+     "2": 0.3583,
+     "3": 0.0733,
+     "4": 0.2353,
+     "5": 0.0779,
+     "6": 0.1426,
+     "7": 0.073,
+     "8": 0.1012
+    },
+    "logSpiralTransformByM": {
+     "1": {
+      "amplitude": 0.1188,
+      "pitchDeg": 7.6,
+      "outwardSense": "counter-clockwise"
+     },
+     "2": {
+      "amplitude": 0.4808,
+      "pitchDeg": 15.0,
+      "outwardSense": "clockwise"
+     },
+     "3": {
+      "amplitude": 0.0923,
+      "pitchDeg": 21.9,
+      "outwardSense": "counter-clockwise"
+     },
+     "4": {
+      "amplitude": 0.3793,
+      "pitchDeg": 28.2,
+      "outwardSense": "clockwise"
+     },
+     "5": {
+      "amplitude": 0.1001,
+      "pitchDeg": 33.9,
+      "outwardSense": "clockwise"
+     },
+     "6": {
+      "amplitude": 0.2676,
+      "pitchDeg": 34.4,
+      "outwardSense": "clockwise"
+     },
+     "m2AtPitch": {
+      "pitchDeg": 15.0,
+      "amplitudeByOutwardSense": {
+       "counter-clockwise": 0.1628,
+       "clockwise": 0.4802
+      }
+     }
+    },
+    "dominantM": 2
+   }
+  },
+  "completeRingsToKpc": 12.5,
+  "arms": {},
+  "tracedArms": 0,
+  "eye": {
+   "centreFromNucleusKpcWestNorth": [
+    0.237,
+    0.079
+   ],
+   "semiAxesKpc": [
+    5.838,
+    2.96
+   ],
+   "longAxisAngleFromWestTowardsNorthRad": -2.7003,
+   "longAxisKpc": 11.68,
+   "longAxisArcsec": 68.7,
+   "shortAxisKpc": 5.92,
+   "axisRatio": 0.507,
+   "positionAngleDeg": 115.3,
+   "centreOffsetFromNucleusKpc": 0.25,
+   "note": "ellipse fitted to the two eyelids' ridge points east of the eye's tips; projected on the sky"
+  },
+  "tail": {
+   "centreLineLengthKpc": 11.11,
+   "centreLineLengthArcsec": 65.3,
+   "tipFromNucleusKpc": 14.0,
+   "tipFromNucleusArcsec": 82.4,
+   "tipPositionAngleFromNucleusDeg": 83.7,
+   "tailDirectionPositionAngleDeg": 64.7,
+   "widthBetweenEdgesKpc": {
+    "mean": 2.77,
+    "min": 0.89,
+    "max": 4.36
+   },
+   "lightFwhmAcrossKpc": 2.85,
+   "lightAlongCentreLine": [
+    47.1,
+    25.1,
+    30.0,
+    20.8,
+    30.6,
+    10.4,
+    9.5,
+    6.0,
+    4.2,
+    2.2
+   ],
+   "dustAlongCentreLine": [
+    80.8,
+    30.6,
+    33.3,
+    78.8,
+    30.3,
+    21.3,
+    17.7,
+    14.5,
+    13.5,
+    6.0
+   ],
+   "note": "positions are projected on the sky (the tail is tidal, not in the disk); the centre line is midway between the two traced edges"
+  }
+ },
+ "bridge": {
+  "separationKpc": 14.14,
+  "positionAngleOfIC2163FromNGC2207Deg": 97.9,
+  "dustMinBetweenKpc3": 46.4,
+  "dustMedianBetween": 96.2,
+  "lightMinBetween": 10.4,
+  "lightMedianBetween": 36.4,
+  "dustMedianOfCoveredLayer": 27.0,
+  "dustAlongLine": [
+   140.0,
+   95.0,
+   131.0,
+   143.0,
+   120.0,
+   56.0,
+   48.0,
+   63.0,
+   83.0,
+   125.0,
+   118.0,
+   142.0,
+   110.0,
+   55.0,
+   49.0,
+   85.0,
+   127.0,
+   83.0,
+   128.0,
+   59.0,
+   43.0,
+   26.0,
+   94.0,
+   222.0
+  ],
+  "lightAlongLine": [
+   245.0,
+   131.0,
+   66.0,
+   80.0,
+   117.0,
+   75.0,
+   42.0,
+   22.0,
+   18.0,
+   48.0,
+   88.0,
+   76.0,
+   26.0,
+   20.0,
+   10.0,
+   22.0,
+   53.0,
+   64.0,
+   50.0,
+   31.0,
+   57.0,
+   116.0,
+   230.0,
+   255.0
+  ]
+ }
+}

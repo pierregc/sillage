@@ -184,6 +184,10 @@ public final class CUDABarnesHutSolver: StepChangingSolver {
         if scene.stickyGas != nil {
             throw CUDAError(.invalidArgument, "sticky gas runs on Metal alone so far (#401)")
         }
+        if (scene.starFormationRule?.gasCell ?? 0) > 0 {
+            throw CUDAError(
+                .invalidArgument, "star formation on the gas's own density runs on Metal alone so far (#561)")
+        }
         if let store, store.capacity < count {
             throw CUDAError(
                 .invalidArgument, "light tracers' buffers hold \(store.capacity) particles, not \(count)")
@@ -218,7 +222,8 @@ public final class CUDABarnesHutSolver: StepChangingSolver {
             tracing
             ? try CUDATreeBuilder(context: context, count: host.sortChunk, nodeCapacity: 1, ownOrder: false)
             : nil
-        slotChances = tracing ? try context.makeBuffer(length: massive * 4) : nil
+        // A chance a slot, then the level of its cluster's cubes (#570).
+        slotChances = tracing ? try context.makeBuffer(length: massive * 8) : nil
 
         var config = sc_solver_config(
             massive: UInt32(massive), first: UInt32(tracers), quadrupole: quadrupole ? 1 : 0,
@@ -775,7 +780,7 @@ extension CUDABarnesHutSolver {
         footprint.tracers = tracing ? tracers * 32 + buffer(tracers * 4) : 0
         footprint.massive =
             massive * 32 + buffer(massive * 16) * 2 + buffer(massive * 4) * (4 + (dissipates ? 1 : 0))
-            + (tracing ? buffer(massive * 4) : 0)
+            + (tracing ? buffer(massive * 8) : 0)
         if !tracing { footprint.massive += 2 * (buffer(massive * 16) - massive * 16) }
         footprint.tree =
             tree(count: massive, nodes: nodes, moments: quadrupole, order: true)

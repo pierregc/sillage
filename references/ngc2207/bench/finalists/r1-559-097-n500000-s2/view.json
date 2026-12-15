@@ -1,0 +1,90 @@
+{
+  "axes": "x west, y north, z towards Earth",
+  "cite": "Struck et al. 2005, MNRAS 364, 69 (arXiv:astro-ph/0508660)",
+  "halo": {
+    "fit": "rotation curve, 3 kpc to the starting separation",
+    "rmsKms": [
+      6.9,
+      19.0
+    ]
+  },
+  "ic": "table",
+  "inclinationDeg": {
+    "IC 2163": 55.0,
+    "NGC 2207": 25.0
+  },
+  "keys": {
+    "aim": "-5.39",
+    "armStrength": 0.87,
+    "diskA": 5.67,
+    "diskB": 3.91,
+    "dist": "1.031",
+    "gas": 0.72,
+    "haloExtent": "10.3",
+    "ic": "table",
+    "massA": "29.47",
+    "massB": "13.67",
+    "pitch": "20.0",
+    "scaleA": "24.7",
+    "scaleB": "16.16",
+    "seed": "2",
+    "sfBoost": 2.4,
+    "sfFloor": 74.0,
+    "sfShare": 0.35,
+    "speed": "0.971",
+    "tiltA": 3.4,
+    "tiltB": -10.0,
+    "turnA": -10.4,
+    "turnB": 12.4
+  },
+  "leadMyr": 0.0,
+  "megayears": 380.0,
+  "model": "struck",
+  "momenta": {
+    "IC 2163": [
+      0.6275,
+      -0.5265,
+      0.5736
+    ],
+    "NGC 2207": [
+      -0.3971,
+      0.1445,
+      -0.9063
+    ]
+  },
+  "nearSidePADeg": {
+    "IC 2163": 50.0,
+    "NGC 2207": 70.0
+  },
+  "orbitMomentum": [
+    -0.1705,
+    0.0964,
+    0.9806
+  ],
+  "passageMyr": 100.0,
+  "picture": "heic2414a",
+  "rotationKms": {
+    "IC 2163": {
+      "10": 137,
+      "20": 122,
+      "3": 132,
+      "5": 139
+    },
+    "NGC 2207": {
+      "10": 166,
+      "20": 157,
+      "3": 155,
+      "5": 161
+    }
+  },
+  "view": {
+    "azimuth": 0,
+    "elevation": 90,
+    "kpcPerWidth": 49.0,
+    "origin": [
+      0.5657,
+      0.2351
+    ],
+    "roll": 11.9
+  }
+}

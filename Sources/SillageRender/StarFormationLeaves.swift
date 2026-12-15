@@ -8,7 +8,8 @@ import SillageCore
 /// What the star formation rule reads on the leaves of one tree, summed over them (#306): each
 /// leaf's density, the convergence of its flow against its free-fall rate, and the rate the two
 /// give the gas it holds that has not formed yet. Read on the CPU from the buffers the next
-/// step's pass reads, the way the kernel reads them, so it moves nothing.
+/// step's pass reads, the way the kernel reads them, so it moves nothing. The leaf's own density
+/// always: under a rule that reads the gas's cells (#561) the kernel's density is not this one.
 public struct StarFormationLeaves: Sendable {
     /// Bins of the convergence, `-div v / sqrt(G rho)`, between these edges.
     public static let convergenceEdges: [Float] = [-100, -45, -15, -5, 0, 5, 15, 45, 100, 300, 1000]

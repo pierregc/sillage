@@ -213,7 +213,8 @@ static int throughTheAPI(const std::string &root) {
     expect(std::is_sorted(codes.begin(), codes.end()), "the fixture's sorted particles are not in Morton order");
     ok(sc_buffer_upload(sc_tree_buffer_of(tree, SC_TREE_CODES_BUFFER), 0, codes.data(), codes.size() * 8u),
        "the tree's codes");
-    sc_buffer *chances = made(context, std::vector<float>(count, 1.0f));
+    // A chance a slot, then as many levels of a cluster's cubes, which no rule here reads (#570).
+    sc_buffer *chances = made(context, std::vector<float>(count * 2u, 1.0f));
     sc_solver_config forming = {count, tracers, 1, 1, 1};
     sc_solver_buffers withChances = buffers;
     withChances.slot_chances = chances;

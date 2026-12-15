@@ -215,3 +215,54 @@ a tenth of a preview's, so 2.15 times wider. The compression term is half of the
 the encounter and a fourteenth of the preview's, and a hires forms 2.6 times as many stars a gas
 particle as its preview. Previews and hires do form different amounts, as #306's ticket said, but
 because of the particle count and not of the step.
+## Stars born in clusters (#570)
+
+On the 8 M take of NGC 2207 the gas rule forms along the lanes, and at 4K an arm is a string of
+single young stars, evenly spread: every gas particle draws on its own, a hash of its index and of
+the step's number against its leaf's chance, so two neighbours form at unrelated steps. The picture
+has them in clumps a few hundred parsecs across. A rule's `cluster`, a width in kiloparsecs, draws
+a place before it draws a particle.
+
+**The draw.** Space is cut into cubes that wide. Each step a cube draws once, a hash of its three
+indices and of the step's number, and in a cube that draws a cluster a particle forms with a share
+that falls as a parabola from one at the cube's centre to nothing at the ball the cube holds; in
+every other cube nothing forms that step. The cluster is born in one step, 0.07 to 0.12 Myr: its
+stars carry one formation time, as a cluster's do.
+
+**The rate is the rule's.** The mean of that share over a cube is pi over 15, a fifth, so a cube
+draws a cluster with the particle's chance times 15 over pi, and the grid is moved by a random
+offset each step: a particle is anywhere in its cube with equal odds, whatever the gas around it
+does, so its chance of forming in a step is exactly the one its leaf gave it. Nothing of the
+rule's two terms, of its threshold or of what the leaves read changes, and the note above on the
+step holds as it stands. `aClusterGathersTheBirthsAndKeepsTheRate` holds both ends on a still
+cloud of gas: after forty steps the clusters have formed the share of the gas the single draws
+form, within a tenth, and in one step a star's nearest star born with it is under half as far. A
+cube whose chance passes one (a particle's chance over a fifth in one step, which no scene
+reaches) forms every step and hands the rest to its particles' own shares.
+
+**Why a grid and not the tree.** The gas cells of the sticky gas would do for the massive
+particles, but a tracer is in no cell, and a cell holds a count of gas, not a size: its clusters
+would be the same few particles everywhere, a cube the tree happened to cut. A grid is read from a
+position alone, so a tracer's gas reads the cubes the massive gas reads and joins its clusters
+(`tracerGasJoinsTheClusters`), and CUDA runs the same lines with nothing to bind. The cubes show
+as cubes nowhere: only the ball forms, most at its centre, and the grid never stands twice in one
+place.
+
+**What a cluster holds** is a fifth of the gas of its cube, more when the lane runs through the
+centre. All the gas at a cluster's centre forms, which leaves a hole in the lane where the cluster
+is; the sticky gas holds what is left against itself as before. Its stars keep the gas's motions,
+some 10 km/s against one another under the sticky gas's sound speed, so a cluster is a tight clump
+for its first twenty megayears and an arc along the arm's shear after fifty, as an association is.
+
+**A width alone bursts the nuclei.** A cube that holds forty gas particles on an outer arm holds
+thousands at a nucleus, and a fifth of thousands born in one step, then nothing for megayears, is a
+nucleus that flashes: at 2 M with cubes of 0.5 kpc IC 2163's centre formed 1 070 stars in 5 Myr
+where the single draws form 270, and at 0.8 kpc none at all in the last 5 Myr and 2 100 between 10
+and 25 (docs/notes/ngc2207.md). `clusterStars` is the most particles a cluster forms: a leaf whose
+gas would form more in the widest cube has its cubes halved, up to six times, until it would not
+(`bhClusterLevel`). The density is the one the rule reads, the gas's own under a `gasCell`; the
+level goes into the cube's key, so cubes of two sizes never draw together, and a particle's chance
+is kept at any level by the same argument. A halving divides the count by eight, so clusters hold
+between an eighth of the cap and all of it: a nucleus forms many small clusters, steadily, and an
+arm fewer and wider ones. A tracer reads the level of the leaf it reads its chance from, written
+after the chances in the same buffer.

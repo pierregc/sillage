@@ -1,0 +1,780 @@
+{
+ "frame": "heic2414a",
+ "targets": [
+  {
+   "id": "frame.width",
+   "what": "Frame of heic2414a",
+   "value": {
+    "kpcAcross": 49.0,
+    "arcminAcross": 4.81,
+    "distanceMpc": 35,
+    "kpcPerArcsec": 0.17
+   },
+   "unit": "",
+   "source": "epic #554; Struck et al. 2005 Table 1 item 1"
+  },
+  {
+   "id": "nuclei.separation",
+   "what": "Distance between the two nuclei",
+   "value": {
+    "arcsec": 85,
+    "kpc": 14.5
+   },
+   "unit": "",
+   "source": "epic #554; Struck Table 1 item 6",
+   "note": "the marks of frame.json are 14.1 kpc (83 arcsec) apart",
+   "measuredOnPicture": {
+    "kpc": 14.14,
+    "arcsec": 83.2
+   }
+  },
+  {
+   "id": "nuclei.positionAngle",
+   "what": "Position angle of IC 2163 from NGC 2207",
+   "value": {
+    "deg": "east, about 98"
+   },
+   "unit": "",
+   "source": "epic #554 (IC 2163 east)",
+   "measuredOnPicture": {
+    "deg": 97.9
+   }
+  },
+  {
+   "id": "disk.inclination",
+   "what": "Inclination of NGC 2207 and IC 2163",
+   "value": {
+    "ngc2207": 35,
+    "ic2163": 40
+   },
+   "unit": "deg",
+   "source": "Struck 2005 (via frame.json)"
+  },
+  {
+   "id": "disk.lineOfNodes",
+   "what": "Line of nodes used to deproject",
+   "value": {
+    "ngc2207": 140,
+    "ic2163": 65
+   },
+   "unit": "deg",
+   "source": "frame.json; Struck Table 1 item 12 and 23",
+   "note": "NGC 2207's photometric angle is 110, its HI kinematic angle 150 to 177: the disk is warped"
+  },
+  {
+   "id": "disk.nearSide",
+   "what": "Side nearest us",
+   "value": {
+    "ngc2207": "N to NE",
+    "ic2163": "N by NW"
+   },
+   "unit": "",
+   "source": "Struck Table 1 item 5"
+  },
+  {
+   "id": "disk.sense",
+   "what": "Sense of rotation on the picture",
+   "value": {
+    "ngc2207": "clockwise",
+    "ic2163": "counter-clockwise"
+   },
+   "unit": "",
+   "source": "epic #554; checked in the note against Struck and Poitras et al.",
+   "note": "traced arms wind counter-clockwise outward on NGC 2207 and clockwise outward on IC 2163, the trailing sense for these turns",
+   "measuredOnPicture": {
+    "ngc2207": "counter-clockwise outward",
+    "ic2163": "clockwise outward (eyelids and tail, by eye and by the spiral search)"
+   }
+  },
+  {
+   "id": "ngc2207.armCount",
+   "what": "Arms of NGC 2207",
+   "value": "two long grand-design arms",
+   "unit": "",
+   "source": "Struck Table 1 item 20",
+   "measuredOnPicture": {
+    "tracedArms": 3,
+    "ringFourierM2": 0.371,
+    "nextStrongestM": "4",
+    "nextStrongestAmplitude": 0.1933,
+    "radiiKpc": [
+     6.0,
+     12.5
+    ],
+    "note": "m = 2 dominates; the third traced arm is a shorter inner or outer piece"
+   }
+  },
+  {
+   "id": "ngc2207.pitch",
+   "what": "Pitch angle of NGC 2207's arms (logarithmic spiral)",
+   "value": null,
+   "unit": "deg",
+   "source": "measured",
+   "measuredOnPicture": {
+    "perArm": {
+     "ngc2207-arm1": 15.7,
+     "ngc2207-arm2": 12.8,
+     "ngc2207-arm3": 19.4
+    },
+    "mean": 16.0,
+    "ringTransformM2OuterDisk": 13.1
+   }
+  },
+  {
+   "id": "ngc2207.extent",
+   "what": "Where NGC 2207's arms start and end",
+   "value": {
+    "published": "out to 130 arcsec (22 kpc)"
+   },
+   "unit": "",
+   "source": "epic #554; Struck Table 1 item 3 and 20",
+   "note": "the frame cuts the disk beyond about 12 to 17 kpc, so the picture shows the arms only out to about 16 kpc",
+   "measuredOnPicture": {
+    "ngc2207-arm1": {
+     "rKpc": [
+      2.7,
+      15.03
+     ],
+     "rArcsec": [
+      15.9,
+      88.4
+     ],
+     "turns": 0.85
+    },
+    "ngc2207-arm2": {
+     "rKpc": [
+      4.05,
+      16.0
+     ],
+     "rArcsec": [
+      23.9,
+      94.1
+     ],
+     "turns": 0.88
+    },
+    "ngc2207-arm3": {
+     "rKpc": [
+      3.06,
+      16.0
+     ],
+     "rArcsec": [
+      18.0,
+      94.1
+     ],
+     "turns": 0.79
+    }
+   }
+  },
+  {
+   "id": "ngc2207.armWidth",
+   "what": "Width across NGC 2207's arms (FWHM of the dust)",
+   "value": {
+    "median": 0.83,
+    "min": 0.59,
+    "max": 2.87
+   },
+   "unit": "kpc",
+   "source": "measured",
+   "note": "from 4 to 12 kpc; the clumps make single values scatter"
+  },
+  {
+   "id": "ngc2207.armContrast",
+   "what": "Arm to inter-arm contrast, 6 to 10 kpc (median of the traced arms)",
+   "value": {
+    "dust": 3.19,
+    "hubbleLight": 3.61
+   },
+   "unit": "ratio",
+   "source": "measured",
+   "note": "an estimate: the inter-arm is the ring's median away from every traced arm"
+  },
+  {
+   "id": "ngc2207.core",
+   "what": "NGC 2207's core colour",
+   "value": [
+    1.0,
+    0.683,
+    0.577
+   ],
+   "unit": "linear rgb, brightest channel 1",
+   "source": "measured (picture_zones.py)",
+   "note": "a pale cream"
+  },
+  {
+   "id": "ngc2207.profile",
+   "what": "Radial profile of NGC 2207",
+   "value": {
+    "hubbleScaleLengthKpc": 1.85,
+    "fitRangeKpc": [
+     1.5,
+     5.5
+    ]
+   },
+   "unit": "",
+   "source": "measured",
+   "note": "full profiles in zones.json; the dust peaks at the centre, dips near 2.3 kpc, rises to a ring at 4 to 5 kpc and again at 7 to 10 kpc, so MIRI shows no central hole where Struck's HI does"
+  },
+  {
+   "id": "ic2163.eye",
+   "what": "IC 2163's eye-shaped oval: long axis, position angle",
+   "value": {
+    "arcsec": 43,
+    "kpc": 7.3,
+    "paDeg": 128
+   },
+   "unit": "",
+   "source": "Struck Table 1 items 10 and 12",
+   "note": "the ellipse through the two eyelids' ridges is larger and turned the other way: see the note",
+   "measuredOnPicture": {
+    "longAxisKpc": 11.68,
+    "longAxisArcsec": 68.7,
+    "axisRatio": 0.507,
+    "paDeg": 115.3
+   }
+  },
+  {
+   "id": "ic2163.tail",
+   "what": "IC 2163's tail to the east",
+   "value": {
+    "arcsec": "at least 90 (optical)",
+    "kpc": "at least 15"
+   },
+   "unit": "",
+   "source": "epic #554; Struck Table 1 footnote h",
+   "note": "the picture's tail ends 14 kpc from the nucleus where the frame's edge is near",
+   "measuredOnPicture": {
+    "tipFromNucleusKpc": 14.0,
+    "tipFromNucleusArcsec": 82.4,
+    "centreLineKpc": 11.11,
+    "widthBetweenEdgesKpc": {
+     "mean": 2.77,
+     "min": 0.89,
+     "max": 4.36
+    },
+    "lightFwhmAcrossKpc": 2.85,
+    "positionAngleOfTipFromNucleusDeg": 83.7,
+    "positionAngleOfOuterTailDeg": 64.7
+   }
+  },
+  {
+   "id": "bridge",
+   "what": "Bridge between IC 2163 and NGC 2207",
+   "value": "a bridge towards NGC 2207",
+   "unit": "",
+   "source": "epic #554",
+   "note": "seen in the dust (and as the arms' overlap), faint in Hubble's starlight",
+   "measuredOnPicture": {
+    "dustMedianBetween": 96.2,
+    "dustMinBetween": 46.4,
+    "dustMedianOfLayer": 27.0,
+    "lightMedianBetween": 36.4,
+    "lightMinBetween": 10.4,
+    "unit": "layer grey levels"
+   }
+  },
+  {
+   "id": "armInFront",
+   "what": "NGC 2207's arm seen across IC 2163",
+   "value": "arm backlit by IC 2163, dark dust filaments",
+   "unit": "",
+   "source": "Struck Table 2 item 32",
+   "measuredOnPicture": {
+    "zone": "arm of NGC 2207 across IC 2163",
+    "shareOfLitBody": 0.0191,
+    "colour": [
+     1.0,
+     0.282,
+     0.188
+    ]
+   }
+  },
+  {
+   "id": "luminosityRatio",
+   "what": "Luminosity ratio IC 2163 / NGC 2207",
+   "value": {
+    "nearInfrared": 0.6,
+    "B": 0.3
+   },
+   "unit": "",
+   "source": "Struck Table 1 item 2",
+   "note": "the picture gives more IC 2163 light than the published ratios: the frame cuts NGC 2207's outer disk, Webb's pink adds to every channel and IC 2163's side includes NGC's overlapping arm",
+   "measuredOnPicture": {
+    "Hubble light layer": 0.651,
+    "red (F814W) linear": 0.728,
+    "blue (F439W) linear": 0.543,
+    "luminance linear": 0.682,
+    "note": "sky removed (median of the sky zone), within 11 kpc of each nucleus; NGC 2207's disk is cut by the frame beyond about 12 kpc"
+   }
+  },
+  {
+   "id": "colour.bodies",
+   "what": "Colour of the bodies in linear light",
+   "value": {
+    "redShare": 0.75,
+    "red": [
+     1.0,
+     0.34,
+     0.27
+    ],
+    "blueClustersShare": 0.02
+   },
+   "unit": "rgb, brightest channel 1",
+   "source": "epic #554",
+   "note": "measured: the arms' red zone and the share of lit pixels where blue exceeds red",
+   "measuredOnPicture": {
+    "armsRed": [
+     1.0,
+     0.339,
+     0.323
+    ],
+    "armsRedShareOfLitBody": 0.2805,
+    "litPixelsMean": [
+     1.0,
+     0.385,
+     0.343
+    ],
+    "shareBlueDominantOfLit": 0.0473
+   }
+  },
+  {
+   "id": "zones",
+   "what": "Colour zones: share of the lit body, mean colour in linear light (brightest channel 1), mean luminance",
+   "value": {
+    "body light": {
+     "share": 0.1468,
+     "rgb": [
+      1.0,
+      0.406,
+      0.361
+     ],
+     "luminance": 0.10532
+    },
+    "core NGC 2207": {
+     "share": 0.0096,
+     "rgb": [
+      1.0,
+      0.683,
+      0.577
+     ],
+     "luminance": 0.60026
+    },
+    "core IC 2163": {
+     "share": 0.014,
+     "rgb": [
+      1.0,
+      0.435,
+      0.228
+     ],
+     "luminance": 0.43236
+    },
+    "blue clusters": {
+     "share": 0.014,
+     "rgb": [
+      0.862,
+      0.685,
+      1.0
+     ],
+     "luminance": 0.16426
+    },
+    "arm of NGC 2207 across IC 2163": {
+     "share": 0.0191,
+     "rgb": [
+      1.0,
+      0.282,
+      0.188
+     ],
+     "luminance": 0.19781
+    },
+    "eye of IC 2163": {
+     "share": 0.0584,
+     "rgb": [
+      1.0,
+      0.357,
+      0.238
+     ],
+     "luminance": 0.26923
+    },
+    "arms red": {
+     "share": 0.2805,
+     "rgb": [
+      1.0,
+      0.339,
+      0.323
+     ],
+     "luminance": 0.19121
+    },
+    "dark inter-arm": {
+     "share": 0.4575,
+     "rgb": [
+      1.0,
+      0.444,
+      0.48
+     ],
+     "luminance": 0.03551
+    },
+    "sky": {
+     "share": null,
+     "rgb": [
+      1.0,
+      0.787,
+      1.0
+     ],
+     "luminance": 0.00761
+    }
+   },
+   "unit": "",
+   "source": "measured (picture_zones.py)"
+  },
+  {
+   "id": "photoRuler",
+   "what": "Photo ruler on heic2414a",
+   "value": {
+    "960": {
+     "sky": 0.123,
+     "lit": 0.587,
+     "L50": 0.418,
+     "L99": 0.84,
+     "saturated": 0.546,
+     "grain": 0.31,
+     "shadow": 0.054
+    },
+    "1920": {
+     "sky": 0.121,
+     "lit": 0.594,
+     "L50": 0.415,
+     "L99": 0.844,
+     "saturated": 0.546,
+     "grain": 0.232,
+     "shadow": 0.029
+    }
+   },
+   "unit": "",
+   "source": "measured (scripts/photo-ruler.py)"
+  },
+  {
+   "id": "hii",
+   "what": "Star forming knots",
+   "value": {
+    "count": 328,
+    "source": "fallback: MIRI compact emission coinciding with Hubble blue excess (catalogue of Poitras et al. 2026 not available with coordinates)"
+   },
+   "unit": "",
+   "source": "measured (picture_layers.py)",
+   "note": "Poitras et al. 2026 list 1152 complexes (918 analysed); their table is not available with coordinates"
+  },
+  {
+   "id": "registration",
+   "what": "Registration of the Hubble and Webb pictures on heic2414a",
+   "value": {
+    "hubble": {
+     "correlation": 0.902,
+     "tileRmsKpc": 0.0133,
+     "nucleiShiftKpc": {
+      "ngc2207": 0.0136,
+      "ic2163": 0.0011
+     },
+     "pcPerSourcePixel": 18.806
+    },
+    "webb-c": {
+     "correlation": 0.8862,
+     "tileRmsKpc": 0.0063,
+     "nucleiShiftKpc": {
+      "ngc2207": 0.005,
+      "ic2163": 0.0161
+     },
+     "pcPerSourcePixel": 18.79
+    },
+    "webb-b": {
+     "correlation": 0.9028,
+     "tileRmsKpc": 0.0063,
+     "nucleiShiftKpc": {
+      "ngc2207": 0.0058,
+      "ic2163": 0.016
+     },
+     "pcPerSourcePixel": 18.79
+    }
+   },
+   "unit": "kpc",
+   "source": "measured (picture_layers.py)"
+  }
+ ],
+ "struckFeatures": [
+  {
+   "n": 1,
+   "galaxy": "both",
+   "feature": "Distance 35 Mpc, 1 arcsec = 170 pc",
+   "class": "frame",
+   "reason": "fixes the kpc scale of the rendered view (49.0 kpc across); nothing to measure",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 2,
+   "galaxy": "both",
+   "feature": "Luminosity ratio IC 2163 / NGC 2207: 0.6 in the near infrared, 0.3 in B",
+   "class": "take",
+   "reason": "summed light of each galaxy's visible particles in two bands",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 3,
+   "galaxy": "both",
+   "feature": "Isophotal major radius R25: 91 arcsec (IC 2163, with part of the tail) and 130 arcsec (NGC 2207)",
+   "class": "frame",
+   "reason": "isophote radius on a rendered image at the picture's brightness scale",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 4,
+   "galaxy": "both",
+   "feature": "Systemic velocities 2765 and 2745 km/s",
+   "class": "take",
+   "reason": "line-of-sight velocity of the two centres, 20 km/s apart",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 5,
+   "galaxy": "both",
+   "feature": "Near sides: N by NW for IC 2163, between N and NE for NGC 2207",
+   "class": "take",
+   "reason": "sign of each disk normal's component towards the observer",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 6,
+   "galaxy": "both",
+   "feature": "Separation of the centres 85 arcsec",
+   "class": "take",
+   "reason": "projected distance of the two centres",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 7,
+   "galaxy": "both",
+   "feature": "Global star formation rate over HI mass typical of non-interacting spirals",
+   "class": "out",
+   "reason": "needs a star formation law and HI mass; the sticky gas has neither",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 8,
+   "galaxy": "both",
+   "feature": "Widespread HI velocity dispersion of 30 to 50 km/s",
+   "class": "out",
+   "reason": "HI thermodynamics, not a property of sticky particles",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 9,
+   "galaxy": "both",
+   "feature": "CO in both disks, more in IC 2163, not on massive HI clouds",
+   "class": "out",
+   "reason": "molecular gas is not modelled",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 10,
+   "galaxy": "IC 2163",
+   "feature": "Central eye-shaped oval, projected major axis 43 arcsec",
+   "class": "take",
+   "reason": "moment ellipse of IC 2163's stars projected on the sky",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 11,
+   "galaxy": "IC 2163",
+   "feature": "Enhanced emission from the ocular rim",
+   "class": "frame",
+   "reason": "brightness along the rim in a rendered image",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 12,
+   "galaxy": "IC 2163",
+   "feature": "Major axis position angle: photometric 128 degrees (eye), HI kinematic 65",
+   "class": "take",
+   "reason": "photometric angle from the stars' ellipse, kinematic angle from the line-of-sight velocity field",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 13,
+   "galaxy": "IC 2163",
+   "feature": "Two tidal arms on opposite sides of the nucleus",
+   "class": "take",
+   "reason": "two arms in the angular Fourier spectrum of the disk's particles",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 14,
+   "galaxy": "IC 2163",
+   "feature": "Streaming motions of 100 km/s on the tail and around the eye",
+   "class": "take",
+   "reason": "line-of-sight velocities of the tail's and the eye's particles",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 15,
+   "galaxy": "IC 2163",
+   "feature": "Mean velocity nearly constant along the tail's outer extension",
+   "class": "take",
+   "reason": "mean velocity along the tail's particles",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 16,
+   "galaxy": "IC 2163",
+   "feature": "Stellar arm contrast of the tail large compared with normal arms",
+   "class": "take",
+   "reason": "surface density across the tail against the disk's arms",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 17,
+   "galaxy": "IC 2163",
+   "feature": "Nearly circular spiral arms inside the eye",
+   "class": "take",
+   "reason": "arms of the inner 3 kpc in the angular spectrum, if the resolution allows",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 18,
+   "galaxy": "IC 2163",
+   "feature": "Long parallel dust filaments on the tail",
+   "class": "frame",
+   "reason": "dust is drawn by the look, not simulated",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 19,
+   "galaxy": "IC 2163",
+   "feature": "CO brightest at the centre and on the oval's rim",
+   "class": "out",
+   "reason": "molecular gas is not modelled",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 20,
+   "galaxy": "NGC 2207",
+   "feature": "Two long grand-design spirals dominate the disk",
+   "class": "take",
+   "reason": "m = 2 in the angular spectrum and two long arms in the particles",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 21,
+   "galaxy": "NGC 2207",
+   "feature": "HI in the main disk a broad clumpy ring, broken in the south",
+   "class": "take",
+   "reason": "gas particles' radial profile (hole at the centre) and azimuthal gap; HI itself is not separate",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 22,
+   "galaxy": "NGC 2207",
+   "feature": "Large elliptical HI feature 220 arcsec to the S/SE of the nucleus",
+   "class": "take",
+   "reason": "gas particles' pool to the south-east, about 37 kpc, beyond the picture's frame",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 23,
+   "galaxy": "NGC 2207",
+   "feature": "Major axis position angle: photometric 110 (disk), HI kinematic 150 to 177 growing with radius, 160 for the S/SE pool",
+   "class": "take",
+   "reason": "ellipse of the stars, velocity field of the gas",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 24,
+   "galaxy": "NGC 2207",
+   "feature": "Global S-shaped distortion of the HI velocity field (warp)",
+   "class": "take",
+   "reason": "line-of-sight velocity field of the gas particles",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 25,
+   "galaxy": "NGC 2207",
+   "feature": "Radio continuum enhanced on the companion side of the outer disk",
+   "class": "out",
+   "reason": "no cosmic rays or magnetic fields",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 26,
+   "galaxy": "NGC 2207",
+   "feature": "CO not on the nucleus, mostly halfway to the HI ring, brightest 24 arcsec NW",
+   "class": "out",
+   "reason": "molecular gas is not modelled",
+   "source": "Struck et al. 2005, Table 1"
+  },
+  {
+   "n": 27,
+   "galaxy": "both",
+   "feature": "Star forming regions: normal luminosity-size distribution and luminosity function, SSCs weighted to massive clusters",
+   "class": "out",
+   "reason": "no cluster luminosity function; only the blue knots' count and place are on the picture (frame)",
+   "source": "Struck et al. 2005, Table 2"
+  },
+  {
+   "n": 28,
+   "galaxy": "both",
+   "feature": "Massive HI clouds (1e8 solar masses) not tied to stellar clumps",
+   "class": "out",
+   "reason": "no separate HI clouds",
+   "source": "Struck et al. 2005, Table 2"
+  },
+  {
+   "n": 29,
+   "galaxy": "both",
+   "feature": "Widely distributed young star clusters and super star clusters, on arm segments and the eye's rim",
+   "class": "frame",
+   "reason": "blue knots' count, place and share of the light in a rendered image",
+   "source": "Struck et al. 2005, Table 2"
+  },
+  {
+   "n": 30,
+   "galaxy": "IC 2163",
+   "feature": "Nucleus not detected in radio continuum",
+   "class": "out",
+   "reason": "no radio emission",
+   "source": "Struck et al. 2005, Table 2"
+  },
+  {
+   "n": 31,
+   "galaxy": "NGC 2207",
+   "feature": "Chaotic network of dust spirals in the nuclear region",
+   "class": "frame",
+   "reason": "dust is drawn by the look",
+   "source": "Struck et al. 2005, Table 2"
+  },
+  {
+   "n": 32,
+   "galaxy": "NGC 2207",
+   "feature": "Parallel knotty dust filaments across the width of the arm backlit by IC 2163",
+   "class": "frame",
+   "reason": "depends on the arm lying in front of IC 2163 (take) and on the look's dust",
+   "source": "Struck et al. 2005, Table 2"
+  },
+  {
+   "n": 33,
+   "galaxy": "NGC 2207",
+   "feature": "Unusually luminous star forming region on the outer western arm (Region i)",
+   "class": "out",
+   "reason": "one region's Halpha and radio luminosity",
+   "source": "Struck et al. 2005, Table 2"
+  },
+  {
+   "n": 34,
+   "galaxy": "NGC 2207",
+   "feature": "Nucleus not the brightest radio continuum source",
+   "class": "out",
+   "reason": "no radio emission",
+   "source": "Struck et al. 2005, Table 2"
+  }
+ ],
+ "struckClassCount": {
+  "take": 16,
+  "frame": 7,
+  "out": 11
+ }
+}

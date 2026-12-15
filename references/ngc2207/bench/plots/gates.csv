@@ -1,0 +1,13 @@
+measure,scenes
+scenes judged,310
+no frame in the window,0
+some frame passes all four gates,234
+"no frame passes (all four gates, together)",76
+gate spin drops every frame of the window,0
+gate behind drops every frame of the window,0
+gate orbit drops every frame of the window,0
+gate nuclei drops every frame of the window,76
+gate spin is the only one failing somewhere,0
+gate behind is the only one failing somewhere,0
+gate orbit is the only one failing somewhere,0
+gate nuclei is the only one failing somewhere,40

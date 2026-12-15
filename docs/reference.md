@@ -1097,7 +1097,30 @@ rate per free-fall time, `densityShare + compressionBoost * compression`: Schmid
 where the gas converges faster than the floor at 0, as a shock-driven rule does. Each field left
 out keeps its default; absent, the run forms as it always has, to the bit. The Antennae's sweep
 of #546 takes `{"densityShare": 0, "compressionBoost": 20, "compressionFloor": 20}`, the knots then
-forming along the arcs and the bodies' edges rather than in the nuclei (#542). Metal and CUDA alike.
+forming along the arcs and the bodies' edges rather than in the nuclei (#542). A fourth field,
+`"thresholdDensity"`, is the density below which nothing forms (0.03, in code units of mass per
+cubic kiloparsec): a wide disk whose gas is thin outside its centre forms nothing along its outer
+arms at the usual threshold (#561). Metal and CUDA alike. A fifth, `"gasCell"`, changes the density
+the rule reads: left out or 0, the leaf's own, its stars and its gas over the leaf's volume; at 64,
+say, the unformed gas alone, over the smallest cell of the tree around the leaf that holds that many
+gas particles. The first follows the stars' disk and so the nuclei; the second follows the gas, its
+lanes along the arms when the scene's `"stickyGas"` gathers it there. The threshold and
+`densityShare` are then the gas's own: a gas lane is ten to a hundred times thinner than the
+baryons of a leaf, so both are set anew (0.003 to 0.01, and a share of 10 or so, in the notes of
+NGC 2207). The compression term is unchanged. Metal alone so far; CUDA refuses the scene (#561).
+A sixth, `"cluster"`, groups the births: left out or 0, each gas particle forms on its own draw, and
+an arm's young stars bead along its lane one by one; at 0.4, say, space is cut into cubes 0.4 kpc
+wide, on a grid moved at random each step, and a cube that draws a cluster forms the gas near its
+centre in that one step, all of it at the centre and none past the ball the cube holds. A cube
+draws as often as keeps each particle's chance, so the rule forms the same stars a megayear, in
+clumps under that width with a hole in the gas where each formed. A cluster holds a fifth of its
+cube's gas, a few particles in a thin outer arm and hundreds in a nucleus, which then forms in
+bursts. A seventh, `"clusterStars"`, is the most particles a cluster forms, about: where the gas is
+dense enough for a cube to form more, the cubes are halved until it does not, so a cluster holds
+between an eighth of that count and all of it, in a smaller clump the denser the gas. It reads the
+density the rule reads, and is meant for a rule with a `"gasCell"`: a leaf's own is too uneven to
+set a size on. Both are in massive particles, so a count of particles changes what a width holds
+(#570). Metal and CUDA alike, light tracers included.
 
 **A ring of dust.** A galaxy's dust is drawn along its arms, on an exponential half again as long
 as the stars'. A galaxy of `scene.json` that carries

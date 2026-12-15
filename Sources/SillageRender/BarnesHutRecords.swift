@@ -31,6 +31,16 @@ public struct StarFormationGPU {
     public var nodeCount: UInt32
     /// The density term's weight (#542): 1 is Schmidt's law.
     public var densityShare: Float = 1
+    /// Gas particles a cell holds when the density is read on the gas alone (#561); 0 reads the
+    /// leaf's stars and gas.
+    public var gasCell: UInt32 = 0
+    /// The width of a cluster of stars born together, in kpc (#570); 0 forms one particle at a
+    /// time.
+    public var cluster: Float = 0
+    /// The most particles a cluster forms, its cube halved in denser gas (#570); 0 any number.
+    public var clusterStars: Float = 0
+    /// The massive particles: the tracers' chances are followed by as many cube levels.
+    public var slots: UInt32 = 0
 }
 
 public struct DiskCoolingGPU {
