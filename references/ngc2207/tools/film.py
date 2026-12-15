@@ -219,7 +219,7 @@ fin = mid(END, wB)
 key(TURN + 14 + max(20.0, (END - M) / 10), fin + 170 * direction(30, -80), fin, U, myr=END)
 
 # lighter than the Cartwheel's, as the first film: these wide disks put most of the 8 M in the near field
-inside = {"field": [6, 14], "glowHaze": 5, "glowFade": 0.5, "stars": 24, "subframes": 2}
+inside = {"field": [6, 14], "glowHaze": 5, "glowFade": 0.5, "stars": 24, "subframes": 2, "glowInside": 0.3, "glowWithin": [2, 10]}
 dest = args.out or f"{S}/flights/film.flight.json"
 os.makedirs(os.path.dirname(dest), exist_ok=True)
 json.dump({"version": 1, "inside": inside, "keys": keys}, open(dest, "w"), indent=1)

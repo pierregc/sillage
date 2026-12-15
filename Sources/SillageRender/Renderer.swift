@@ -714,6 +714,8 @@ public final class Renderer {
         // Not for a frame drawn in parts, which the canvas alone asks for.
         let within = settings.plain || particles != nil ? nil : inside
         var deep = within.flatMap { _ in insideResources() }
+        // From inside a disk the dust glow is trimmed, every pass of it alike (#562).
+        let glowTrim = within.map(InsideUniforms.glowTrim) ?? 1
         let counted = deep != nil && (within?.settings.neighbours ?? 0) > 0 ? kindCounts() : nil
         let column = counted ?? columnDensity
         // Its own pipelines, so a look without the web draws what it always drew.
@@ -1024,7 +1026,7 @@ public final class Renderer {
                 }
                 // The massive particles only: light tracers draw no glow.
                 if settings.dustGlow > 0 && !settings.plain {
-                    var glow = SIMD4<Float>(settings.dustGlowColour, settings.dustGlow)
+                    var glow = SIMD4<Float>(settings.dustGlowColour, settings.dustGlow * glowTrim)
                     encoder.setFragmentBytes(&glow, length: MemoryLayout<SIMD4<Float>>.stride, index: 0)
                     // From inside, the glow's own pass, which can spread a near grain into a haze.
                     if deep != nil {
@@ -1045,7 +1047,7 @@ public final class Renderer {
                 drawParts(
                     encoder, massive: web.painted, tracers: traced == nil ? nil : web.tracerPainted)
                 if settings.dustGlow > 0 && !settings.plain {
-                    var glow = SIMD4<Float>(settings.dustGlowColour, settings.dustGlow)
+                    var glow = SIMD4<Float>(settings.dustGlowColour, settings.dustGlow * glowTrim)
                     encoder.setFragmentBytes(&glow, length: MemoryLayout<SIMD4<Float>>.stride, index: 0)
                     drawParts(encoder, massive: web.paintedGlow, tracers: nil)
                 }
@@ -1088,7 +1090,7 @@ public final class Renderer {
                     encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
                 }
                 if settings.dustGlow > 0 && !settings.plain {
-                    var glow = SIMD4<Float>(settings.dustGlowColour, settings.dustGlow)
+                    var glow = SIMD4<Float>(settings.dustGlowColour, settings.dustGlow * glowTrim)
                     encoder.setRenderPipelineState(torn?.webGlow ?? web.webGlow)
                     encoder.setFragmentBytes(&glow, length: MemoryLayout<SIMD4<Float>>.stride, index: 2)
                     for target in apart ?? [(web.carrier, web.tags)] {

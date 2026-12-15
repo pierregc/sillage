@@ -128,6 +128,14 @@ public struct InsideSettings: Codable, Sendable, Equatable {
     /// The distances to the nearest matter between which that trim comes in: wholly nearer than
     /// the first, not at all past the second.
     public var dustWithin: [Float] = [0.5, 2]
+    /// What a look's dust glow is multiplied by once the eye is in a disk (#562): seen whole, the
+    /// glow traces the lanes in red as a mid-infrared picture does, and from inside, where the
+    /// lanes fill the frame, it covered the starlight and the frame went red. 1, the default,
+    /// keeps it. The web's glow, the painted strands' and the grains' alike.
+    public var glowInside: Float = 1
+    /// The distances to the nearest matter between which that trim comes in, by their logarithm:
+    /// wholly nearer than the first, not at all past the second.
+    public var glowWithin: [Float] = [2, 10]
     /// The mean luminance the automatic exposure holds a frame under; 0 turns it off.
     public var exposure: Float = 0.16
     /// Seconds of video the automatic exposure is eased over.
@@ -182,6 +190,8 @@ public struct InsideSettings: Codable, Sendable, Equatable {
         dustCell = try c.value(.dustCell, or: dustCell)
         dustInside = try c.value(.dustInside, or: dustInside)
         dustWithin = try c.value(.dustWithin, or: dustWithin)
+        glowInside = try c.value(.glowInside, or: glowInside)
+        glowWithin = try c.value(.glowWithin, or: glowWithin)
         exposure = try c.value(.exposure, or: exposure)
         exposureEase = try c.value(.exposureEase, or: exposureEase)
         subframes = try c.value(.subframes, or: subframes)
@@ -249,6 +259,10 @@ public struct InsideSettings: Codable, Sendable, Equatable {
         if !(dustInside > 0 && dustInside <= 4) { return "dustInside \(dustInside): above 0, to 4" }
         if !rising(dustWithin, 2) {
             return "dustWithin \(dustWithin): two distances in kpc, the first nearer"
+        }
+        if !(glowInside >= 0 && glowInside <= 1) { return "glowInside \(glowInside): 0 to 1" }
+        if !rising(glowWithin, 2) {
+            return "glowWithin \(glowWithin): two distances in kpc, the first nearer"
         }
         if !(exposure >= 0 && exposure < 1) { return "exposure \(exposure): a mean luminance, 0 to 1" }
         if !(exposureEase >= 0 && exposureEase <= 30) { return "exposureEase \(exposureEase) s: 0 to 30" }
@@ -382,6 +396,15 @@ public struct InsideUniforms: Sendable {
         let (near, far) = (frame.settings.dustWithin[0], frame.settings.dustWithin[1])
         let t = min(max((frame.nearness - near) / (far - near), 0), 1)
         return 1 - t * t * (3 - 2 * t)
+    }
+
+    /// What the dust glow is multiplied by in this frame: `glowInside` nearer than `glowWithin`'s
+    /// near distance from matter, 1 past its far one, eased between by the nearness's logarithm.
+    public static func glowTrim(_ frame: InsideFrame) -> Float {
+        let (near, far) = (frame.settings.glowWithin[0], frame.settings.glowWithin[1])
+        let t = min(max(log(max(frame.nearness, 1e-6) / near) / log(far / near), 0), 1)
+        let depth = 1 - t * t * (3 - 2 * t)
+        return 1 - (1 - frame.settings.glowInside) * depth
     }
 
     /// `splat` is the frame's own, whose slab stack around the aim point the knots start from.

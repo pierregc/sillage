@@ -253,6 +253,13 @@ adds nothing: on the photograph's framing a flight's frame is the export's withi
   it as before. The Cartwheel's film flies with 5 and 0.5. Under a `dustWeb` the web's own
   glow is drawn once per pixel and has no haze to spread; the painted strands' grains glow
   without it too ([NGC 2207](ngc2207.md)).
+- **The dust glow from inside** (#562, Metal only): a look's `dustGlow` traces the lanes in red,
+  as a mid-infrared picture does, and seen from inside a disk, where the lanes fill the frame, it
+  covered the starlight: the automatic exposure came down seven or eight stops for it and the
+  stars went with it ([NGC 2207](ngc2207.md)). `glowInside` (1, off) multiplies every pass of the
+  glow, the web's, the painted strands' and the grains', once the eye is nearer matter than the
+  first distance of `glowWithin` (`[2, 10]` kpc), eased to nothing past the second by the
+  nearness's logarithm. NGC 2207's film flies with 0.3.
 - **Kernels that show alone**: at mid distance, past the near field, the particles of a sparse
   stretch seen face on are disks of their own, the glow's grains most of all. With `neighbours`
   (0, off, by default; the Cartwheel's film flies with 16) such a kernel is widened until it covers
