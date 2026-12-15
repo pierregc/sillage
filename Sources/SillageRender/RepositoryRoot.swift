@@ -93,9 +93,13 @@ public enum RepositoryRoot {
         if let path = locator.plistRoot, !path.isEmpty {
             candidates.append(("the app's Info.plist", URL(fileURLWithPath: path, isDirectory: true)))
         }
+        // Beside the executable, or in an app bundle's Resources: a text file in Contents/MacOS
+        // would be taken for code and keep the bundle from being signed.
         if let folder = locator.executableFolder,
-            let text = try? String(
-                contentsOf: folder.appendingPathComponent(markerName), encoding: .utf8)
+            let text = [folder, folder.deletingLastPathComponent().appendingPathComponent("Resources")]
+                .lazy.compactMap({
+                    try? String(contentsOf: $0.appendingPathComponent(markerName), encoding: .utf8)
+                }).first
         {
             let path = text.trimmingCharacters(in: .whitespacesAndNewlines)
             if !path.isEmpty {

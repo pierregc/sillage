@@ -61,10 +61,12 @@ The app: macOS 14 or later on an Apple Silicon Mac. The CUDA engine: Linux with 
 ```bash
 git clone https://github.com/pierregc/sillage.git
 cd sillage
-./scripts/dev.sh app && open .build/dev/Sillage.app
+./scripts/dev.sh install   # once: Sillage.app in ~/Applications, `sillage` in ~/.local/bin
+sillage                    # builds what changed, then opens the app
 ```
 
-The same script runs the tests, the headless renderer and the night pipeline; Xcode is not
+Keep the app in the Dock from `~/Applications`. `sillage <command>` is `./scripts/dev.sh
+<command>`, which runs the tests, the headless renderer and the night pipeline; Xcode is not
 needed.
 
 ## How it works
