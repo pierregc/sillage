@@ -119,32 +119,88 @@ extension DustWeb {
         }
     }
 
+    /// What the dust thrown out of its lanes and broken across them reads of a frame (#571);
+    /// mirrors `TornUniforms` in `Shaders`.
+    struct TornUniforms {
+        var shape: SIMD4<Float>
+        var norm: SIMD4<Float>
+
+        init(_ settings: RenderSettings, galaxies: Int, torn: Torn) {
+            shape = SIMD4(
+                max(settings.dustClumps, 0), max(settings.dustSpurs, 0),
+                max(settings.dustSpurs, 0) * tornCarry, Float(galaxies))
+            norm = SIMD4(torn.mean, 1 / max(torn.spread, 1e-6), tornLace, tornStay)
+        }
+    }
+
+    /// The three passes that read the carried dust, when a look tears the web (#571): built the
+    /// first time one does.
+    struct Torn {
+        let resolve: MTLRenderPipelineState
+        let webGlow: MTLRenderPipelineState
+        let nebulaGlow: MTLRenderPipelineState
+        let tile: MTLTexture
+        /// The baked clumps' mean and spread.
+        let mean: Float
+        let spread: Float
+
+        init(library: MTLLibrary, device: MTLDevice) throws {
+            func pipeline(_ fragment: String, writing target: Int) throws -> MTLRenderPipelineState {
+                try Renderer.additive(
+                    "webResolveVertex", fragment, writing: target, attachments: 2, format: .rgba16Float,
+                    library: library, device: device)
+            }
+            resolve = try pipeline("tornResolveFragment", writing: 1)
+            webGlow = try pipeline("tornGlowFragment", writing: 0)
+            nebulaGlow = try pipeline("tornNebulaFragment", writing: 0)
+            let baked = try DustWeb.tile(
+                "bakeTorn", side: tornTexels, format: .rgba16Float, library: library, device: device)
+            tile = baked.texture
+            mean = baked.mean.x
+            spread = max(baked.mean.w - mean * mean, 0).squareRoot()
+        }
+    }
+
+    /// Whether a look tears the web.
+    static func tears(_ settings: RenderSettings) -> Bool {
+        settings.dustClumps > 0 || settings.dustSpurs > 0
+    }
+
     private static let lock = NSLock()
-    nonisolated(unsafe) private static var laces: [ObjectIdentifier: (texture: MTLTexture, mean: Float)] =
+    nonisolated(unsafe) private static var tiles: [String: (texture: MTLTexture, mean: SIMD4<Float>)] =
         [:]
 
     /// The lace, baked once per device and kept for as long as the process runs: it is static
     /// in each copy's own frame, so a pixel reads it in two filtered samples where it used to
-    /// evaluate ninety hashes for every grain over it. Baked under the lock and waited for, so
-    /// no renderer ever samples it half written.
+    /// evaluate ninety hashes for every grain over it.
     static func lace(library: MTLLibrary, device: MTLDevice) throws -> (
         texture: MTLTexture, mean: Float
     ) {
+        let baked = try tile(
+            "bakeLace", side: laceTexels, format: .r16Float, library: library, device: device)
+        return (baked.texture, baked.mean.x)
+    }
+
+    /// A tile `kernel` bakes, with its mipmaps and its mean. Baked under the lock and waited for,
+    /// so no renderer ever samples it half written.
+    private static func tile(
+        _ kernel: String, side: Int, format: MTLPixelFormat, library: MTLLibrary, device: MTLDevice
+    ) throws -> (texture: MTLTexture, mean: SIMD4<Float>) {
         lock.lock()
         defer { lock.unlock() }
-        if let held = laces[ObjectIdentifier(device)] { return held }
-        guard let function = library.makeFunction(name: "bakeLace") else {
-            throw RenderError.pipelineCreation("missing kernel bakeLace")
+        let key = "\(kernel) \(UInt(bitPattern: ObjectIdentifier(device).hashValue))"
+        if let held = tiles[key] { return held }
+        guard let function = library.makeFunction(name: kernel) else {
+            throw RenderError.pipelineCreation("missing kernel \(kernel)")
         }
         let pipeline: MTLComputePipelineState
         do {
             pipeline = try device.makeComputePipelineState(function: function)
         } catch {
-            throw RenderError.pipelineCreation("bakeLace: \(error)")
+            throw RenderError.pipelineCreation("\(kernel): \(error)")
         }
-        let side = laceTexels
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: .r16Float, width: side, height: side, mipmapped: true)
+            pixelFormat: format, width: side, height: side, mipmapped: true)
         descriptor.usage = [.shaderRead, .shaderWrite]
         descriptor.storageMode = .private
         guard let texture = device.makeTexture(descriptor: descriptor),
@@ -170,8 +226,10 @@ extension DustWeb {
         blit.endEncoding()
         buffer.commit()
         buffer.waitUntilCompleted()
-        let mean = Float(Float16(bitPattern: readback.contents().load(as: UInt16.self)))
-        laces[ObjectIdentifier(device)] = (texture, mean)
+        let texel = readback.contents().bindMemory(to: Float16.self, capacity: 4)
+        var mean = SIMD4<Float>()
+        for i in 0..<(format == .r16Float ? 1 : 4) { mean[i] = Float(texel[i]) }
+        tiles[key] = (texture, mean)
         return (texture, mean)
     }
 }

@@ -70,6 +70,15 @@ public struct RenderLook: Sendable, Equatable {
     /// by its rotation and renewed before the shear winds it up (#173, docs/notes/dust-web.md).
     /// Zero, the default, draws the dust as its grains and the painted strands give it.
     public var dustWeb: Float
+    /// How hard the web is broken into shells and clumps across its lanes (#571): the spread of the
+    /// dust's natural logarithm, its mean kept, so at 1 a quarter of a lane is left under a third of
+    /// its dust and the rest gathers in knots. Zero, the default, leaves the web's filaments whole.
+    /// Metal only.
+    public var dustClumps: Float
+    /// How far the web's dust is thrown out of its lanes into the gaps between two arms, in kpc, in
+    /// ragged edges and spurs across the rotation (#571). Zero, the default, leaves each lane its
+    /// own width. Metal only.
+    public var dustSpurs: Float
     /// How brightly the dust glows, as the PAH and warm grains do in a mid-infrared picture,
     /// in `dustGlowColour`, on top of what it absorbs. Zero, the default, draws no glow.
     public var dustGlow: Float
@@ -166,6 +175,8 @@ public struct RenderLook: Sendable, Equatable {
         columnSmoothing: Float = 0,
         glint: Float = 1,
         dustWeb: Float = 0,
+        dustClumps: Float = 0,
+        dustSpurs: Float = 0,
         dustGlow: Float = 0,
         dustGlowColour: SIMD3<Float> = SIMD3(1, 0.26, 0.24),
         nebulae: Float = 0,
@@ -214,6 +225,8 @@ public struct RenderLook: Sendable, Equatable {
         self.columnSmoothing = columnSmoothing
         self.glint = glint
         self.dustWeb = dustWeb
+        self.dustClumps = dustClumps
+        self.dustSpurs = dustSpurs
         self.dustGlow = dustGlow
         self.dustGlowColour = dustGlowColour
         self.nebulae = nebulae
@@ -272,6 +285,8 @@ public struct RenderLook: Sendable, Equatable {
         out.columnSmoothing = f(a.columnSmoothing, b.columnSmoothing)
         out.glint = f(a.glint, b.glint)
         out.dustWeb = f(a.dustWeb, b.dustWeb)
+        out.dustClumps = f(a.dustClumps, b.dustClumps)
+        out.dustSpurs = f(a.dustSpurs, b.dustSpurs)
         out.dustGlow = f(a.dustGlow, b.dustGlow)
         out.dustGlowColour = SIMD3(
             f(a.dustGlowColour.x, b.dustGlowColour.x), f(a.dustGlowColour.y, b.dustGlowColour.y),
@@ -403,6 +418,8 @@ extension RenderLook: Codable {
             columnSmoothing: try c.value(.columnSmoothing, or: d.columnSmoothing),
             glint: try c.value(.glint, or: d.glint),
             dustWeb: try c.value(.dustWeb, or: d.dustWeb),
+            dustClumps: try c.value(.dustClumps, or: d.dustClumps),
+            dustSpurs: try c.value(.dustSpurs, or: d.dustSpurs),
             dustGlow: try c.value(.dustGlow, or: d.dustGlow),
             dustGlowColour: try c.value(.dustGlowColour, or: d.dustGlowColour),
             nebulae: try c.value(.nebulae, or: d.nebulae),
