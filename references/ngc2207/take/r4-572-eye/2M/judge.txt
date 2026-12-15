@@ -1,0 +1,57 @@
+    301.7 Myr  total 0.422  gates +++-
+    304.9 Myr  total 0.418  gates +++-
+    308.1 Myr  total 0.414  gates +++-
+    311.2 Myr  total 0.416  gates +++-
+    314.4 Myr  total 0.420  gates +++-
+    317.6 Myr  total 0.415  gates +++-
+    320.7 Myr  total 0.413  gates +++-
+    323.9 Myr  total 0.410  gates +++-
+    327.1 Myr  total 0.413  gates +++-
+    330.2 Myr  total 0.405  gates +++-
+    333.4 Myr  total 0.402  gates +++-
+    336.6 Myr  total 0.400  gates +++-
+    339.7 Myr  total 0.399  gates +++-
+    342.9 Myr  total 0.394  gates +++-
+    346.1 Myr  total 0.387  gates +++-
+    349.2 Myr  total 0.385  gates +++-
+    352.4 Myr  total 0.386  gates +++-
+    355.6 Myr  total 0.383  gates +++-
+    358.8 Myr  total 0.393  gates +++-
+    361.9 Myr  total 0.396  gates +++-
+    365.1 Myr  total 0.404  gates +++-
+    368.2 Myr  total 0.408  gates +++-
+    371.4 Myr  total 0.424  gates +++-
+    374.6 Myr  total 0.438  gates +++-
+    377.8 Myr  total 0.464  gates +++-
+    380.9 Myr  total 0.488  gates +++-
+    384.1 Myr  total 0.504  gates +++-
+    387.3 Myr  total 0.512  gates +++-
+    390.4 Myr  total 0.522  gates +++-
+    393.6 Myr  total 0.530  gates +++-
+    396.8 Myr  total 0.546  gates +++-
+    399.9 Myr  total 0.559  gates ++++
+    403.1 Myr  total 0.586  gates ++++
+    406.3 Myr  total 0.574  gates ++++
+    409.4 Myr  total 0.563  gates ++++
+    412.6 Myr  total 0.572  gates ++++
+    415.8 Myr  total 0.553  gates +++-
+    418.9 Myr  total 0.533  gates +++-
+    422.1 Myr  total 0.507  gates +++-
+    425.3 Myr  total 0.495  gates +-+-
+    428.4 Myr  total 0.489  gates +-+-
+    431.6 Myr  total 0.496  gates +-+-
+    434.8 Myr  total 0.489  gates +-+-
+    437.9 Myr  total 0.461  gates +-+-
+b7: 403.1 Myr, 282.1 Myr after the first passage, frame 127
+  view  elevation 90.00  azimuth 0.00  roll 11.90  (tilted 0.0, rolled 0.0 from the held view)
+  gate 1 spin    pass   NGC 2207 -0.95, IC 2163 +0.88   (motion: -8.47 and +3.98 deg a frame)
+  gate 2 behind  pass   IC 2163 behind by +1.4 kpc
+  gate 3 orbit   pass   turned +122 deg on the picture, PA 332 at the passage, 94 now, orbit 14 deg from face on (ccw)
+  gate 4 nuclei  pass   IC 2163 0.79 kpc from its mark
+  outline 0.618  arms 0.560  IC 2163 0.541  zones 0.382  luminosity 0.938 (ratio 0.57)   total 0.586
+  arms on the stars: m2 share 0.59/0.60  pitch +14/+16  phase 105/101  width 1.69/3.53 kpc  extent 10.4/10.4 kpc  -> 0.80
+  arms on the gas  : m2 share 0.60/0.51  pitch +13/+16  phase 100/90  width 1.29/3.06 kpc  extent 10.4/11.1 kpc  -> 0.66
+  traced arms: the take's contrast gain on them 0.13 (the picture's 0.61, in ln) -> 0.22
+  IC 2163 eye 8.2/7.8 kpc, ratio 0.26/0.87, PA 117.1/134.4; tail 9.2/11.0 kpc at PA 101.8/95.5, 3.9/4.7 wide; bridge -1.16/-0.74 dec
+  zones gas 0.59  blue 0.31  HII 0.25   (take/picture)
+  44 frames in 4 s

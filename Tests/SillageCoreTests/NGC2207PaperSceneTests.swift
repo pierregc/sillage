@@ -163,4 +163,27 @@ struct NGC2207PaperSceneTests {
         let (s, p) = (try Self.scene("struck").galaxies[1], try Self.scene("poitras").galaxies[1])
         #expect(simd_dot(Self.momentum(s), Self.momentum(p)) > cos(Float(8 * Double.pi / 180)))
     }
+
+    /// The scene of #572 is the take of #561 with IC 2163's bulge wider and its disk steadier, nothing else, and the
+    /// engine reads it with both senses kept.
+    @Test func theEyeSceneChangesOnlyIC2163sBulgeAndDisk() throws {
+        func json(_ path: String) throws -> [String: Any] {
+            let url = Self.root.appendingPathComponent("references/ngc2207/take/\(path)/scene.json")
+            return try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
+        }
+        var (eye, base) = (try json("r4-572-eye"), try json("r3-561-three-arms"))
+        var (g, h) = (eye["galaxies"] as! [[String: Any]], base["galaxies"] as! [[String: Any]])
+        #expect(g[1]["bulgeExtent"] as? Double == 0.5)
+        #expect(g[1]["toomreQ"] as? Double == 2)
+        for key in ["bulgeExtent", "toomreQ", "effectiveToomreQ"] {
+            g[1][key] = nil
+            h[1][key] = nil
+        }
+        (eye["galaxies"], base["galaxies"]) = (g, h)
+        #expect(NSDictionary(dictionary: eye).isEqual(to: base), "the rest is the take of #561's")
+        let url = Self.root.appendingPathComponent("references/ngc2207/take/r4-572-eye/scene.json")
+        let scene = try SceneFile.decoded(from: Data(contentsOf: url)).scene(particleCount: 20_000)
+        #expect(Self.momentum(scene.galaxies[0]).z < 0, "NGC 2207 turns clockwise")
+        #expect(Self.momentum(scene.galaxies[1]).z > 0, "IC 2163 turns counter-clockwise")
+    }
 }
