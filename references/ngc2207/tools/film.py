@@ -216,7 +216,7 @@ wB = 0.31
 key(TURN + 14, g(0, mid(M + 15, wB) - centres(M + 15)[0] + 120 * direction(40, -70)), g(0, mid(M + 15, wB) - centres(M + 15)[0]),
     U, myr=M + 15, fov=0.6)
 fin = mid(END, wB)
-key(TURN + 14 + max(20.0, (END - M) / 10), fin + 170 * direction(30, -80), fin, U, myr=END)
+key(TURN + 14 + min(45.0, max(20.0, (END - M) / 15)), fin + 95 * direction(30, -80), fin, U, myr=END)
 
 # lighter than the Cartwheel's, as the first film: these wide disks put most of the 8 M in the near field
 inside = {"field": [6, 14], "glowHaze": 5, "glowFade": 0.5, "stars": 24, "subframes": 2, "glowInside": 0.3, "glowWithin": [2, 10]}
