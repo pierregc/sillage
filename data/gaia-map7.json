@@ -1,0 +1,9 @@
+{
+ "name": "map7",
+ "what": "Per level-7 pixel (0.46 degrees): every source counted, its G, BP and RP fluxes summed, and the faint red and faint blue stars counted",
+ "adql": "SELECT GAIA_HEALPIX_INDEX(7, source_id) AS hpx, COUNT(*) AS n, SUM(phot_g_mean_flux) AS fg, SUM(phot_bp_mean_flux) AS fbp, SUM(phot_rp_mean_flux) AS frp, SUM(POWER(0, ABS(FLOOR(phot_g_mean_mag) - 18)) * (1 - POWER(0, FLOOR((bp_rp + 10) / 11.75)))) AS n_faint_red, SUM(POWER(0, ABS(FLOOR(phot_g_mean_mag) - 18)) * POWER(0, FLOOR((bp_rp + 10) / 11))) AS n_faint_blue FROM gaiadr3.gaia_source WHERE {range} GROUP BY hpx",
+ "archive": "https://gea.esac.esa.int/tap-server/tap",
+ "chunks": "192 chunks of level 2",
+ "fetched": "2026-12-16T11:41:25Z",
+ "seconds": 1460
+}

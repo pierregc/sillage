@@ -1,0 +1,9 @@
+{
+ "name": "bright",
+ "what": "Every star brighter than G 9: galactic position, G and BP-RP",
+ "adql": "SELECT l, b, phot_g_mean_mag AS g, bp_rp FROM gaiadr3.gaia_source WHERE phot_g_mean_mag < 9",
+ "archive": "https://gea.esac.esa.int/tap-server/tap",
+ "job": "https://gea.esac.esa.int/tap-server/tap/async/d41cd226-f93f-11f1-851e-bc97e148b76b-O",
+ "fetched": "2026-12-16T11:01:02Z",
+ "seconds": 67
+}

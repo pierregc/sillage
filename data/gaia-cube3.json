@@ -1,0 +1,10 @@
+{
+ "name": "cube3",
+ "what": "Counts and G flux per level-3 pixel (7.3 degrees), whole magnitude of G and quarter magnitude of BP-RP, in a random sample of 18,000,000 sources (random_index below it, about 1 in 100)",
+ "adql": "SELECT GAIA_HEALPIX_INDEX(3, source_id) AS hpx, FLOOR(phot_g_mean_mag) AS g, FLOOR(bp_rp * 4) AS c, COUNT(*) AS n, SUM(phot_g_mean_flux) AS fg FROM gaiadr3.gaia_source WHERE {range} GROUP BY hpx, g, c",
+ "archive": "https://gea.esac.esa.int/tap-server/tap",
+ "chunks": "9 chunks of 2,000,000 in random_index",
+ "sample": 18000000,
+ "fetched": "2026-12-16T11:22:12Z",
+ "seconds": 284
+}

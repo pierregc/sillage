@@ -1,0 +1,8 @@
+{
+ "name": "bsc",
+ "what": "Yale Bright Star Catalogue, 5th revised edition (Hoffleit & Warren 1991)",
+ "url": "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=V/50/catalog&-out.max=unlimited&-out=HR,Name,GLON,GLAT,Vmag,B-V&-out.form=|",
+ "rows": 9110,
+ "fetched": "2026-12-16T10:56:52Z",
+ "seconds": 1
+}
