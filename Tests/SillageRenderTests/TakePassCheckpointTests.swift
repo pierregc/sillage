@@ -151,14 +151,17 @@ extension CheckpointTests {
         #expect(full.drift == 0 && full.checkedFrames == 4)
     }
 
-    /// A run that measures is refused with a checkpoint rather than half saved, and an
-    /// exploration has none.
+    /// A run that measures is not half saved: a hires of one takes no checkpoint unless one is
+    /// asked for (#436), and is refused when one is. An exploration has none.
     @Test func aMeasuringRunDoesNotCheckpoint() throws {
         let folder = try FullPassTrackTests.explored()
         defer { try? FileManager.default.removeItem(at: folder.batch.deletingLastPathComponent()) }
         let density = folder.url.appendingPathComponent("density.png").path
+        let measuring = ["--particles", "3000", "--density", density]
+        let plan = try folder.hiresArguments(asked(folder, measuring), maximumParticles: 1_000_000_000)
+        #expect(!plan.arguments.contains("--checkpoint"))
         #expect {
-            try hires(folder, ["--particles", "3000", "--density", density])
+            try hires(folder, measuring + ["--checkpoint-every", "60"])
         } throws: { error in
             "\(error)".contains("--density")
         }
