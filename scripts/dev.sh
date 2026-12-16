@@ -119,6 +119,20 @@ SWIFT
         -o "$BUILD/tests"
 }
 
+# The macOS SDK declares @State as a macro as well as a property wrapper, and the Command Line
+# Tools lack the SwiftUIMacros plugin that expands it. A typealias is only ever the wrapper, so
+# the app is compiled, and typechecked by `strict`, from a copy of its sources that names the
+# wrapper through one. Prints the folder of the copy.
+app_sources() {
+    local src="$BUILD/app-src"
+    rm -rf "$src" && mkdir -p "$src"
+    for f in "$ROOT"/Sources/SillageApp/*.swift; do
+        sed -E 's/@State([^A-Za-z]|$)/@PlainState\1/g' "$f" > "$src/$(basename "$f")"
+    done
+    printf 'import SwiftUI\ntypealias PlainState<Value> = SwiftUI.State<Value>\n' > "$src/PlainState.swift"
+    echo "$src"
+}
+
 build_app() {
     build_render
     local app="$BUILD/Sillage.app" key
@@ -128,15 +142,8 @@ build_app() {
         return
     fi
     stale app
-    # The macOS SDK declares @State as a macro as well as a property wrapper, and the Command Line
-    # Tools lack the SwiftUIMacros plugin that expands it. A typealias is only ever the wrapper,
-    # so the app is compiled from a copy of its sources that names the wrapper through one.
-    local src="$BUILD/app-src"
-    rm -rf "$src" && mkdir -p "$src"
-    for f in "$ROOT"/Sources/SillageApp/*.swift; do
-        sed -E 's/@State([^A-Za-z]|$)/@PlainState\1/g' "$f" > "$src/$(basename "$f")"
-    done
-    printf 'import SwiftUI\ntypealias PlainState<Value> = SwiftUI.State<Value>\n' > "$src/PlainState.swift"
+    local src
+    src="$(app_sources)"
     swiftc -O -I "$BUILD" -L "$BUILD" -lSillageCore -lSillageRender -parse-as-library \
         -Xlinker -rpath -Xlinker @executable_path \
         "$src"/*.swift -o "$BUILD/Sillage"
@@ -237,7 +244,7 @@ strict_concurrency() {
         "$ROOT"/Sources/SillageRender/*.swift
     swiftc -typecheck -strict-concurrency=complete -swift-version 6 \
         -I "$BUILD" -L "$BUILD" -lSillageCore -lSillageRender -parse-as-library \
-        "$ROOT"/Sources/SillageApp/*.swift
+        "$(app_sources)"/*.swift
 }
 
 # The CUDA engine's Swift (#273) typechecks here against the C API's header, plain C: its
