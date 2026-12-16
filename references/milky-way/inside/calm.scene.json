@@ -1,0 +1,76 @@
+{
+  "centerSoftening" : 1.2,
+  "galaxies" : [
+    {
+      "armCount" : 3,
+      "armIrregularity" : 0.75,
+      "armMassContrast" : 0.4241334,
+      "armPitch" : 0.21,
+      "armStreaming" : 1,
+      "armStrength" : 0.74,
+      "bulgeExtent" : 0.1,
+      "bulgeFlattening" : 0.83204764,
+      "bulgeFraction" : 0.14,
+      "clumpiness" : 0.04014253,
+      "diskMassFraction" : 0.22,
+      "diskScaleLength" : 5.2,
+      "diskThickness" : 0.23575719,
+      "diskTruncation" : 4,
+      "dissipationTime" : 283.19507,
+      "dustFraction" : 0.23869343,
+      "dustMassFraction" : 0.11572,
+      "effectiveToomreQ" : 1.8113304,
+      "haloExtent" : 11.7,
+      "haloParticleRatio" : 1.5,
+      "inclination" : 0,
+      "kind" : "spiral",
+      "massLopsidedness" : 0.03,
+      "name" : "NGC 2207",
+      "outskirtFraction" : 0.12,
+      "particleShare" : 1,
+      "patternShare" : 0.9,
+      "position" : [
+        0,
+        0,
+        0
+      ],
+      "positionAngle" : 0,
+      "potential" : {
+        "mass" : 29.18,
+        "profile" : "hernquist",
+        "scaleRadius" : 25.18
+      },
+      "spin" : "retrograde",
+      "starFormingFraction" : 0.05,
+      "toomreQ" : 1.3523548,
+      "velocity" : [
+        0,
+        0,
+        0
+      ],
+      "velocityDispersion" : 0.05,
+      "youngClumpiness" : 0.47490472
+    }
+  ],
+  "name" : "NGC 2207 alone, a calm disk (#588)",
+  "openingAngle" : 0.9,
+  "seed" : 2,
+  "solver" : "barnesHut",
+  "starFormationRule" : {
+    "compressionBoost" : 0,
+    "compressionFloor" : 45,
+    "densityShare" : 12,
+    "gasCell" : 1024,
+    "thresholdDensity" : 0.001
+  },
+  "stickyGas" : {
+    "cellGas" : 64,
+    "crossing" : 0,
+    "jeans" : 2,
+    "rate" : 0.25,
+    "reach" : 2,
+    "soundSpeed" : 10
+  },
+  "timeStepScale" : 7,
+  "version" : 1
+}
