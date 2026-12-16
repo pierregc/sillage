@@ -1,0 +1,98 @@
+{
+ "myr": 400.75,
+ "take": "~/claude-workspace/ngc2207/c562/G8M",
+ "views": [
+  {
+   "at": 0,
+   "view": "turn-00",
+   "degrees": 0.0,
+   "what": "Earth's view"
+  },
+  {
+   "at": 1,
+   "view": "turn-01",
+   "degrees": 28.5,
+   "what": "between"
+  },
+  {
+   "at": 2,
+   "view": "turn-02",
+   "degrees": 57.1,
+   "what": "between"
+  },
+  {
+   "at": 3,
+   "view": "turn-03",
+   "degrees": 85.6,
+   "what": "edge-on NGC 2207"
+  },
+  {
+   "at": 4,
+   "view": "turn-04",
+   "degrees": 113.8,
+   "what": "between"
+  },
+  {
+   "at": 5,
+   "view": "turn-05",
+   "degrees": 142.0,
+   "what": "edge-on IC 2163"
+  },
+  {
+   "at": 6,
+   "view": "turn-06",
+   "degrees": 183.2,
+   "what": "between"
+  },
+  {
+   "at": 7,
+   "view": "turn-07",
+   "degrees": 224.4,
+   "what": "between"
+  },
+  {
+   "at": 8,
+   "view": "turn-08",
+   "degrees": 265.6,
+   "what": "edge-on NGC 2207, other side"
+  },
+  {
+   "at": 9,
+   "view": "turn-09",
+   "degrees": 291.8,
+   "what": "between"
+  },
+  {
+   "at": 10,
+   "view": "turn-10",
+   "degrees": 318.0,
+   "what": "edge-on IC 2163, other side"
+  },
+  {
+   "at": 11,
+   "view": "turn-11",
+   "degrees": 339.0,
+   "what": "between"
+  },
+  {
+   "at": 12,
+   "view": "close-0",
+   "what": "arm from the film at 1:40"
+  },
+  {
+   "at": 13,
+   "view": "close-1",
+   "what": "arm from 0.3 kpc"
+  },
+  {
+   "at": 14,
+   "view": "close-2",
+   "what": "along the dust layer"
+  },
+  {
+   "at": 15,
+   "view": "close-3",
+   "what": "inside IC 2163"
+  }
+ ]
+}
