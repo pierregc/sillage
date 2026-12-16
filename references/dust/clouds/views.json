@@ -1,0 +1,34 @@
+{
+ "note": "The views of the cloud spike (#581): five of the baseline's, taken by their key from references/ngc2207/baseline/views.flight.json, two closer ones along the same lines of sight, where a cloud is more than a pixel and the figures of #579 can be read, and one inside a denser arm. `follow` names the galaxy a view rides with from one moment to the next. Disk axes are those `sillage-render flight <G8M> --at 400.75,419.76` prints.",
+ "take": "~/claude-workspace/ngc2207/c562/G8M",
+ "moments": [400.75, 419.76],
+ "axes": {
+  "401": [
+   {"x": [0.27, 0.94, -0.20], "y": [-0.93, 0.31, 0.21], "spin": [-0.26, -0.13, -0.96]},
+   {"x": [0.83, 0.46, 0.32], "y": [-0.55, 0.75, 0.37], "spin": [-0.07, -0.48, 0.87]}
+  ],
+  "420": [
+   {"x": [0.26, 0.94, -0.24], "y": [-0.93, 0.31, 0.19], "spin": [-0.26, -0.17, -0.95]},
+   {"x": [0.82, 0.48, 0.30], "y": [-0.56, 0.77, 0.31], "spin": [-0.08, -0.43, 0.90]}
+  ]
+ },
+ "views": [
+  {"view": "above", "what": "from above: Earth's view", "baseline": "turn-00", "key": 0},
+  {"view": "above-near", "what": "from above: NGC 2207's arms 6 kpc from its centre, 7 kpc across", "follow": 0,
+   "eye": {"galaxy": 0, "offset": [6.0, 0.0, -40.0], "disk": true},
+   "aim": {"galaxy": 0, "offset": [6.0, 0.0, 0.0], "disk": true}, "fov": 0.0984, "up": [-0.2062, 0.9785, 0.0]},
+  {"view": "grazing", "what": "grazing: the arm from the film at 1:40, 4.8 kpc off the plane", "baseline": "close-0",
+   "key": 12, "follow": 0},
+  {"view": "edge", "what": "edge on: NGC 2207, the pair 90 kpc away", "baseline": "turn-03", "key": 3},
+  {"view": "edge-near", "what": "edge on: NGC 2207's lane, 14 kpc across",
+   "eye": {"galaxy": 0, "offset": [-77.6, -45.6, 0.0], "disk": true},
+   "aim": {"galaxy": 0, "offset": [1.43, -2.63, 0.0], "disk": true}, "fov": 0.0875, "up": [0.26, 0.13, 0.96]},
+  {"view": "inside", "what": "from inside: in the mid-plane on the arm, looking along it", "baseline": "close-2",
+   "key": 14, "follow": 0},
+  {"view": "inside-ic2163", "what": "from inside: 6 kpc out in IC 2163's plane, looking at its bulge",
+   "baseline": "close-3", "key": 15},
+  {"view": "inside-arm", "what": "from inside: in NGC 2207's dust layer 6 kpc from its centre, looking along the arm", "follow": 0,
+   "eye": {"galaxy": 0, "offset": [6.0, 0.0, 0.0], "disk": true},
+   "aim": {"galaxy": 0, "offset": [4.6, 3.2, 0.0], "disk": true}, "fov": 0.9, "up": [0.26, 0.13, 0.96]}
+ ]
+}
