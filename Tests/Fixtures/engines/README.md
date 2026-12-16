@@ -17,6 +17,16 @@ bit, and `TreeLayoutTests` requires it of the portable `BarnesHutTree`, on Linux
 that changes them on purpose regenerates them and says so; the tolerances of the other engines
 are in `docs/notes/one-kernel-source.md`.
 
+The bits of the inside frames and of the black hole's (`../hole`) also move with code that never
+runs for them, because Metal compiles its libraries with fast maths and a function's arithmetic
+follows what is compiled around it (#444): a branch added to `webResolveFragment` that the frame
+never takes (#506, c47a007) moved three bytes of `inside-2.00s.rgba` by one level, and the first
+function constant of `Shaders.source` (#478, cd4a8f4) moved the hole's run in its last bits.
+When one of these tests fails after a change that does not touch what it draws, bisect it
+(`sillage-render fixtures` and `hole-fixtures` into a scratch folder at each commit, compared
+with the files here) before calling it a bug, and regenerate once the change is known to be only
+that.
+
 ## The level order
 
 Metal lays the cells of one level out in an order that changes from run to run (the blocks of
