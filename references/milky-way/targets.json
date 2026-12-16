@@ -1,0 +1,299 @@
+{
+ "version": 1,
+ "images": [
+  {
+   "id": "eso0932a",
+   "what": "The Milky Way, whole sky: photographic mosaic (GigaGalaxy Zoom, 2009), the original TIFF",
+   "file": "eso0932a.tif",
+   "url": "https://cdn.eso.org/images/original/eso0932a.tif",
+   "page": "https://www.eso.org/public/images/eso0932a/",
+   "size": [
+    6000,
+    3000
+   ],
+   "projection": "equirect",
+   "credit": "ESO/S. Brunier",
+   "licence": "CC BY 4.0",
+   "scored": true,
+   "stars": true
+  },
+  {
+   "id": "eso0932a-jpg",
+   "what": "The same picture, ESO's large JPEG: the slot eso0932a of references/dust",
+   "file": "eso0932a.jpg",
+   "url": "https://cdn.eso.org/images/large/eso0932a.jpg",
+   "page": "https://www.eso.org/public/images/eso0932a/",
+   "size": [
+    6000,
+    3000
+   ],
+   "projection": "equirect",
+   "credit": "ESO/S. Brunier",
+   "licence": "CC BY 4.0",
+   "scored": false
+  },
+  {
+   "id": "gaia-colour",
+   "what": "The colour of the sky from Gaia's Early Data Release 3, equirectangular, 4k: the total flux and the colour of 1.8 billion stars per pixel",
+   "file": "Gaia_EDR3_flux_cartesian_4k.png",
+   "url": "https://sci.esa.int/documents/33580/35361/Gaia_EDR3_flux_cartesian_4k.png/4648ec09-6c63-47a5-d0da-3ab3e0b42afe?version=1.0&t=1606986362680&download=true",
+   "page": "https://sci.esa.int/web/gaia/-/the-colour-of-the-sky-from-gaia-s-early-data-release-3-equirectangular-projection",
+   "size": [
+    4000,
+    2000
+   ],
+   "projection": "equirect",
+   "credit": "ESA/Gaia/DPAC. Acknowledgement: A. Moitinho",
+   "licence": "CC BY-SA 3.0 IGO",
+   "scored": true,
+   "stars": false
+  },
+  {
+   "id": "gaia-colour-16k",
+   "what": "The same map at 16k (247 MB, too large for the assets branch: fetched from ESA)",
+   "file": "Gaia_EDR3_flux_cartesian_16k.png",
+   "url": "https://sci.esa.int/documents/33580/35361/Gaia_EDR3_flux_cartesian_16k.png/f116e989-fc70-0dac-e453-f1f2141420be?version=1.0&t=1606986368242&download=true",
+   "page": "https://sci.esa.int/web/gaia/-/the-colour-of-the-sky-from-gaia-s-early-data-release-3-equirectangular-projection",
+   "size": [
+    16000,
+    8000
+   ],
+   "projection": "equirect",
+   "credit": "ESA/Gaia/DPAC. Acknowledgement: A. Moitinho",
+   "licence": "CC BY-SA 3.0 IGO",
+   "scored": false,
+   "assets": false
+  },
+  {
+   "id": "gaia-density",
+   "what": "The density of stars from Gaia's Early Data Release 3, equirectangular, 8k: sources per pixel, grey",
+   "file": "Gaia_EDR3_nsrc_cartesian_8k.png",
+   "url": "https://sci.esa.int/documents/33580/35361/Gaia_EDR3_nsrc_cartesian_8k.png/bb953caf-b320-3e4c-3f49-f9414129855e?version=1.0&t=1606927839520&download=true",
+   "page": "https://sci.esa.int/web/gaia/-/the-density-of-stars-from-gaia-s-early-data-release-3-equirectangular-projection",
+   "size": [
+    8000,
+    4000
+   ],
+   "projection": "equirect",
+   "credit": "ESA/Gaia/DPAC. Acknowledgement: A. Moitinho and M. Barros",
+   "licence": "CC BY-SA 3.0 IGO",
+   "scored": false
+  },
+  {
+   "id": "gaia-linear",
+   "what": "Gaia DR3's catalogue drawn in linear light: the sources fainter than G 9 as a glow (summed fluxes per 0.46 degree pixel, interpolated), the 177 427 brighter as points, colour from BP-RP with the Sun's white; white at the band's 99.5th centile, no stretch",
+   "file": "gaia-linear.png",
+   "made_by": "tools/catalogue.py --render",
+   "size": [
+    3600,
+    1800
+   ],
+   "projection": "equirect",
+   "credit": "Drawn from ESA/Gaia/DPAC data",
+   "licence": "Gaia data: free with acknowledgement (ESA/Gaia/DPAC)",
+   "scored": false,
+   "stars": true
+  }
+ ],
+ "figures": {
+  "band_width_inner": {
+   "what": "full width at half maximum of the band, degrees, |l| < 60 (stars removed, floor subtracted)",
+   "references": {
+    "eso0932a": 7.0,
+    "gaia-colour": 10.0
+   },
+   "tolerance": 1.7
+  },
+  "band_width_outer": {
+   "what": "the same towards the anticentre, |l| > 120",
+   "references": {
+    "eso0932a": 11.6,
+    "gaia-colour": 24.5
+   },
+   "tolerance": 6.45
+  },
+  "centre_contrast": {
+   "what": "log10 of the band's light at |l| < 30 over that at |l - 180| < 30, |b| < 10, floor subtracted",
+   "references": {
+    "eso0932a": 0.7254,
+    "gaia-colour": 0.5502
+   },
+   "tolerance": 0.1276
+  },
+  "plane_to_pole": {
+   "what": "log10 of the light at |b| < 5 over that at |b| > 60",
+   "references": {
+    "eso0932a": 1.4416,
+    "gaia-colour": 1.8709
+   },
+   "tolerance": 0.3313
+  },
+  "band_level": {
+   "what": "display value (sRGB, 0 to 1) of the band's median, |b| < 5",
+   "references": {
+    "eso0932a": 0.2269,
+    "gaia-colour": 0.5314
+   },
+   "tolerance": 0.1522
+  },
+  "pole_level": {
+   "what": "display value of the median sky at |b| > 60",
+   "references": {
+    "eso0932a": 0.0275,
+    "gaia-colour": 0.0325
+   },
+   "tolerance": 0.01
+  },
+  "dark_share": {
+   "what": "share of the band (|b| < 15, where the band's light is over a quarter of its peak) dimmed under half its envelope",
+   "references": {
+    "eso0932a": 0.3002,
+    "gaia-colour": 0.0753
+   },
+   "tolerance": 0.1125
+  },
+  "dark_depth": {
+   "what": "median optical depth of the dimmed places, ln(envelope / light)",
+   "references": {
+    "eso0932a": 0.9981,
+    "gaia-colour": 0.9075
+   },
+   "tolerance": 0.1906
+  },
+  "dark_size": {
+   "what": "area of the dark cloud holding the median dimmed pixel, square degrees (log10)",
+   "references": {
+    "eso0932a": 2.0032,
+    "gaia-colour": 1.1594
+   },
+   "tolerance": 0.4219
+  },
+  "dark_largest": {
+   "what": "share of the dimmed area in the largest cloud",
+   "references": {
+    "eso0932a": 0.1762,
+    "gaia-colour": 0.1966
+   },
+   "tolerance": 0.05
+  },
+  "dark_slope": {
+   "what": "slope of the number of clouds larger than A against A, 0.1 to 10 square degrees (log-log)",
+   "references": {
+    "eso0932a": -0.7706,
+    "gaia-colour": -0.6328
+   },
+   "tolerance": 0.1403
+  },
+  "cluster_blue_1": {
+   "what": "log10 excess variance of the bright blue stars in 1 degree cells",
+   "references": {
+    "eso0932a": 0.1175
+   },
+   "tolerance": 0.1
+  },
+  "cluster_blue_4": {
+   "what": "the same in 4 degree cells",
+   "references": {
+    "eso0932a": -0.3976
+   },
+   "tolerance": 0.1
+  },
+  "cluster_red_1": {
+   "what": "log10 excess variance of the bright red stars in 1 degree cells",
+   "references": {
+    "eso0932a": -0.4683
+   },
+   "tolerance": 0.1
+  },
+  "cluster_glow_1": {
+   "what": "log10 excess variance of the red glow (stars removed) in 1 degree cells",
+   "references": {
+    "eso0932a": -0.0805,
+    "gaia-colour": -0.6712
+   },
+   "tolerance": 0.2954
+  },
+  "cluster_glow_4": {
+   "what": "the same in 4 degree cells",
+   "references": {
+    "eso0932a": -0.2216,
+    "gaia-colour": -0.8195
+   },
+   "tolerance": 0.2989
+  },
+  "blue_over_glow": {
+   "what": "log10 of the bright blue stars' excess variance over the glow's, 2 degree cells",
+   "references": {
+    "eso0932a": -0.0073
+   },
+   "tolerance": 0.1
+  },
+  "star_span": {
+   "what": "log10 of the 10th brightest star's flux over the 10 000th's, as the picture draws them",
+   "references": {
+    "eso0932a": 1.0048
+   },
+   "tolerance": 0.201
+  },
+  "top100_share": {
+   "what": "share of the whole sky's light (floor subtracted) carried by the 100 brightest stars",
+   "references": {
+    "eso0932a": 0.0032
+   },
+   "tolerance": 0.002
+  },
+  "point_share": {
+   "what": "share of the band's light (|b| < 15) in point stars",
+   "references": {
+    "eso0932a": 0.1697
+   },
+   "tolerance": 0.0339
+  },
+  "colour_plane": {
+   "what": "colour of the light at |b| < 5, 2.5 log10(red / blue) on linear light",
+   "references": {
+    "eso0932a": 0.0508,
+    "gaia-colour": 0.3862
+   },
+   "tolerance": 0.1677
+  },
+  "colour_gradient": {
+   "what": "colour at |b| < 5 minus colour at 15 < |b| < 30",
+   "references": {
+    "eso0932a": 0.0496,
+    "gaia-colour": 0.7105
+   },
+   "tolerance": 0.3305
+  },
+  "colour_centre": {
+   "what": "colour at |l| < 30 minus colour at |l - 180| < 30, |b| < 10",
+   "references": {
+    "eso0932a": 0.2501,
+    "gaia-colour": 0.6984
+   },
+   "tolerance": 0.2242
+  },
+  "colour_spread": {
+   "what": "spread of the brightest 5000 stars' colours, the 84th minus the 16th centile",
+   "references": {
+    "eso0932a": 0.4157
+   },
+   "tolerance": 0.1
+  },
+  "colour_bright": {
+   "what": "median colour of the 100 brightest stars minus that of ranks 1000 to 5000",
+   "references": {
+    "eso0932a": -0.0082
+   },
+   "tolerance": 0.1
+  },
+  "colour_variety": {
+   "what": "spread of the glow's colour over the band's 1 degree cells, the 84th minus the 16th centile",
+   "references": {
+    "eso0932a": 0.4059,
+    "gaia-colour": 0.6945
+   },
+   "tolerance": 0.1443
+  }
+ }
+}
