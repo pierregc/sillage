@@ -9,6 +9,8 @@
 #   turn-lanes.mp4                       the whole turn at 1080p, time frozen (with `turn` or `all`)
 # Each heavy step takes the GPU lock (scripts/gpu-lock.sh). Options after the third word go to
 # every export, e.g. --preset 1080p for a quick check. SILLAGE_RENDER picks another binary.
+# VOLUME=1 draws the same views with the dust's volume along the view (#582): the two looks with
+# `dustVolume` beside this script.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
@@ -18,6 +20,10 @@ R="${SILLAGE_RENDER:-$ROOT/.build/dev/sillage-render}"
 LOCK="$ROOT/scripts/gpu-lock.sh"
 LANES="$ROOT/references/ngc2207/ngc2207-webb-lanes.look.json"
 VISIBLE="$HERE/visible.look.json"
+if [ -n "${VOLUME:-}" ]; then
+    LANES="$HERE/lanes-volume.look.json"
+    VISIBLE="$HERE/visible-volume.look.json"
+fi
 mkdir -p "$OUT"
 
 if [ "$WHAT" = stills ] || [ "$WHAT" = all ]; then

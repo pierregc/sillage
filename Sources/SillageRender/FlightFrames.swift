@@ -301,7 +301,7 @@ public final class FlightFrames {
                 framing: framing, at: frame)
         else { throw RecordingFile.Failure.truncated }
         let settings = styling.settings
-        let within = InsideFrame(
+        var within = InsideFrame(
             settings: flight.inside,
             nearness: Nearness.distance(from: shot.camera.eye, to: points, count: stage.drawnCount),
             matter: MatterDepth.knots(
@@ -310,6 +310,13 @@ public final class FlightFrames {
                 dust: flight.inside.dustSlabs > 0 ? (take.particles.component, flight.inside.dustSlabs) : nil)
                 ?? [],
             look: flight.look(atSeconds: seconds))
+        // The depths the dust's volume spans, round the grains in the frame (#582).
+        if DustVolume.layers(look: settings.dustVolume, inside: flight.inside) > 0 {
+            within.volume =
+                DustVolume.span(
+                    camera: shot.camera, aspectRatio: Float(settings.width) / Float(max(settings.height, 1)),
+                    points: points, count: stage.drawnCount, components: take.particles.component) ?? []
+        }
         stage.inside = within
         stage.skyTurn = .zero
         var views = [shot.camera]

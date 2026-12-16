@@ -62,6 +62,8 @@ extension LookFile {
         settings.youngWidth = look.youngWidth
         settings.knotWidth = look.knotWidth
         settings.dustWidth = look.dustWidth
+        settings.dustVolume = look.dustVolume
+        settings.dustVolumeGlow = look.dustVolumeGlow
         settings.sky = sky
         settings.dither = max(dither ?? 0, 0)
         return settings

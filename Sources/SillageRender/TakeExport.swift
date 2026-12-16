@@ -761,7 +761,7 @@ public final class TakeExport {
             let drawn = take.particles.visibleCount > 0 ? take.particles.visibleCount : take.particles.count
             let points = UnsafeRawPointer(positions.contents())
             let settings = renderer.settings
-            let within = InsideFrame(
+            var within = InsideFrame(
                 settings: flight.inside,
                 nearness: Nearness.distance(from: shot.camera.eye, to: points, count: drawn),
                 matter: MatterDepth.knots(
@@ -770,6 +770,14 @@ public final class TakeExport {
                     dust: flight.inside.dustSlabs > 0
                         ? (take.particles.component, flight.inside.dustSlabs) : nil) ?? [],
                 look: flight.look(atSeconds: seconds))
+            // The depths the dust's volume spans, round the grains in the frame (#582).
+            if DustVolume.layers(look: settings.dustVolume, inside: flight.inside) > 0 {
+                within.volume =
+                    DustVolume.span(
+                        camera: shot.camera,
+                        aspectRatio: Float(settings.width) / Float(max(settings.height, 1)),
+                        points: points, count: drawn, components: take.particles.component) ?? []
+            }
             renderer.inside = within
             if interval > 0 {
                 views = flight.cameras(

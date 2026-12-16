@@ -99,6 +99,15 @@ enum Shaders {
             float starYoungK;
             /// The galaxy a dust screen draws, plus one; 0 for none (#506).
             float screenGalaxy;
+            #if defined(SILLAGE_DUST_VOLUME) || !defined(__METAL_VERSION__)
+            /// The dust's volume along the view (#582): its layers, 0 for none; the logarithm of
+            /// the view depth its first layer starts at, and the layers a unit of that logarithm
+            /// spans; and the share of the dust standing in front of it that dims the dust's glow.
+            float volumeLayers;
+            float volumeNear;
+            float volumeScale;
+            float volumeGlow;
+            #endif
         };
         #endif
 
@@ -768,6 +777,11 @@ enum Shaders {
         // The slabs a grain writes into. Soft, it is spread over a slab's depth, half either
         // side of where it stands, so nothing switches when a boundary passes through a lane.
         SHARED half4 insideDustSlabs(float x, constant InsideUniforms &i) {
+            #if defined(SILLAGE_DUST_VOLUME) || !defined(__METAL_VERSION__)
+            // Under the dust's volume (#582) the slabs order nothing: all of a grain's dust goes
+            // into the first, the target keeping the amount and the volume the order.
+            if (i.volumeLayers > 0.0f) { return half4(half(1.0f), half(0.0f), half(0.0f), half(0.0f)); }
+            #endif
             uint s = uint(x);
             float4 hard = float4(float(s == 0u), float(s == 1u), float(s == 2u), float(s == 3u));
             float a = x - 0.5f;
@@ -787,6 +801,131 @@ enum Shaders {
                                  saturate(x - 3.0f));
             return half4(mix(hard, soft, i.slabSoft));
         }
+
+        // The dust's volume along the view (#582, docs/notes/dust-volume.md): in place of the four
+        // slabs, many thin layers of view depth over a coarse grid of the frame. A grain lays its
+        // dust in the layers its kernel spans, a pass sums them front to back, and whatever emits
+        // reads there the share of its pixel's dust that stands in front of it. The frame's own
+        // dust target keeps the amount, at the frame's resolution; the volume only says where
+        // along the view it lies. Metal compiles it into a library of its own, for a frame that
+        // asks for it.
+        #if defined(SILLAGE_DUST_VOLUME) || !defined(__METAL_VERSION__)
+        // Where a view depth falls among the layers, 0 to their count: they are even in the
+        // logarithm of the depth, so each is as thin against its distance as the next, an arm's
+        // length from the eye as across a galaxy seen whole.
+        SHARED float volumeLayerAt(float depth, constant InsideUniforms &i) {
+            return clamp((log(max(depth, 1e-6f)) - i.volumeNear) * i.volumeScale, 0.0f, i.volumeLayers);
+        }
+
+        // The layers a kernel `pointSize` accumulation pixels across spans either side of its
+        // middle: the half-width of the box with its profile's spread along the view (a third of
+        // its radius, times the square root of three), in layers at its depth. Never under half
+        // a layer, so that a grain moves from one layer to the next by shares, nor over what
+        // `copies` layers hold.
+        SHARED float volumeReach(float pointSize, uint copies, constant SplatUniforms &u) {
+            float reach = 0.5774f * 0.5f * pointSize / u.projectionScale * u.inside.volumeScale;
+            return clamp(reach, 0.5f, 0.5f * float(max(copies, 2u) - 1u));
+        }
+
+        // The layer copy `copy` of a grain at `x` lays its dust in, and its share of the grain:
+        // how much of the box `reach` either side of `x` the layer holds. A layer past either end
+        // of the volume lays its share in the end's.
+        SHARED float2 volumeLaid(float x, float reach, uint copy, float layers) {
+            float layer = floor(x - reach) + float(copy);
+            float share = max(min(x + reach, layer + 1.0f) - max(x - reach, layer), 0.0f) / (2.0f * reach);
+            return float2(clamp(layer, 0.0f, layers - 1.0f), share);
+        }
+
+        // What a grain hands the volume: its point on the coarse grid, `cell` accumulation pixels
+        // to a cell, and the dust copy `copy` lays in its layer.
+        struct VolumeGrain {
+            float4 position;
+            float pointSize;
+            float laid;
+            uint layer;
+        };
+
+        SHARED VolumeGrain volumeGrain(float4 position, float pointSize, float opticalDepth, uint copy,
+                                       uint copies, float cell, constant SplatUniforms &u) {
+            VolumeGrain out;
+            out.position = float4(2.0f, 2.0f, 2.0f, 1.0f);
+            out.pointSize = 0.0f;
+            out.laid = 0.0f;
+            out.layer = 0u;
+            if (pointSize <= 0.0f || opticalDepth <= 0.0f || position.w <= 0.0f) { return out; }
+            float2 laid = volumeLaid(volumeLayerAt(position.w, u.inside), volumeReach(pointSize, copies, u),
+                                     copy, u.inside.volumeLayers);
+            if (laid.y <= 0.0f) { return out; }
+            // No narrower than three cells, under which a profile falls between them: its dust
+            // is kept, spread over the wider point.
+            float wide = pointSize / cell;
+            float drawn = max(wide, 3.0f);
+            out.position = position;
+            out.pointSize = drawn;
+            out.laid = opticalDepth * laid.y * (wide * wide) / (drawn * drawn);
+            out.layer = uint(laid.x);
+            return out;
+        }
+
+        // A grain under the web lays its dust twice in the frame, what the painted strands keep
+        // at its own width and what the web carries at the carrier's: here once, at the wider of
+        // the two, each column kept.
+        SHARED VolumeGrain volumeWebGrain(float4 position, float paintedSize, float painted,
+                                          float carriedSize, float carried, uint copy, uint copies,
+                                          float cell, constant SplatUniforms &u) {
+            float size = max(paintedSize, carriedSize);
+            float laid = 0.0f;
+            if (paintedSize > 0.0f) { laid += painted * (paintedSize * paintedSize) / (size * size); }
+            if (carriedSize > 0.0f) { laid += carried * (carriedSize * carriedSize) / (size * size); }
+            return volumeGrain(position, size, laid, copy, copies, cell, u);
+        }
+
+        // The dust a grain lays on a cell of its layer, `r2` from its centre.
+        SHARED float volumePixel(float laid, float r2) {
+            return laid * exp(-4.5f * r2);
+        }
+
+        // A layer's dust eased into the layers either side of it, a quarter each: with a grain
+        // spread over a layer's depth, a sheet of dust thinner than a layer comes out with the
+        // same smooth profile wherever it stands between two faces, so nothing blinks as the
+        // layers move through it. The first and the last keep the quarter they have no layer for.
+        SHARED float volumeEased(float before, float laid, float after) {
+            return 0.25f * (max(before, 0.0f) + max(after, 0.0f)) + 0.5f * max(laid, 0.0f);
+        }
+
+        // Front to back: the dust in front of a layer's far face is what was in front of its near
+        // face and what the layer holds.
+        SHARED float volumeFilled(float before, float laid) {
+            return before + laid;
+        }
+
+        // Where a point of the frame, `uv` across and `depth` along the view, reads the dust in
+        // front of it: the filled volume holds a face more than it has layers, the first empty,
+        // and is read straight between two faces.
+        SHARED float3 volumeAt(float2 uv, float depth, constant InsideUniforms &i) {
+            return float3(uv, (volumeLayerAt(depth, i) + 0.5f) / (i.volumeLayers + 1.0f));
+        }
+
+        // The share of a pixel's dust standing in front, from the volume's dust in front and all
+        // of it along the same line.
+        SHARED float volumeShare(float front, float whole) {
+            return whole > 1e-12f ? saturate(front / whole) : 0.0f;
+        }
+
+        // What is left of a glow the dust gives off layer by layer, each layer's dimmed by the
+        // dust in front of it: for a column `x` of it, (1 - e^-x) / x.
+        SHARED float volumeGlowKept(float x) {
+            return x > 1e-3f ? (1.0f - exp(-x)) / x : 1.0f - 0.5f * x;
+        }
+
+        // A glow's light through the dust it comes from (#582): `dust` is the pixel's finished
+        // dust and `veil` what a unit of it takes from each colour.
+        SHARED half4 volumeGlowPixel(half4 light, half4 dust, float3 veil) {
+            float3 x = dot(float4(dust), float4(1.0f)) * veil;
+            float3 kept = float3(volumeGlowKept(x.x), volumeGlowKept(x.y), volumeGlowKept(x.z));
+            return half4(half3(float3(light.rgb) * kept), light.a);
+        }
+        #endif
 
         // How much a particle belongs to the near field: all of it nearer than the window,
         // none of it past, so that a frame with nothing that near draws as it always did.
@@ -1701,6 +1840,22 @@ enum Shaders {
         }
 
         #if defined(__METAL_VERSION__)
+        #if defined(SILLAGE_DUST_VOLUME)
+        constexpr sampler volumeSampler(filter::linear, address::clamp_to_edge, coord::normalized);
+
+        // In place of the slabs something that emits stands behind (#582): the share of its
+        // pixel's dust in front of it, read off the filled volume where its point lands, the same
+        // for the four slabs, so that its pixels take that share of all the dust they hold.
+        static half4 volumeBehind(float4 position, constant InsideUniforms &i,
+                                  texture3d<float, access::sample> volume) {
+            float depth = max(position.w, 1e-6f);
+            float2 uv = float2(0.5f, 0.5f) + float2(0.5f, -0.5f) * position.xy / depth;
+            float front = volume.sample(volumeSampler, volumeAt(uv, depth, i), level(0.0f)).x;
+            float whole = volume.sample(volumeSampler, float3(uv, 1.0f), level(0.0f)).x;
+            return half4(half(volumeShare(front, whole)));
+        }
+        #endif
+
         vertex SplatOut splatVertex(uint vid [[vertex_id]],
                                     device const float3 *positions [[buffer(0)]],
                                     device const float *population [[buffer(1)]],
@@ -1715,10 +1870,22 @@ enum Shaders {
                                     device const float2 *traits [[buffer(10)]],
                                     device const float *rampKeys [[buffer(11)]],
                                     constant GalaxyRamp *ramps [[buffer(12)]],
-                                    texture2d<float, access::sample> column [[texture(0)]]) {
+                                    texture2d<float, access::sample> column [[texture(0)]]
+                                    #if defined(SILLAGE_DUST_VOLUME)
+                                    , texture3d<float, access::sample> volume [[texture(1)]]
+                                    #endif
+                                    ) {
+            #if defined(SILLAGE_DUST_VOLUME)
+            Splat point = massiveSplat(vid, positions, population, formation, luminosity,
+                                       component, u, galaxy, frames, smoothing, stellar, traits,
+                                       rampKeys, ramps, column);
+            if (u.pass == 1u) { point.slab = volumeBehind(point.position, u.inside, volume); }
+            return splatOut(point);
+            #else
             return splatOut(massiveSplat(vid, positions, population, formation, luminosity,
                                          component, u, galaxy, frames, smoothing, stellar, traits,
                                          rampKeys, ramps, column));
+            #endif
         }
 
         #if defined(SILLAGE_NEBULAE)
@@ -1731,9 +1898,20 @@ enum Shaders {
                                      device const uint *galaxy [[buffer(5)]],
                                      constant DiskFrame *frames [[buffer(6)]],
                                      device const float2 *stellar [[buffer(9)]],
-                                     constant float4 *nebula [[buffer(24)]]) {
+                                     constant float4 *nebula [[buffer(24)]]
+                                     #if defined(SILLAGE_DUST_VOLUME)
+                                     , texture3d<float, access::sample> volume [[texture(1)]]
+                                     #endif
+                                     ) {
+            #if defined(SILLAGE_DUST_VOLUME)
+            Splat puff = nebulaSplat(vid, positions, formation, luminosity, component, galaxy, frames, u,
+                                     stellar, nebula[0], nebula[1]);
+            puff.slab = volumeBehind(puff.position, u.inside, volume);
+            return splatOut(puff);
+            #else
             return splatOut(nebulaSplat(vid, positions, formation, luminosity, component, galaxy, frames, u,
                                         stellar, nebula[0], nebula[1]));
+            #endif
         }
 
         #endif
@@ -2043,10 +2221,17 @@ enum Shaders {
                                         device const float *rampKeys [[buffer(11)]],
                                         constant GalaxyRamp *ramps [[buffer(12)]],
                                         device const uint2 *list [[buffer(23)]],
-                                        texture2d<float, access::sample> column [[texture(0)]]) {
+                                        texture2d<float, access::sample> column [[texture(0)]]
+                                        #if defined(SILLAGE_DUST_VOLUME)
+                                        , texture3d<float, access::sample> volume [[texture(1)]]
+                                        #endif
+                                        ) {
             Star star = pointStar(vid, iid, positions, population, formation, luminosity, component,
                                   u, galaxy, frames, smoothing, stellar, traits, rampKeys, ramps,
                                   list, column);
+            #if defined(SILLAGE_DUST_VOLUME)
+            star.slab = volumeBehind(star.position, u.inside, volume);
+            #endif
             StarOut out;
             out.position = star.position;
             out.pointSize = star.pointSize;
@@ -2357,12 +2542,19 @@ enum Shaders {
 
         fragment LightTarget dustGlowFragment(SplatOut in [[stage_in]],
                                               float2 coord [[point_coord]],
+                                              #if defined(SILLAGE_DUST_VOLUME)
+                                              SplatFetch prior,
+                                              constant float4 &veil [[buffer(26)]],
+                                              #endif
                                               constant float4 &glow [[buffer(0)]]) {
             float r2 = splatRadius2(coord);
             if (r2 > 1.0f) { discard_fragment(); }
 
             LightTarget out;
             out.light = dustGlowPixel(glow, in.opticalDepth, r2);
+            #if defined(SILLAGE_DUST_VOLUME)
+            out.light = volumeGlowPixel(out.light, prior.dust, veil.xyz);
+            #endif
             return out;
         }
         #endif
@@ -3827,6 +4019,10 @@ enum Shaders {
         }
 
         fragment LightTarget webGlowFragment(WebResolveOut in [[stage_in]],
+                                             #if defined(SILLAGE_DUST_VOLUME)
+                                             SplatFetch prior,
+                                             constant float4 &veil [[buffer(26)]],
+                                             #endif
                                              constant DiskFrame *frames [[buffer(0)]],
                                              constant WebUniforms &w [[buffer(1)]],
                                              constant float4 &glow [[buffer(2)]],
@@ -3840,6 +4036,9 @@ enum Shaders {
                                                frames, w, lace));
             LightTarget out;
             out.light = webGlowPixel(glow, webbed);
+            #if defined(SILLAGE_DUST_VOLUME)
+            out.light = volumeGlowPixel(out.light, prior.dust, veil.xyz);
+            #endif
             return out;
         }
 
@@ -3853,6 +4052,10 @@ enum Shaders {
         }
 
         fragment LightTarget nebulaGlowFragment(WebResolveOut in [[stage_in]],
+                                                #if defined(SILLAGE_DUST_VOLUME)
+                                                SplatFetch prior,
+                                                constant float4 &veil [[buffer(26)]],
+                                                #endif
                                                 constant DiskFrame *frames [[buffer(0)]],
                                                 constant WebUniforms &w [[buffer(1)]],
                                                 constant float4 &glow [[buffer(2)]],
@@ -3868,6 +4071,9 @@ enum Shaders {
             LightTarget out;
             out.light = half4(half3(glow.rgb * nebulaWebLight(glow.w * dot(webbed, float4(1.0f)), shape)),
                               half(0.0f));
+            #if defined(SILLAGE_DUST_VOLUME)
+            out.light = volumeGlowPixel(out.light, prior.dust, veil.xyz);
+            #endif
             return out;
         }
 
@@ -4115,6 +4321,10 @@ enum Shaders {
         }
 
         fragment LightTarget tornGlowFragment(WebResolveOut in [[stage_in]],
+                                              #if defined(SILLAGE_DUST_VOLUME)
+                                              SplatFetch prior,
+                                              constant float4 &veil [[buffer(26)]],
+                                              #endif
                                               constant DiskFrame *frames [[buffer(0)]],
                                               constant WebUniforms &w [[buffer(1)]],
                                               constant float4 &glow [[buffer(2)]],
@@ -4126,10 +4336,17 @@ enum Shaders {
             LightTarget out;
             out.light = webGlowPixel(glow, tornResolved(webResolveAt(in.position.xy, w), carried, tagged,
                                                         frames, w, t, lace, torn));
+            #if defined(SILLAGE_DUST_VOLUME)
+            out.light = volumeGlowPixel(out.light, prior.dust, veil.xyz);
+            #endif
             return out;
         }
 
         fragment LightTarget tornNebulaFragment(WebResolveOut in [[stage_in]],
+                                                #if defined(SILLAGE_DUST_VOLUME)
+                                                SplatFetch prior,
+                                                constant float4 &veil [[buffer(26)]],
+                                                #endif
                                                 constant DiskFrame *frames [[buffer(0)]],
                                                 constant WebUniforms &w [[buffer(1)]],
                                                 constant float4 &glow [[buffer(2)]],
@@ -4144,6 +4361,9 @@ enum Shaders {
             LightTarget out;
             out.light = half4(half3(glow.rgb * nebulaWebLight(glow.w * dot(webbed, float4(1.0f)), shape)),
                               half(0.0f));
+            #if defined(SILLAGE_DUST_VOLUME)
+            out.light = volumeGlowPixel(out.light, prior.dust, veil.xyz);
+            #endif
             return out;
         }
         #endif
@@ -4223,6 +4443,103 @@ enum Shaders {
             }
             out.light = starPixel(in.color, in.slab, prior.dust, share, dustRed ? red.xyz : reddening);
             return out;
+        }
+        #endif
+
+        #if defined(SILLAGE_DUST_VOLUME) && defined(__METAL_VERSION__)
+        // The dust's volume filled (#582): each pass that lays dust in the frame's target lays
+        // the same grains here, a copy a layer its kernel spans, on the coarse grid, and
+        // `volumeFill` sums the layers front to back. `volume` holds the copies drawn and the
+        // accumulation pixels to a cell.
+        struct VolumeOut {
+            float4 position [[position]];
+            float pointSize [[point_size]];
+            float laid;
+            uint layer [[render_target_array_index]];
+        };
+
+        static VolumeOut volumeOut(VolumeGrain grain) {
+            VolumeOut out;
+            out.position = grain.position;
+            out.pointSize = grain.pointSize;
+            out.laid = grain.laid;
+            out.layer = grain.layer;
+            return out;
+        }
+
+        // The grains of a frame without the web, as `splatVertex` lays them in its dust pass.
+        vertex VolumeOut volumeDustVertex(uint vid [[vertex_id]], uint iid [[instance_id]],
+                                          device const float3 *positions [[buffer(0)]],
+                                          device const float *population [[buffer(1)]],
+                                          device const float *formation [[buffer(8)]],
+                                          device const float *luminosity [[buffer(2)]],
+                                          device const uint *component [[buffer(3)]],
+                                          constant SplatUniforms &u [[buffer(4)]],
+                                          device const uint *galaxy [[buffer(5)]],
+                                          constant DiskFrame *frames [[buffer(6)]],
+                                          device const float *smoothing [[buffer(7)]],
+                                          device const float2 *stellar [[buffer(9)]],
+                                          device const float2 *traits [[buffer(10)]],
+                                          device const float *rampKeys [[buffer(11)]],
+                                          constant GalaxyRamp *ramps [[buffer(12)]],
+                                          constant float4 &volume [[buffer(25)]],
+                                          texture2d<float, access::sample> column [[texture(0)]]) {
+            Splat grain = massiveSplat(vid, positions, population, formation, luminosity, component, u,
+                                       galaxy, frames, smoothing, stellar, traits, rampKeys, ramps, column);
+            return volumeOut(volumeGrain(grain.position, grain.pointSize, float(grain.opticalDepth), iid,
+                                         uint(volume.x), volume.y, u));
+        }
+
+        // The grains of a frame under the web: what the painted strands lay, as `dustWebVertex`
+        // does, and what the grains hand the web, as `webCarrierVertex` does, before the web
+        // multiplies it. The web says how much of its dust a pixel keeps, not where along the
+        // view it lies.
+        vertex VolumeOut volumeWebVertex(uint vid [[vertex_id]], uint iid [[instance_id]],
+                                         device const float3 *positions [[buffer(0)]],
+                                         device const float *formation [[buffer(8)]],
+                                         device const float *luminosity [[buffer(2)]],
+                                         device const uint *component [[buffer(3)]],
+                                         constant SplatUniforms &u [[buffer(4)]],
+                                         device const uint *galaxy [[buffer(5)]],
+                                         constant DiskFrame *frames [[buffer(6)]],
+                                         device const float *smoothing [[buffer(7)]],
+                                         device const float2 *traits [[buffer(10)]],
+                                         constant WebUniforms &w [[buffer(13)]],
+                                         constant float4 &volume [[buffer(25)]]) {
+            Drawn p = massiveDrawn(vid, positions, formation, luminosity, component, galaxy, smoothing,
+                                   traits);
+            DiskFrame frame = frames[p.galaxy];
+            WebGrain grain;
+            bool dust = webGrain(p, u, frame, w, grain);
+            Splat painted = dustWeb(p, dust, grain, u, frame, w);
+            WebCarrier carried = webCarrier(p, dust, grain, u, frame, w);
+            return volumeOut(volumeWebGrain(grain.position, painted.pointSize, float(painted.opticalDepth),
+                                            carried.pointSize * w.carrier.x, carried.carried, iid,
+                                            uint(volume.x), volume.y, u));
+        }
+
+        fragment float4 volumeFragment(VolumeOut in [[stage_in]], float2 coord [[point_coord]]) {
+            float r2 = splatRadius2(coord);
+            if (r2 > 1.0f) { discard_fragment(); }
+            return float4(volumePixel(in.laid, r2));
+        }
+
+        kernel void volumeFill(texture2d_array<float, access::read> laid [[texture(0)]],
+                               texture3d<float, access::write> filled [[texture(1)]],
+                               uint2 gid [[thread_position_in_grid]]) {
+            if (gid.x >= laid.get_width() || gid.y >= laid.get_height()) { return; }
+            uint layers = laid.get_array_size();
+            float front = 0.0f;
+            float before = laid.read(gid, 0u).x;
+            float here = before;
+            filled.write(float4(0.0f), uint3(gid, 0u));
+            for (uint layer = 0u; layer < layers; ++layer) {
+                float after = laid.read(gid, min(layer + 1u, layers - 1u)).x;
+                front = volumeFilled(front, volumeEased(before, here, after));
+                filled.write(float4(front), uint3(gid, layer + 1u));
+                before = here;
+                here = after;
+            }
         }
         #endif
 

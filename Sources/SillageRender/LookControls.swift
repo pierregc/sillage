@@ -78,6 +78,14 @@ extension LookFile.Group {
                     "Dust glow", \.dustGlow, 0...8,
                     note: "The dust shining as in a mid-infrared picture, on top of what it hides."),
                 .slider(
+                    "Dust volume (layers)", \.dustVolume, 0...512, format: "%.0f",
+                    note:
+                        "Orders the dust in depth through that many thin layers along the view, about 128; 0 keeps the four slabs."
+                ),
+                .slider(
+                    "Dust volume: glow dimmed", \.dustVolumeGlow, 0...1,
+                    note: "Under a dust volume, how much of the dust in front of it dims the dust's glow."),
+                .slider(
                     "HII regions", \.nebulae, 0...60, format: "%.0f",
                     note: "A cloud of red gas round each young knot, drawn behind the dust in front of it."),
                 .slider("HII region radius (kpc)", \.nebulaSize, 0.05...1),

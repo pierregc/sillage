@@ -4,6 +4,9 @@ Part of #577 (dust in volume). The baseline every later ticket of the epic draws
 views of the frozen moment of the NGC 2207 film, to be put beside the references of #579 and
 beside each step's result.
 
+The first step drawn again on them is the volume along the view that replaces the four slabs
+(#582, [the note](dust-volume.md)): `VOLUME=1` before `draw.sh` draws the views with it.
+
 ## The views, in one line
 
 On the 8 M take of the film (`~/claude-workspace/ngc2207/c562/G8M` on Pierre's Mac, frozen at

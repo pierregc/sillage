@@ -423,6 +423,16 @@ not cut into bands.
 young star's: a thin sheet of grains drawn wider reads as a veil rather than as the grains or the
 threads they lie on (#478). 1, the default, draws as before.
 
+`look.dustVolume` orders the dust in depth through a volume along the view in place of the four
+slabs: that many thin layers of view depth (16 to 512; 128 is a fair count) over a coarse grid of
+the frame, which the grains fill as they fill the slabs and which every star, HII region and glow
+reads at its own depth. A lane keeps its place against its bulge from every angle, no boundary
+moves through the matter, and no frame is drawn twice to cross-fade two stacks of slabs.
+`look.dustVolumeGlow` (0.3) is the share of the dust in front of it that dims the dust's glow:
+1 as it dims a star, 0 none, as the slabs draw it. A flight's `inside` block may name its own
+`dustVolume`, 0 to keep the slabs whatever the look says. 0, the default, draws the same bytes
+as before. Metal only for now (#582, [the note](notes/dust-volume.md)).
+
 A scene's palette can be chosen on its own: `look <scene> --palette auto` scores a fixed
 number of palettes drawn from the scene's seed and puts the best in `look.json`, promoted as
 above, so the same scene always gets the same palette. `--palette <family>` does the same inside

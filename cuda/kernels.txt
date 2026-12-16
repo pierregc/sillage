@@ -77,6 +77,10 @@ Shaders insideOffsets cuda
 Shaders insideFill cuda
 Shaders pointStarVertex cuda
 Shaders pointStarFragment cuda in pointStarVertex
+Shaders volumeDustVertex pending #586
+Shaders volumeWebVertex pending #586
+Shaders volumeFragment pending #586
+Shaders volumeFill pending #586
 Shaders skyVertex metal-only: the triangle that covers the frame, where CUDA launches skyFragment a pixel
 Shaders skyFragment cuda
 Shaders dustFragment cuda in splatVertex splatTracerVertex dustWebVertex dustWebTracerVertex

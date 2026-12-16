@@ -8,6 +8,9 @@ import Metal
 struct InsidePass {
     static let source =
         "#define SILLAGE_POPULATION_WIDTHS 1\n#define SILLAGE_INSIDE 1\n" + Shaders.source
+    /// The same with the dust's volume along the view in it (#582), a library of its own again:
+    /// a frame that does not ask for the volume draws from the text it always had.
+    static let volumeSource = "#define SILLAGE_DUST_VOLUME 1\n" + source
     /// Particles a thread of the listing kernels goes through.
     static let block = 1024
     /// Stars a list entry stands for, `insideGroup` in the shader, and the most entries a list
@@ -60,14 +63,46 @@ struct InsidePass {
     /// Whether they take a dust screen's colour law (#506).
     let screenLaw: Bool
 
-    init(device: MTLDevice, particles: Int, dustRed: Bool = false, screenLaw: Bool = false) throws {
+    /// The text the library is compiled from.
+    let source: String
+    /// What fills the dust's volume (#582), in the library that holds it: the passes that lay
+    /// the grains in its layers and the kernel that sums them front to back.
+    let volume: VolumePipelines?
+    /// The volume's two images, made for the first frame that fills them and again when its
+    /// size or its layers change.
+    private var volumeImages: Volume?
+
+    struct VolumePipelines {
+        let dust: MTLRenderPipelineState
+        let web: MTLRenderPipelineState
+        let fill: MTLComputePipelineState
+    }
+
+    /// The dust the grains lay, a layer of view depth a slice, and the dust in front of each
+    /// layer's faces, one slice more, which whatever emits reads between two faces.
+    struct Volume {
+        let laid: MTLTexture
+        let filled: MTLTexture
+        var layers: Int { laid.arrayLength }
+        /// Bytes the two images take.
+        var bytes: Int { laid.width * laid.height * (2 * layers + 1) * 2 }
+    }
+
+    init(
+        device: MTLDevice, particles: Int, dustRed: Bool = false, screenLaw: Bool = false,
+        volume: Bool = false
+    ) throws {
         self.dustRed = dustRed
         self.screenLaw = screenLaw
         guard device.readWriteTextureSupport == .tier2 else {
             throw RenderError.unsupported("textures read and written in one kernel")
         }
+        if volume, !(device.supportsFamily(.apple5) || device.supportsFamily(.mac2)) {
+            throw RenderError.unsupported("rendering to the layers of an image")
+        }
+        source = volume ? Self.volumeSource : Self.source
         do {
-            library = try ShaderCache.library(Self.source, on: device)
+            library = try ShaderCache.library(source, on: device)
         } catch {
             throw RenderError.shaderCompilation("\(error)")
         }
@@ -104,6 +139,35 @@ struct InsidePass {
         count = try compute("insideCount")
         offsets = try compute("insideOffsets")
         fill = try compute("insideFill")
+        if volume {
+            // Additive into one channel, a point a layer.
+            func laying(_ vertex: String) throws -> MTLRenderPipelineState {
+                let descriptor = MTLRenderPipelineDescriptor()
+                descriptor.vertexFunction = library.makeFunction(name: vertex)
+                descriptor.fragmentFunction = library.makeFunction(name: "volumeFragment")
+                descriptor.inputPrimitiveTopology = .point
+                if let attachment = descriptor.colorAttachments[0] {
+                    attachment.pixelFormat = Self.volumeFormat
+                    attachment.isBlendingEnabled = true
+                    attachment.rgbBlendOperation = .add
+                    attachment.alphaBlendOperation = .add
+                    attachment.sourceRGBBlendFactor = .one
+                    attachment.sourceAlphaBlendFactor = .one
+                    attachment.destinationRGBBlendFactor = .one
+                    attachment.destinationAlphaBlendFactor = .one
+                }
+                do {
+                    return try device.makeRenderPipelineState(descriptor: descriptor)
+                } catch {
+                    throw RenderError.pipelineCreation("\(vertex): \(error)")
+                }
+            }
+            self.volume = VolumePipelines(
+                dust: try laying("volumeDustVertex"), web: try laying("volumeWebVertex"),
+                fill: try compute("volumeFill"))
+        } else {
+            self.volume = nil
+        }
         self.particles = max(particles, 1)
         let blocks = (self.particles + Self.block - 1) / Self.block
         entries = min(self.particles * Self.particleEntries, Self.mostEntries)
@@ -114,6 +178,56 @@ struct InsidePass {
         self.counts = counts
         self.list = list
         self.draw = draw
+    }
+
+    /// A half float a cell of a layer: the volume says what share of a pixel's dust stands in
+    /// front of a depth, and the frame's own dust target keeps the amount.
+    static let volumeFormat = MTLPixelFormat.r16Float
+
+    /// The volume's images for `layers` layers over a grid `width` by `height`; nil when they
+    /// could not be made.
+    mutating func volumeTargets(layers: Int, width: Int, height: Int, device: MTLDevice) -> Volume? {
+        if let held = volumeImages, held.layers == layers, held.laid.width == width,
+            held.laid.height == height
+        {
+            return held
+        }
+        volumeImages = nil
+        let laid = MTLTextureDescriptor()
+        laid.textureType = .type2DArray
+        laid.pixelFormat = Self.volumeFormat
+        laid.width = max(width, 1)
+        laid.height = max(height, 1)
+        laid.arrayLength = max(layers, 1)
+        laid.usage = [.renderTarget, .shaderRead]
+        laid.storageMode = .private
+        let filled = MTLTextureDescriptor()
+        filled.textureType = .type3D
+        filled.pixelFormat = Self.volumeFormat
+        filled.width = laid.width
+        filled.height = laid.height
+        filled.depth = laid.arrayLength + 1
+        filled.usage = [.shaderRead, .shaderWrite]
+        filled.storageMode = .private
+        guard let first = device.makeTexture(descriptor: laid),
+            let second = device.makeTexture(descriptor: filled)
+        else { return nil }
+        volumeImages = Volume(laid: first, filled: second)
+        return volumeImages
+    }
+
+    /// Sums the layers the grains laid front to back, a thread a cell of the grid.
+    func encodeFill(_ images: Volume, into buffer: MTLCommandBuffer) {
+        guard let pipeline = volume?.fill, let encoder = buffer.makeComputeCommandEncoder() else { return }
+        encoder.setComputePipelineState(pipeline)
+        encoder.setTexture(images.laid, index: 0)
+        encoder.setTexture(images.filled, index: 1)
+        let w = pipeline.threadExecutionWidth
+        let h = max(pipeline.maxTotalThreadsPerThreadgroup / w, 1)
+        encoder.dispatchThreads(
+            MTLSize(width: images.laid.width, height: images.laid.height, depth: 1),
+            threadsPerThreadgroup: MTLSize(width: w, height: h, depth: 1))
+        encoder.endEncoding()
     }
 
     /// Lists the stars that may reach the frame and writes their draw. `bind` gives the kernels
