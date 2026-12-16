@@ -99,6 +99,28 @@ enum Shaders {
             float starYoungK;
             /// The galaxy a dust screen draws, plus one; 0 for none (#506).
             float screenGalaxy;
+            /// A real field's stars (#590, docs/notes/star-field.md): 1 under it, 0 for none. Metal
+            /// reads the rest only in the library of a frame that asks for it.
+            float starField;
+            /// The look's share in the near light's colour, the temperature drawn white, the
+            /// Pareto index of a particle's brightest stars and the share of old stars that are
+            /// red giants.
+            float starTint;
+            float starWhiteK;
+            float starBright;
+            float starGiants;
+            /// The share of the capped light a halo gives back, the most it holds against its
+            /// point's, and its width in accumulation pixels.
+            float starHalo;
+            float starHaloMost;
+            float starHaloWidth;
+            /// How many times its cap a star's light passes before its halo starts.
+            float starHaloFrom;
+            /// The share of the light of a particle's fainter stars, past its brightest eight,
+            /// left in its glow.
+            float starGlow;
+            /// How strongly a star shows its own temperature against the camera's white, in log.
+            float starHue;
             #if defined(SILLAGE_DUST_VOLUME) || !defined(__METAL_VERSION__)
             /// The dust's volume along the view (#582): its layers, 0 for none; the logarithm of
             /// the view depth its first layer starts at, and the layers a unit of that logarithm
@@ -1234,6 +1256,111 @@ enum Shaders {
             return at * (1.0f - radius) + even * radius;
         }
 
+        #if defined(SILLAGE_STAR_FIELD) || !defined(__METAL_VERSION__)
+        // A real field (#590, docs/notes/star-field.md). Metal compiles it only into the library of
+        // a frame whose flight asks for it; the CUDA engine reads `starField` 0 everywhere else.
+
+        // How young a population is for its stars' colours and brightness: 1 to 30 megayears,
+        // none past a gigayear. Material sampled as old, which carries no age, is old.
+        SHARED float fieldYoung(float ageMyr, bool aged) {
+            if (!aged) { return 0.0f; }
+            return 1.0f - smoothstep(3.4f, 6.9f, log(max(ageMyr, 1.0f)));
+        }
+
+        // What `fieldFactor` divides by: the mean of exp(min(e, 4) / c) for e of the exponential
+        // law, in closed form.
+        SHARED float fieldRenyiMean(float c) {
+            float k = 1.0f - 1.0f / c;
+            if (abs(k) < 1e-4f) { return 5.0f; }
+            float tail = exp(-4.0f * k);
+            return (1.0f - tail) / k + tail;
+        }
+
+        // How much brighter than its rank's share star `rank` of a particle is drawn. A particle
+        // of ten thousand suns holds a few giants or hot stars that carry much of its light, and
+        // which of them it holds is chance: the brightest of N stars drawn from a Pareto law of
+        // index a is, by Renyi's representation, exp(sum over j >= k of e_j / (a j)) for its rank
+        // k, the e_j exponential draws shared by every star of the particle. The first eight
+        // ranks are drawn so, each e_j held under 4 and the whole over its mean, so the light is
+        // kept on average and the order kept within a particle; the rest keep the rank's share
+        // and the Pareto tail every star had. The brightest star of one particle is then a third
+        // of its share at the median and twelve times it in one particle in a hundred.
+        SHARED float fieldFactor(uint index, uint rank, float young, constant InsideUniforms &i) {
+            if (rank >= 8u) { return 1.0f; }
+            float a = i.starBright * (1.0f - 0.3f * young);
+            float sum = 0.0f;
+            float norm = 1.0f;
+            for (uint j = rank + 1u; j <= 8u; ++j) {
+                float u = insideHash(uint2(index ^ 0x632be5abu, j)).x;
+                float e = min(-log(max(u, 1e-7f)), 4.0f);
+                float c = a * float(j);
+                sum += e / c;
+                norm *= fieldRenyiMean(c);
+            }
+            return exp(sum) / norm;
+        }
+
+        // The share of a particle's light its drawn stars carry under a real field: the
+        // brightest eight's whole, the fainter ones' but for `starGlow` of it, which stays in
+        // the particle's glow. A real field is a few stars over the glow of countless fainter
+        // ones no camera resolves (#578: milky, not dots).
+        SHARED float fieldStarLight(float starred, float raw, constant InsideUniforms &i) {
+            if (starred <= 0.0f) { return 0.0f; }
+            float total = insideStarTotal(raw, i);
+            float drawn = insideStarsDrawn(starred, total);
+            float all = insideShareSum(drawn, i.starShareExponent);
+            float bright = insideShareSum(min(drawn, 8.0f), i.starShareExponent);
+            return starred * (all - i.starGlow * (all - bright)) * insideShareNorm(total, i);
+        }
+
+        // The temperature of one star of a population whose light has `meanK`: a share of red
+        // giants (red supergiants among the young, fewer), the rest around the population's own,
+        // the old a little hotter than their light's mean for the giants taken out of it, the
+        // young cooling with rank from the blue of the few hot stars that carry the light to the
+        // white of the many.
+        SHARED float fieldKelvin(float meanK, float young, uint index, uint rank,
+                                 constant InsideUniforms &i) {
+            float2 h = insideHash(uint2(index ^ 0x3c6ef372u, rank * 2u + 7u));
+            float2 g = insideHash(uint2(index ^ 0xa54ff53au, rank * 2u + 9u));
+            float z = sqrt(-2.0f * log(max(g.x, 1e-7f))) * cos(6.2831853f * g.y);
+            if (h.x < i.starGiants * (1.0f - 0.6f * young)) {
+                return (3900.0f - 300.0f * young) * exp(0.08f * z);
+            }
+            float cooled = exp(-0.12f * young * log(float(rank) + 1.0f));
+            return meanK * (1.08f - 0.08f * young) * cooled * exp((0.1f + 0.15f * young) * z);
+        }
+
+        // A colour of the field: the blackbody of `kelvin` seen through a camera balanced on
+        // `starWhiteK`, its departure from white taken to `starHue` in log (a photograph's star
+        // colours are far softer than a blackbody's against white, and a look's saturation comes
+        // after), tinted by the look's own colour at `starTint`.
+        SHARED float3 fieldColour(float kelvin, float3 look, constant InsideUniforms &i) {
+            float3 own = pow(max(blackbody(kelvin) / blackbody(i.starWhiteK), float3(1e-4f)), float3(i.starHue));
+            float3 tint = float3(1.0f) + (chromaticity(look) - float3(1.0f)) * i.starTint;
+            return chromaticity(own * tint);
+        }
+
+        // The share of a point star's halo a pixel of its square holds: a Moffat profile of index
+        // 2 and width `width` round the star's streak, cut `reach` widths out, over its integral,
+        // so that the halo keeps its light wherever the star falls among the pixels.
+        SHARED float starHaloShare(float2 coord, float2 half_streak, float width, float reach,
+                                   float pixel) {
+            if (width <= 0.0f) { return 0.0f; }
+            float2 d = coord - 0.5f;
+            float half_length = length(half_streak);
+            float2 along = half_length > 1e-9f ? half_streak / half_length : float2(1.0f, 0.0f);
+            float a = max(abs(dot(d, along)) - half_length, 0.0f);
+            float c = dot(d, float2(-along.y, along.x));
+            float r2 = (a * a + c * c) / (width * width);
+            float s2 = reach * reach;
+            if (r2 > s2) { return 0.0f; }
+            float q = 1.0f / (1.0f + r2);
+            float area = width * width * M_PI_F * (1.0f - 1.0f / (1.0f + s2))
+                + 2.0f * half_length * width * (reach / (1.0f + s2) + atan2(reach, 1.0f));
+            return q * q * pixel * pixel / max(area, 1e-12f);
+        }
+        #endif
+
         // The size of an emitting particle's kernel on screen where `clip` puts it, in
         // accumulation pixels and before the floor and the ceiling, as `splat` works it out.
         SHARED float insideRaw(Drawn p, float4 clip, constant SplatUniforms &u,
@@ -1516,11 +1643,37 @@ enum Shaders {
                 out.pointSize = span * (alive > 0.15f ? 1.3f : 1.0f);
                 #if defined(SILLAGE_INSIDE) || !defined(__METAL_VERSION__)
                 float kept = fade * (1.0f - insideStarLight(starred, raw, u.inside));
+                #if defined(SILLAGE_STAR_FIELD) || !defined(__METAL_VERSION__)
+                // A real field (#590): a star's colour is its own temperature's, which `pointStar`
+                // drew into its hash, and a near particle's glow its population's, the look's
+                // colour tinting both; past the near field the look paints as it always did.
+                bool painted = u.inside.starField <= 0.0f;
+                if (!painted) {
+                    if (!starDraw) { kept = fade * (1.0f - fieldStarLight(starred, raw, u.inside)); }
+                    if (starDraw) {
+                        emitted = fieldColour(p.starHash, emitted, u.inside);
+                    } else {
+                        float near = insideNear(out.position.w, u.inside);
+                        if (near > 0.0f) {
+                            float meanK = knot ? synth.x * p.warming
+                                : exp(mix(log(4100.0f), log(13000.0f), saturate(p.population)));
+                            float3 nebula = hiiColour();
+                            if (u.mapped != 0u && ramps[p.galaxy].params.z > 0.5f) {
+                                nebula = ramps[p.galaxy].knot.rgb;
+                            }
+                            float3 field = mix(fieldColour(meanK, emitted, u.inside), nebula, alive);
+                            emitted += (field - emitted) * near;
+                        }
+                    }
+                }
+                #else
+                bool painted = true;
+                #endif
                 if (starDraw) {
                     // A point star: its share of the particle's light at its own distance, on a
                     // few pixels, its colour drawn around its population's (an old star about
                     // 4 800 K, a young one 9 000 K).
-                    if (u.inside.starColours > 0.0f) {
+                    if (painted && u.inside.starColours > 0.0f) {
                         bool young = knot || nursery || kind == 1u;
                         float mean = young ? 9000.0f : 4800.0f;
                         float drawn = mean * exp2((p.starHash - 0.5f) * 1.6f * u.inside.starColours);
@@ -1541,6 +1694,11 @@ enum Shaders {
                     // Past the cap a star brightens ever less and stays a point (#357): the light
                     // the bloom would have spread into a disk is not laid.
                     float top = max(max(light.x, light.y), light.z);
+                    #if defined(SILLAGE_STAR_FIELD) || !defined(__METAL_VERSION__)
+                    // How far past the cap the star went, for its halo (#590): a star has no
+                    // spikes of its own to carry.
+                    if (!painted) { out.spikes = half(min(top / u.inside.starCap, 6.0e4f)); }
+                    #endif
                     light *= u.inside.starCap / (u.inside.starCap + top);
                     out.pointSize = size;
                     out.color = half3(light);
@@ -2044,6 +2202,13 @@ enum Shaders {
             float2 half_streak;
             float radius;
             float pixel;
+            #if defined(SILLAGE_STAR_FIELD) || !defined(__METAL_VERSION__)
+            /// A real field's halo (#590): its light against the point's, its width and how many
+            /// widths it reaches, in the point's square.
+            float halo;
+            float haloWidth;
+            float haloReach;
+            #endif
         };
 
         SHARED Star culledStar() {
@@ -2055,6 +2220,11 @@ enum Shaders {
             out.half_streak = float2(0.0f);
             out.radius = 0.5f;
             out.pixel = 1.0f;
+            #if defined(SILLAGE_STAR_FIELD) || !defined(__METAL_VERSION__)
+            out.halo = 0.0f;
+            out.haloWidth = 0.0f;
+            out.haloReach = 0.0f;
+            #endif
             return out;
         }
 
@@ -2090,7 +2260,17 @@ enum Shaders {
                 * insideLength(p.spacing, p.kernelScale, u) * u.inside.starSpread;
             p.starShare = pow(float(rank + 1u), -u.inside.starShareExponent)
                 * insideShareNorm(total, u.inside) * present * starred;
-            if (u.inside.starTail > 0.0f) {
+            #if defined(SILLAGE_STAR_FIELD) || !defined(__METAL_VERSION__)
+            // A real field (#590): the particle's brightest stars drawn as a population's are.
+            bool field = u.inside.starField > 0.0f;
+            float young = field ? fieldYoung(ageMyr, aged) : 0.0f;
+            if (field) { p.starShare *= fieldFactor(index, rank, young, u.inside); }
+            bool tailed = !field || rank >= 8u;
+            if (field && rank >= 8u) { p.starShare *= 1.0f - u.inside.starGlow; }
+            #else
+            bool tailed = true;
+            #endif
+            if (tailed && u.inside.starTail > 0.0f) {
                 // A Pareto draw cut at 30, over its mean so that the shares still add up.
                 float tail = u.inside.starTail;
                 float least = (tail - 1.0f) / tail;
@@ -2098,6 +2278,14 @@ enum Shaders {
                 p.starShare *= min(pow(max(b.x, 1e-9f), -1.0f / tail) * least, 30.0f) / mean;
             }
             p.starHash = b.y;
+            #if defined(SILLAGE_STAR_FIELD) || !defined(__METAL_VERSION__)
+            // Its colour is its own temperature's, which `splat` reads from the hash.
+            if (field) {
+                float meanK = aged ? synthesised(stellar, u, ageMyr).x * p.warming
+                    : exp(mix(log(4100.0f), log(13000.0f), saturate(p.population)));
+                p.starHash = fieldKelvin(meanK, young, index, rank, u.inside);
+            }
+            #endif
             Splat star = splat(p, u, frames, stellar, ramps, column);
             if (star.pointSize <= 0.0f) { return culledStar(); }
             // The streak the star leaves while the shutter is open (#297): from where this
@@ -2121,6 +2309,28 @@ enum Shaders {
             out.position = float4((from + 0.5f * moved / extent) * star.position.w, star.position.zw);
             // The square holds every pixel the star's box touches, turned along its streak.
             out.pointSize = drawn > 0.0f ? drawn + 2.0f * size + 1.5f : size + 1.5f;
+            #if defined(SILLAGE_STAR_FIELD) || !defined(__METAL_VERSION__)
+            // A real field's halo (#590): the light the cap took from a star given back round it,
+            // up to `starHaloMost` times what its point keeps, as a camera spreads a bright star.
+            // A star under the cap has none and stays a point.
+            out.halo = 0.0f;
+            out.haloWidth = 0.0f;
+            out.haloReach = 0.0f;
+            float over = float(star.spikes);
+            if (field && u.inside.starHalo > 0.0f && over > u.inside.starHaloFrom) {
+                float past = over - u.inside.starHaloFrom;
+                float halo = u.inside.starHalo * past * u.inside.starHaloMost / (u.inside.starHaloMost + past);
+                if (halo > 0.02f) {
+                    // Out to where it falls under about a hundredth of the point's own light.
+                    float reach = min(2.0f + 2.0f * sqrt(halo), 8.0f);
+                    float width = u.inside.starHaloWidth;
+                    out.pointSize = min(max(out.pointSize, drawn + 2.0f * reach * width + 1.5f), 511.0f);
+                    out.halo = halo;
+                    out.haloWidth = width / out.pointSize;
+                    out.haloReach = reach;
+                }
+            }
+            #endif
             // All of the light `splat` gives a profile of this size, which the pixels then share.
             out.color = half3(float3(star.color) * (0.1736f * size * size));
             out.slab = star.slab;
@@ -2204,6 +2414,11 @@ enum Shaders {
             float2 half_streak;
             float radius;
             float pixel;
+            #if defined(SILLAGE_STAR_FIELD)
+            float halo;
+            float haloWidth;
+            float haloReach;
+            #endif
         };
 
         vertex StarOut pointStarVertex(uint vid [[vertex_id]], uint iid [[instance_id]],
@@ -2240,6 +2455,11 @@ enum Shaders {
             out.half_streak = star.half_streak;
             out.radius = star.radius;
             out.pixel = star.pixel;
+            #if defined(SILLAGE_STAR_FIELD)
+            out.halo = star.halo;
+            out.haloWidth = star.haloWidth;
+            out.haloReach = star.haloReach;
+            #endif
             return out;
         }
         #endif
@@ -4433,6 +4653,9 @@ enum Shaders {
                                                constant ScreenLaw &law [[buffer(1)]],
                                                constant DiskFrame *lawFrames [[buffer(2)]]) {
             float share = starShare(coord, in.half_streak, in.radius, in.pixel);
+            #if defined(SILLAGE_STAR_FIELD)
+            share += in.halo * starHaloShare(coord, in.half_streak, in.haloWidth, in.haloReach, in.pixel);
+            #endif
             if (share <= 0.0f) { discard_fragment(); }
 
             LightTarget out;

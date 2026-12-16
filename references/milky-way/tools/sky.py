@@ -337,6 +337,10 @@ def measure_grid(rgb, extra=False):
     total = float(np.sum(np.maximum(Y - floor, 0) * w))
     f["top100_share"] = float(np.sum(sflux[:100]) / max(total, 1e-9))
     f["star_span"] = float(np.log10(flux[9] / flux[9999])) if len(flux) >= 10000 and flux[9999] > 0 else float("nan")
+    # Stars per tenfold fainter, as drawn, from rank 30 to 3000 (#590); not scored: ESO's photograph gives 700.
+    ranked = flux[:3000]
+    f["star_decade"] = (float(10 ** -np.polyfit(np.log10(ranked[29:]), np.log10(np.arange(30, 3001)), 1)[0])
+                        if len(flux) >= 3000 and ranked[-1] > 0 else float("nan"))
     inb = aB < 15
     star_in_band = np.abs(stars["b"]) < 15
     f["point_share"] = float(np.sum(sflux[star_in_band]) / max(np.sum(Y[inb] * w[inb]), 1e-9))
@@ -512,7 +516,7 @@ def main():
             f = clean(measure(path, a.projection, a.flip))
             out[os.path.basename(path)] = f
             print(os.path.basename(path))
-            for k in FIGURES:
+            for k in list(FIGURES) + ["star_decade"]:
                 v = f.get(k)
                 print(f"   {k:18} {v:.3f}" if v is not None else f"   {k:18} -")
         if a.json:

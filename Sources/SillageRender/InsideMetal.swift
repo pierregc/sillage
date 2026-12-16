@@ -11,6 +11,9 @@ struct InsidePass {
     /// The same with the dust's volume along the view in it (#582), a library of its own again:
     /// a frame that does not ask for the volume draws from the text it always had.
     static let volumeSource = "#define SILLAGE_DUST_VOLUME 1\n" + source
+    /// The same with a real field's stars (#590): only a flight that asks for them draws from it,
+    /// so every other frame from inside keeps the library it had.
+    static let fieldSource = "#define SILLAGE_STAR_FIELD 1\n" + source
     /// Particles a thread of the listing kernels goes through.
     static let block = 1024
     /// Stars a list entry stands for, `insideGroup` in the shader, and the most entries a list
@@ -88,19 +91,23 @@ struct InsidePass {
         var bytes: Int { laid.width * laid.height * (2 * layers + 1) * 2 }
     }
 
+    /// Whether its stars are a real field's (#590).
+    let starField: Bool
+
     init(
         device: MTLDevice, particles: Int, dustRed: Bool = false, screenLaw: Bool = false,
-        volume: Bool = false
+        volume: Bool = false, starField: Bool = false
     ) throws {
         self.dustRed = dustRed
         self.screenLaw = screenLaw
+        self.starField = starField
         guard device.readWriteTextureSupport == .tier2 else {
             throw RenderError.unsupported("textures read and written in one kernel")
         }
         if volume, !(device.supportsFamily(.apple5) || device.supportsFamily(.mac2)) {
             throw RenderError.unsupported("rendering to the layers of an image")
         }
-        source = volume ? Self.volumeSource : Self.source
+        source = (starField ? "#define SILLAGE_STAR_FIELD 1\n" : "") + (volume ? Self.volumeSource : Self.source)
         do {
             library = try ShaderCache.library(source, on: device)
         } catch {
