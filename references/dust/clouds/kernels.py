@@ -2,7 +2,7 @@
 
 The volume is a grid tied to the camera: one column a pixel, D slices along it, evenly spaced in the
 logarithm of the depth between two depths of the pixel's own (lz0 and dl, which follow where the gas is along
-that pixel, so the slices are fine where the dust lies whatever the view). Dust is laid in the grid as optical
+that pixel, so no slice is spent on empty space whatever the view). Dust is laid in the grid as optical
 depth per slice, by Gaussian clouds (`splat`) or by a field read at every cell (`field_tau`); the starlight is
 laid in a coarser grid of the same slices (`splat_light`); `composite` walks each column front to back.
 """
@@ -79,7 +79,7 @@ def turbulence(x, y, z, seed, octaves, gain, ridge, warp):
     """A fractal of `octaves` octaves of noise3, each `gain` of the one before: plain for a share 1 - ridge,
     ridged (threads where the noise crosses zero, each octave weighted by the ridge above it) for the rest;
     the point is first pushed aside by a slow noise (`warp`, in periods of the first octave). Not normalised:
-    `turbulence_moments` gives its mean and spread."""
+    `turbulence_tables` gives its mean and spread."""
     if warp > 0.0:
         wx = noise3(0.5 * x + 11.3, 0.5 * y + 7.1, 0.5 * z + 3.7, seed + 101)
         wy = noise3(0.5 * x + 2.9, 0.5 * y + 17.7, 0.5 * z + 5.3, seed + 211)
@@ -169,6 +169,8 @@ def splat(grid, lz0, dl, pix, znear, pos, cov, amp, bands):
             if a == 0.0 or z <= znear:
                 continue
             uc, vc = x / z, y / z
+            if abs(uc) > 4.0 or abs(vc) > 4.0:       # far off the picture, where the slanted axes degenerate
+                continue
             sxx, sxy, sxz, syy, syz, szz = cov[s, 0], cov[s, 1], cov[s, 2], cov[s, 3], cov[s, 4], cov[s, 5]
             det0 = sxx * (syy * szz - syz * syz) - sxy * (sxy * szz - syz * sxz) + sxz * (sxy * syz - syy * sxz)
             saa = sxx - 2.0 * uc * sxz + uc * uc * szz
@@ -197,7 +199,7 @@ def splat(grid, lz0, dl, pix, znear, pos, cov, amp, bands):
             if ia > iz:
                 continue
             det = saa * (sbb * szz - sbz * sbz) - sab * (sab * szz - sbz * saz) + saz * (sab * sbz - sbb * saz)
-            if det <= 0.0 or det0 <= 0.0:
+            if not (det > 0.0 and det0 > 0.0):
                 continue
             inv = 1.0 / det
             paa = (sbb * szz - sbz * sbz) * inv
@@ -390,6 +392,8 @@ def splat_fields(grid, lz0, dl, pix, znear, pos, h, amp, values, peak, bands):
             if amp[s] == 0.0 or z <= znear:
                 continue
             uc, vc = x / z, y / z
+            if abs(uc) > 4.0 or abs(vc) > 4.0:       # far off the picture, where the slanted axes degenerate
+                continue
             jc = min(max(int(vc / pix + cy), 0), H - 1)
             ic = min(max(int(uc / pix + cx), 0), W - 1)
             hh = h[s] * h[s]
@@ -415,7 +419,7 @@ def splat_fields(grid, lz0, dl, pix, znear, pos, h, amp, values, peak, bands):
             if ia > iz:
                 continue
             det = saa * (sbb * szz - sbz * sbz) - sab * (sab * szz - sbz * saz) + saz * (sab * sbz - sbb * saz)
-            if det <= 0.0:
+            if not det > 0.0:
                 continue
             inv = 1.0 / det
             paa = (sbb * szz - sbz * sbz) * inv
@@ -517,7 +521,7 @@ def field_tau(tau, lz0, dl, pix, fields, lz0f, dlf, cam_to_world, origin, kappa,
                     for c in range(11):
                         f[c] += wn[n] * ((1 - wk) * fields[jj, ii, k0, c] + wk * fields[jj, ii, k0 + 1, c])
                 rho = f[0]
-                if rho <= floor:
+                if not rho > floor:
                     continue
                 zc = math.exp(l0 + (k + 0.5) * step)
                 lr = math.log(rho / rho_ref)

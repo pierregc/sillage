@@ -1,5 +1,5 @@
 {
- "note": "The views of the cloud spike (#581): five of the baseline's, taken by their key from references/ngc2207/baseline/views.flight.json, two closer ones along the same lines of sight, where a cloud is more than a pixel and the figures of #579 can be read, and one inside a denser arm. `follow` names the galaxy a view rides with from one moment to the next. Disk axes are those `sillage-render flight <G8M> --at 400.75,419.76` prints.",
+ "note": "The views of the cloud spike (#581): five of the baseline's, taken by their key from references/ngc2207/baseline/views.flight.json, two closer ones along the same lines of sight, where a cloud is more than a pixel and the figures of #579 can be read, and one inside a denser arm. `follow` names the galaxy a view rides with from one moment to the next; a view fixed in the world that a galaxy has left by the second moment says `later` false. Disk axes are those `sillage-render flight <G8M> --at 400.75,419.76` prints.",
  "take": "~/claude-workspace/ngc2207/c562/G8M",
  "moments": [400.75, 419.76],
  "axes": {
@@ -26,7 +26,7 @@
   {"view": "inside", "what": "from inside: in the mid-plane on the arm, looking along it", "baseline": "close-2",
    "key": 14, "follow": 0},
   {"view": "inside-ic2163", "what": "from inside: 6 kpc out in IC 2163's plane, looking at its bulge",
-   "baseline": "close-3", "key": 15},
+   "baseline": "close-3", "key": 15, "later": false},
   {"view": "inside-arm", "what": "from inside: in NGC 2207's dust layer 6 kpc from its centre, looking along the arm", "follow": 0,
    "eye": {"galaxy": 0, "offset": [6.0, 0.0, 0.0], "disk": true},
    "aim": {"galaxy": 0, "offset": [4.6, 3.2, 0.0], "disk": true}, "fov": 0.9, "up": [0.26, 0.13, 0.96]}
