@@ -30,7 +30,7 @@ about a minute, the turn 3 min 25 s (1081 frames, 5.3 a second).
 - **Two looks**: `ngc2207-webb-lanes`, the film's, and `baseline/visible.look.json`, the same with
   no dust glow and full reddening, since the red glow hides what the dark dust does.
 
-Drawn with `main`. The film itself came from #576 (not merged when this was drawn), whose two
+Drawn with `main` after #574, whose torn web (`dustClumps`, `dustSpurs`) is in the film's look; the sheets Pierre first judged were drawn just before it, and the faults below hold on both (the torn web breaks the lace into rags but gives it no depth, and the pink dots of close-0 are smaller patches, still flat). The film itself came from #576 (not merged when this was drawn), whose two
 inside fields that trim the glow (`glowInside`, `glowWithin`) the flights leave out; everything
 else is the film's.
 
