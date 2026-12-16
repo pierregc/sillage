@@ -26,19 +26,18 @@ is the full size) and only cut and reduced for the measures. Show the credit wit
 | [`heic2506a`](https://esahubble.org/images/heic2506a/) | Sombrero (M104) | 6 degrees from edge on | Hubble ACS | 14319 x 8477 | ESA/Hubble & NASA, K. Noll | CC BY 4.0 |
 | [`weic2427a`](https://esawebb.org/images/weic2427a/) | Sombrero (M104) | 6 degrees from edge on | Webb MIRI | 3898 x 1303 | NASA, ESA, CSA, STScI | CC BY 4.0 |
 | [`eso0932a`](https://www.eso.org/public/images/eso0932a/) | the Milky Way, whole sky | from inside | photographic mosaic | | ESO/S. Brunier | CC BY 4.0 |
-| [Edenhofer et al. 2024](https://doi.org/10.5281/zenodo.8187943) | dust within 1.25 kpc of the Sun | in three dimensions | 3D map from Gaia, 2MASS, WISE and LAMOST extinctions | HEALPix sky pixels times radii (not yet read here) | G. Edenhofer, C. Zucker, P. Frank, A. K. Saydjari, J. S. Speagle, D. Finkbeiner, T. A. Enßlin, A&A 685, A82 (2024) | CC BY 4.0 |
+| [Edenhofer et al. 2024](https://doi.org/10.5281/zenodo.8187943) | dust within 1.25 kpc of the Sun | in three dimensions | 3D map from Gaia, 2MASS, WISE and LAMOST extinctions | HEALPix sky pixels times radii, measured in `volume.json` | G. Edenhofer, C. Zucker, P. Frank, A. K. Saydjari, J. S. Speagle, D. Finkbeiner, T. A. Enßlin, A&A 685, A82 (2024) | CC BY 4.0 |
 
-Two slots are empty on this branch:
+One slot is empty on this branch, and one file stays out of Git:
 
 - `eso0932a`, the whole-sky panorama, comes with #587 (the references of the inside epic), worked on the Mac
   because ESO's hosts refuse the cloud machines. Its three targets in `targets.json` (`milky-way-centre`,
   `-cygnus`, `-taurus`) are marked `unchecked`: their boxes are placed on the panorama's usual layout (the
   Galactic centre in the middle, the plane across) and must be looked at once the file is in
   `pictures/eso0932a.jpg`.
-- The 3D map: Zenodo answered the cloud machine of #579 with HTTP 403. On the Mac:
-  `curl -L -o references/dust/pictures/edenhofer2024/mean_and_std_healpix.fits
-  https://zenodo.org/record/8187943/files/mean_and_std_healpix.fits` (a few GB, md5
-  `10c823a5fcf81b47b6e15530bcdf54dc`), then `tools/volume.py map`.
+- The 3D map is not in Git (3.25 GB, `pictures/` is ignored). Zenodo answers scripted downloads with HTTP 403
+  from both the cloud and the Mac; fetch `mean_and_std_healpix.fits` of https://zenodo.org/records/8187943 in a
+  browser (md5 `10c823a5fcf81b47b6e15530bcdf54dc`) into `pictures/edenhofer2024/`, then `tools/volume.py map`.
 
 Procedural dust, measured against them:
 

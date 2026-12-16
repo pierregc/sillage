@@ -21,9 +21,8 @@ commands); the full-size pictures and the sheets are on branch `assets/579-dust-
 - **From inside**: ESO's whole-sky panorama (`eso0932a`, S. Brunier) is a slot: #587 brings the file (ESO's
   hosts refuse the cloud machines). Its three targets wait in `targets.json`, marked `unchecked`.
 - **In three dimensions**: Edenhofer et al. (2024), the dust within 1.25 kpc of the Sun at parsec scale. Zenodo
-  refused the cloud machine (HTTP 403, "unusual traffic"); the reader (`tools/volume.py map`) is written and
-  tested on a synthetic HEALPix file of the same layout (as dustmaps reads it: a `MEAN` image of radii times pixels,
-  the radial pixel centres in a table). The Mac fetches the file (a few GB) and runs it.
+  refused the cloud machine and the Mac alike (HTTP 403, "unusual traffic"); Pierre fetched the file in his
+  browser (3.25 GB, md5 checked) and `tools/volume.py map` measured it (below).
 
 All ESA/Hubble, ESA/Webb and ESO pictures are CC BY 4.0; the map is CC BY 4.0. Credits are in the README and in
 `targets.json` beside each file.
@@ -197,13 +196,33 @@ Procedural volumes with a spectrum of slope 3 (`volume.json`), what the real map
 | lognormal (exp of it) | 2.80 | 0.072 | 0.44 | 0.10 | 0.01 | 0.88 | 0.60 |
 | blobs of one size | (17) | 0.27 | 0.70 | 0.56 | 0 | 0.44 | 0.88 |
 
-A lognormal puts half its dust in 7 % of the volume but in round, unconnected blobs: if the real map's clouds
-are sheets and filaments (the Local Bubble's wall, the Radcliffe wave) at the same `half`, that is what a
-procedural cloud would have to add. The real map's numbers come when the Mac has fetched it:
+And the real map, on the same cube (`edenhofer2024` in `volume.json`):
+
+| | slope | half | c/a (median) | filaments | sheets | blobs | largest |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Edenhofer et al. 2024** | 2.83 | 0.036 | 0.40 | 0.42 | 0.20 | 0.37 | 0.49 |
+
+- **The slope says nothing**: 2.83, between the Gaussian field and the lognormal. A procedural volume with the
+  right spectrum is not real dust; the spectrum cannot be the target.
+- **Real dust is twice as concentrated as a lognormal**: half of it in 3.6 % of the volume (7.2 % for the
+  lognormal, 42 % for a Gaussian field), 90 % in 19 %. Most of the volume is nearly empty: cavities, not a
+  floor of thin dust.
+- **Its clouds are filaments and sheets, not blobs**: 62 % of the clouds' mass against 11 % for the lognormal and
+  26 % for the Gaussian field; mass-weighted thickness against length 0.34 against 0.47. This is what a
+  procedural cloud has to add to a lognormal: the same concentration is not enough, the shapes have to be
+  stretched and flattened.
+- **Less connected**: the largest cloud holds 49 % of the dense dust (60 % lognormal, 97 % Gaussian), over 353
+  clouds in 1.6 x 1.6 x 0.6 kpc.
+- **Caveat**: the map is smeared along lines of sight from the Sun (distances are less certain than directions,
+  the radial streaks of a face-on projection show it), which stretches clouds radially. Part of the filament
+  share is that smearing, so read 0.42 as an upper bound and the sheets and the concentration as the firmer
+  figures.
+
+![The map summed along z, 1.6 kpc square about the Sun, x towards the Galactic centre](https://raw.githubusercontent.com/pierregc/sillage/assets/579-dust-references/edenhofer-faceon.png)
+
+Run again with:
 
 ```bash
-curl -L -o references/dust/pictures/edenhofer2024/mean_and_std_healpix.fits \
-    https://zenodo.org/record/8187943/files/mean_and_std_healpix.fits      # md5 10c823a5fcf81b47b6e15530bcdf54dc
 uv run --with numpy --with scipy --with astropy --with healpy references/dust/tools/volume.py map --json /tmp/v.json
 ```
 
@@ -226,4 +245,4 @@ uv run --with numpy --with scipy --with astropy --with healpy references/dust/to
 - The web's crops are JPEG panels of a sheet (`571-closeups.jpg`), 1200 px wide, reduced by 2.
 - The Milky Way's targets are placed on the panorama's usual layout without the file; check them when #587
   brings it.
-- The 3D reader has only run on a synthetic file of the published layout.
+- The 3D figures are read on a map smeared along the lines of sight (above); no correction is made.
