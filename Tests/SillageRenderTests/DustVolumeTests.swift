@@ -103,6 +103,11 @@ struct DustVolumeTests {
         #expect(DustVolume.gridSize(frame) == (960, 540))
         frame = RenderSettings(width: 1081, height: 1920)
         #expect(DustVolume.gridSize(frame) == (271, 480))
+        // The volume's pass, before the frame's own.
+        let plan = FramePlan(
+            settings: frame, camera: Camera(eye: SIMD3(0, -10, 0)), time: 0, drawnCount: 1, tracerCount: 0,
+            luminosityNormalisation: 1, mapped: false, laceScale: nil, volume: true)
+        #expect(plan.passes == [.volume, .starfield, .dust, .stars])
     }
 
     /// With the four slabs the stars a little in front of a wall of dust and those a little
