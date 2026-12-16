@@ -1,0 +1,74 @@
+{
+ "label": "calm-arm, stars",
+ "what": "the calm disk, in an arm;",
+ "scene": "~/claude-workspace/whole-sky-588/calm",
+ "take": null,
+ "myr": 329.9,
+ "galaxy": 0,
+ "radius_kpc": 16.4,
+ "azimuth_deg": 191.0,
+ "height_kpc": 0.02,
+ "look": "references/milky-way/inside/stars.look.json",
+ "exposure": 0.0,
+ "face_px": 2160,
+ "width_px": 4000,
+ "inside": {
+  "field": [
+   6,
+   14
+  ],
+  "glowHaze": 5,
+  "glowFade": 0.5,
+  "stars": 24,
+  "subframes": 1,
+  "exposure": 0
+ },
+ "disk": {
+  "centre": [
+   0.79,
+   -0.04,
+   0.98
+  ],
+  "x": [
+   1.0,
+   -0.0,
+   0.0
+  ],
+  "y": [
+   -0.0,
+   1.0,
+   0.0
+  ],
+  "spin": [
+   0.0,
+   0.0,
+   -1.0
+  ]
+ },
+ "eye_world": [
+  -15.309,
+  -3.169,
+  0.96
+ ],
+ "frame": {
+  "towards_centre": [
+   0.9816,
+   0.1908,
+   0.0
+  ],
+  "l90": [
+   -0.1908,
+   0.9816,
+   0.0
+  ],
+  "north": [
+   -0.0,
+   -0.0,
+   1.0
+  ]
+ },
+ "seams": {
+  "as drawn": 0.162,
+  "flipped": 1.003
+ }
+}

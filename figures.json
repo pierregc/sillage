@@ -1,0 +1,983 @@
+{
+ "targets": {
+  "band_width_inner": {
+   "eso0932a": 7.0,
+   "gaia-colour": 10.0
+  },
+  "band_width_outer": {
+   "eso0932a": 11.6,
+   "gaia-colour": 24.5
+  },
+  "centre_contrast": {
+   "eso0932a": 0.7254,
+   "gaia-colour": 0.5502
+  },
+  "plane_to_pole": {
+   "eso0932a": 1.4416,
+   "gaia-colour": 1.8709
+  },
+  "band_level": {
+   "eso0932a": 0.2269,
+   "gaia-colour": 0.5314
+  },
+  "pole_level": {
+   "eso0932a": 0.0275,
+   "gaia-colour": 0.0325
+  },
+  "dark_share": {
+   "eso0932a": 0.3002,
+   "gaia-colour": 0.0753
+  },
+  "dark_depth": {
+   "eso0932a": 0.9981,
+   "gaia-colour": 0.9075
+  },
+  "dark_size": {
+   "eso0932a": 2.0032,
+   "gaia-colour": 1.1594
+  },
+  "dark_largest": {
+   "eso0932a": 0.1762,
+   "gaia-colour": 0.1966
+  },
+  "dark_slope": {
+   "eso0932a": -0.7706,
+   "gaia-colour": -0.6328
+  },
+  "cluster_blue_1": {
+   "eso0932a": 0.1175
+  },
+  "cluster_blue_4": {
+   "eso0932a": -0.3976
+  },
+  "cluster_red_1": {
+   "eso0932a": -0.4683
+  },
+  "cluster_glow_1": {
+   "eso0932a": -0.0805,
+   "gaia-colour": -0.6712
+  },
+  "cluster_glow_4": {
+   "eso0932a": -0.2216,
+   "gaia-colour": -0.8195
+  },
+  "blue_over_glow": {
+   "eso0932a": -0.0073
+  },
+  "star_span": {
+   "eso0932a": 1.0048
+  },
+  "top100_share": {
+   "eso0932a": 0.0032
+  },
+  "point_share": {
+   "eso0932a": 0.1697
+  },
+  "colour_plane": {
+   "eso0932a": 0.0508,
+   "gaia-colour": 0.3862
+  },
+  "colour_gradient": {
+   "eso0932a": 0.0496,
+   "gaia-colour": 0.7105
+  },
+  "colour_centre": {
+   "eso0932a": 0.2501,
+   "gaia-colour": 0.6984
+  },
+  "colour_spread": {
+   "eso0932a": 0.4157
+  },
+  "colour_bright": {
+   "eso0932a": -0.0082
+  },
+  "colour_variety": {
+   "eso0932a": 0.4059,
+   "gaia-colour": 0.6945
+  }
+ },
+ "tolerance": {
+  "band_width_inner": 1.7,
+  "band_width_outer": 6.45,
+  "centre_contrast": 0.1276,
+  "plane_to_pole": 0.3313,
+  "band_level": 0.1522,
+  "pole_level": 0.01,
+  "dark_share": 0.1125,
+  "dark_depth": 0.1906,
+  "dark_size": 0.4219,
+  "dark_largest": 0.05,
+  "dark_slope": 0.1403,
+  "cluster_blue_1": 0.1,
+  "cluster_blue_4": 0.1,
+  "cluster_red_1": 0.1,
+  "cluster_glow_1": 0.2954,
+  "cluster_glow_4": 0.2989,
+  "blue_over_glow": 0.1,
+  "star_span": 0.201,
+  "top100_share": 0.002,
+  "point_share": 0.0339,
+  "colour_plane": 0.1677,
+  "colour_gradient": 0.3305,
+  "colour_centre": 0.2242,
+  "colour_spread": 0.1,
+  "colour_bright": 0.1,
+  "colour_variety": 0.1443
+ },
+ "causes": {
+  "dust (#577)": [
+   "band_width_inner",
+   "centre_contrast",
+   "dark_share",
+   "dark_depth",
+   "dark_size",
+   "dark_largest",
+   "dark_slope",
+   "cluster_glow_1",
+   "cluster_glow_4",
+   "cluster_red_1"
+  ],
+  "young groups (#589)": [
+   "cluster_blue_1",
+   "cluster_blue_4",
+   "blue_over_glow"
+  ],
+  "brightness (#590)": [
+   "star_span",
+   "top100_share",
+   "point_share"
+  ],
+  "colour (#590)": [
+   "colour_plane",
+   "colour_gradient",
+   "colour_centre",
+   "colour_spread",
+   "colour_bright",
+   "colour_variety"
+  ],
+  "place and exposure": [
+   "band_width_outer",
+   "plane_to_pole",
+   "band_level",
+   "pole_level"
+  ]
+ },
+ "skies": {
+  "calm-arm-visible.png": {
+   "score": 5.01,
+   "figures": {
+    "band_level": 0.351,
+    "pole_level": 0.034,
+    "band_width_inner": 2.6,
+    "band_width_outer": 17.6,
+    "centre_contrast": 1.555,
+    "plane_to_pole": 1.707,
+    "dark_share": 0.259,
+    "dark_depth": 0.997,
+    "dark_size": 2.415,
+    "dark_largest": 0.226,
+    "dark_slope": -0.942,
+    "top100_share": 0.001,
+    "star_span": 0.687,
+    "point_share": 0.103,
+    "colour_plane": 1.316,
+    "colour_gradient": 0.445,
+    "colour_centre": 0.432,
+    "colour_variety": 0.475,
+    "colour_spread": 1.175,
+    "colour_bright": -0.182,
+    "cluster_blue_1": -0.609,
+    "cluster_blue_4": -0.803,
+    "cluster_red_1": -1.374,
+    "cluster_glow_1": -0.094,
+    "cluster_glow_4": -0.197,
+    "blue_over_glow": -0.457,
+    "detections": 174268
+   },
+   "z": {
+    "band_width_inner": 2.59,
+    "band_width_outer": 0.0,
+    "centre_contrast": 6.5,
+    "plane_to_pole": 0.0,
+    "band_level": 0.0,
+    "pole_level": 0.11,
+    "dark_share": 0.0,
+    "dark_depth": 0.0,
+    "dark_size": 0.98,
+    "dark_largest": 0.58,
+    "dark_slope": 1.22,
+    "cluster_blue_1": 7.26,
+    "cluster_blue_4": 4.06,
+    "cluster_red_1": 9.06,
+    "cluster_glow_1": 0.0,
+    "cluster_glow_4": 0.08,
+    "blue_over_glow": 4.5,
+    "star_span": 1.58,
+    "top100_share": 1.18,
+    "point_share": 1.97,
+    "colour_plane": 5.55,
+    "colour_gradient": 0.0,
+    "colour_centre": 0.0,
+    "colour_spread": 7.6,
+    "colour_bright": 1.74,
+    "colour_variety": 0.0
+   },
+   "causes": {
+    "dust (#577)": {
+     "share": 0.372,
+     "score_closed": 4.16
+    },
+    "young groups (#589)": {
+     "share": 0.28,
+     "score_closed": 4.72
+    },
+    "brightness (#590)": {
+     "share": 0.084,
+     "score_closed": 5.01
+    },
+    "colour (#590)": {
+     "share": 0.263,
+     "score_closed": 4.64
+    },
+    "place and exposure": {
+     "share": 0.002,
+     "score_closed": 5.01
+    }
+   }
+  },
+  "calm-between-visible.png": {
+   "score": 6.24,
+   "figures": {
+    "band_level": 0.159,
+    "pole_level": 0.031,
+    "band_width_inner": 2.8,
+    "band_width_outer": 8.7,
+    "centre_contrast": 1.826,
+    "plane_to_pole": 1.608,
+    "dark_share": 0.274,
+    "dark_depth": 0.955,
+    "dark_size": 1.095,
+    "dark_largest": 0.104,
+    "dark_slope": -0.847,
+    "top100_share": 0.002,
+    "star_span": 0.941,
+    "point_share": 0.073,
+    "colour_plane": 1.475,
+    "colour_gradient": 1.217,
+    "colour_centre": 0.813,
+    "colour_variety": 0.906,
+    "colour_spread": 1.474,
+    "colour_bright": -0.444,
+    "cluster_blue_1": -0.964,
+    "cluster_blue_4": -0.73,
+    "cluster_red_1": -0.374,
+    "cluster_glow_1": 0.08,
+    "cluster_glow_4": -0.027,
+    "blue_over_glow": -0.865,
+    "detections": 76218
+   },
+   "z": {
+    "band_width_inner": 2.47,
+    "band_width_outer": 0.45,
+    "centre_contrast": 8.63,
+    "plane_to_pole": 0.0,
+    "band_level": 0.45,
+    "pole_level": 0.0,
+    "dark_share": 0.0,
+    "dark_depth": 0.0,
+    "dark_size": 0.15,
+    "dark_largest": 1.44,
+    "dark_slope": 0.55,
+    "cluster_blue_1": 10.81,
+    "cluster_blue_4": 3.32,
+    "cluster_red_1": 0.94,
+    "cluster_glow_1": 0.54,
+    "cluster_glow_4": 0.65,
+    "blue_over_glow": 8.57,
+    "star_span": 0.32,
+    "top100_share": 0.59,
+    "point_share": 2.84,
+    "colour_plane": 6.49,
+    "colour_gradient": 1.53,
+    "colour_centre": 0.51,
+    "colour_spread": 10.58,
+    "colour_bright": 4.36,
+    "colour_variety": 1.47
+   },
+   "causes": {
+    "dust (#577)": {
+     "share": 0.227,
+     "score_closed": 6.01
+    },
+    "young groups (#589)": {
+     "share": 0.336,
+     "score_closed": 5.29
+    },
+    "brightness (#590)": {
+     "share": 0.055,
+     "score_closed": 6.24
+    },
+    "colour (#590)": {
+     "share": 0.369,
+     "score_closed": 5.56
+    },
+    "place and exposure": {
+     "share": 0.013,
+     "score_closed": 6.24
+    }
+   }
+  },
+  "calm-inner-visible.png": {
+   "score": 4.52,
+   "figures": {
+    "band_level": 0.661,
+    "pole_level": 0.039,
+    "band_width_inner": 3.3,
+    "band_width_outer": 12.9,
+    "centre_contrast": 0.228,
+    "plane_to_pole": 2.101,
+    "dark_share": 0.027,
+    "dark_depth": 0.801,
+    "dark_size": -0.588,
+    "dark_largest": 0.067,
+    "dark_slope": -1.512,
+    "top100_share": 0.0,
+    "star_span": 0.61,
+    "point_share": 0.027,
+    "colour_plane": 1.282,
+    "colour_gradient": 0.262,
+    "colour_centre": -0.606,
+    "colour_variety": 0.55,
+    "colour_spread": 1.045,
+    "colour_bright": 0.122,
+    "cluster_blue_1": -0.79,
+    "cluster_blue_4": -0.469,
+    "cluster_red_1": -0.316,
+    "cluster_glow_1": -0.391,
+    "cluster_glow_4": -0.441,
+    "blue_over_glow": 0.039,
+    "detections": 183970
+   },
+   "z": {
+    "band_width_inner": 2.18,
+    "band_width_outer": 0.0,
+    "centre_contrast": 2.52,
+    "plane_to_pole": 0.7,
+    "band_level": 0.85,
+    "pole_level": 0.62,
+    "dark_share": 0.43,
+    "dark_depth": 0.56,
+    "dark_size": 4.14,
+    "dark_largest": 2.19,
+    "dark_slope": 5.28,
+    "cluster_blue_1": 9.07,
+    "cluster_blue_4": 0.72,
+    "cluster_red_1": 1.53,
+    "cluster_glow_1": 0.0,
+    "cluster_glow_4": 0.0,
+    "blue_over_glow": 0.46,
+    "star_span": 1.97,
+    "top100_share": 1.51,
+    "point_share": 4.21,
+    "colour_plane": 5.34,
+    "colour_gradient": 0.0,
+    "colour_centre": 3.82,
+    "colour_spread": 6.29,
+    "colour_bright": 1.3,
+    "colour_variety": 0.0
+   },
+   "causes": {
+    "dust (#577)": {
+     "share": 0.338,
+     "score_closed": 4.4
+    },
+    "young groups (#589)": {
+     "share": 0.184,
+     "score_closed": 3.54
+    },
+    "brightness (#590)": {
+     "share": 0.138,
+     "score_closed": 4.49
+    },
+    "colour (#590)": {
+     "share": 0.301,
+     "score_closed": 4.22
+    },
+    "place and exposure": {
+     "share": 0.039,
+     "score_closed": 4.52
+    }
+   }
+  },
+  "calm-third-visible.png": {
+   "score": 7.69,
+   "figures": {
+    "band_level": 0.288,
+    "pole_level": 0.032,
+    "band_width_inner": 2.6,
+    "band_width_outer": 9.3,
+    "centre_contrast": 1.074,
+    "plane_to_pole": 1.671,
+    "dark_share": 0.155,
+    "dark_depth": 0.865,
+    "dark_size": 0.049,
+    "dark_largest": 0.035,
+    "dark_slope": -1.097,
+    "top100_share": 0.001,
+    "star_span": 0.703,
+    "point_share": 0.1,
+    "colour_plane": 1.366,
+    "colour_gradient": 0.609,
+    "colour_centre": 0.332,
+    "colour_variety": 0.325,
+    "colour_spread": 1.207,
+    "colour_bright": -0.297,
+    "cluster_blue_1": null,
+    "cluster_blue_4": -1.113,
+    "cluster_red_1": null,
+    "cluster_glow_1": 0.042,
+    "cluster_glow_4": -0.064,
+    "blue_over_glow": -1.666,
+    "detections": 143242
+   },
+   "z": {
+    "band_width_inner": 2.59,
+    "band_width_outer": 0.36,
+    "centre_contrast": 2.73,
+    "plane_to_pole": 0.0,
+    "band_level": 0.0,
+    "pole_level": 0.0,
+    "dark_share": 0.0,
+    "dark_depth": 0.22,
+    "dark_size": 2.63,
+    "dark_largest": 2.82,
+    "dark_slope": 2.33,
+    "cluster_blue_4": 7.15,
+    "cluster_glow_1": 0.41,
+    "cluster_glow_4": 0.53,
+    "blue_over_glow": 16.59,
+    "star_span": 1.5,
+    "top100_share": 1.1,
+    "point_share": 2.06,
+    "colour_plane": 5.84,
+    "colour_gradient": 0.0,
+    "colour_centre": 0.0,
+    "colour_spread": 7.92,
+    "colour_bright": 2.89,
+    "colour_variety": 0.56
+   },
+   "causes": {
+    "dust (#577)": {
+     "share": 0.237,
+     "score_closed": 7.68
+    },
+    "young groups (#589)": {
+     "share": 0.394,
+     "score_closed": 3.88
+    },
+    "brightness (#590)": {
+     "share": 0.077,
+     "score_closed": 7.69
+    },
+    "colour (#590)": {
+     "share": 0.286,
+     "score_closed": 7.57
+    },
+    "place and exposure": {
+     "share": 0.006,
+     "score_closed": 7.69
+    }
+   }
+  },
+  "ngc2207-arm-visible.png": {
+   "score": 4.41,
+   "figures": {
+    "band_level": 0.321,
+    "pole_level": 0.055,
+    "band_width_inner": 12.5,
+    "band_width_outer": 18.4,
+    "centre_contrast": 0.707,
+    "plane_to_pole": 1.005,
+    "dark_share": 0.074,
+    "dark_depth": 0.838,
+    "dark_size": -0.203,
+    "dark_largest": 0.067,
+    "dark_slope": -1.289,
+    "top100_share": 0.0,
+    "star_span": 0.585,
+    "point_share": 0.065,
+    "colour_plane": 1.407,
+    "colour_gradient": 0.355,
+    "colour_centre": 0.339,
+    "colour_variety": 0.271,
+    "colour_spread": 1.331,
+    "colour_bright": -0.527,
+    "cluster_blue_1": 0.023,
+    "cluster_blue_4": -0.468,
+    "cluster_red_1": -0.567,
+    "cluster_glow_1": -0.557,
+    "cluster_glow_4": -0.663,
+    "blue_over_glow": 0.406,
+    "detections": 186927
+   },
+   "z": {
+    "band_width_inner": 1.47,
+    "band_width_outer": 0.0,
+    "centre_contrast": 0.0,
+    "plane_to_pole": 1.32,
+    "band_level": 0.0,
+    "pole_level": 2.28,
+    "dark_share": 0.02,
+    "dark_depth": 0.37,
+    "dark_size": 3.23,
+    "dark_largest": 2.19,
+    "dark_slope": 3.7,
+    "cluster_blue_1": 0.95,
+    "cluster_blue_4": 0.7,
+    "cluster_red_1": 0.99,
+    "cluster_glow_1": 0.0,
+    "cluster_glow_4": 0.0,
+    "blue_over_glow": 4.14,
+    "star_span": 2.09,
+    "top100_share": 1.36,
+    "point_share": 3.08,
+    "colour_plane": 6.09,
+    "colour_gradient": 0.0,
+    "colour_centre": 0.0,
+    "colour_spread": 9.15,
+    "colour_bright": 5.19,
+    "colour_variety": 0.93
+   },
+   "causes": {
+    "dust (#577)": {
+     "share": 0.243,
+     "score_closed": 4.38
+    },
+    "young groups (#589)": {
+     "share": 0.118,
+     "score_closed": 4.38
+    },
+    "brightness (#590)": {
+     "share": 0.133,
+     "score_closed": 4.4
+    },
+    "colour (#590)": {
+     "share": 0.434,
+     "score_closed": 2.33
+    },
+    "place and exposure": {
+     "share": 0.073,
+     "score_closed": 4.41
+    }
+   }
+  },
+  "calm-arm-stars.png": {
+   "score": 5.06,
+   "figures": {
+    "band_level": 0.348,
+    "pole_level": 0.008,
+    "band_width_inner": 2.6,
+    "band_width_outer": 17.7,
+    "centre_contrast": 1.505,
+    "plane_to_pole": 2.226,
+    "dark_share": 0.217,
+    "dark_depth": 0.929,
+    "dark_size": 0.887,
+    "dark_largest": 0.146,
+    "dark_slope": -0.94,
+    "top100_share": 0.001,
+    "star_span": 0.689,
+    "point_share": 0.106,
+    "colour_plane": 1.339,
+    "colour_gradient": 0.302,
+    "colour_centre": 0.322,
+    "colour_variety": 0.372,
+    "colour_spread": 1.148,
+    "colour_bright": -0.174,
+    "cluster_blue_1": -0.719,
+    "cluster_blue_4": -0.776,
+    "cluster_red_1": -1.347,
+    "cluster_glow_1": -0.101,
+    "cluster_glow_4": -0.194,
+    "blue_over_glow": -0.484,
+    "detections": 208949
+   },
+   "z": {
+    "band_width_inner": 2.59,
+    "band_width_outer": 0.0,
+    "centre_contrast": 6.11,
+    "plane_to_pole": 1.07,
+    "band_level": 0.0,
+    "pole_level": 1.99,
+    "dark_share": 0.0,
+    "dark_depth": 0.0,
+    "dark_size": 0.64,
+    "dark_largest": 0.6,
+    "dark_slope": 1.21,
+    "cluster_blue_1": 8.36,
+    "cluster_blue_4": 3.78,
+    "cluster_red_1": 8.78,
+    "cluster_glow_1": 0.0,
+    "cluster_glow_4": 0.09,
+    "blue_over_glow": 4.76,
+    "star_span": 1.57,
+    "top100_share": 1.21,
+    "point_share": 1.87,
+    "colour_plane": 5.68,
+    "colour_gradient": 0.0,
+    "colour_centre": 0.0,
+    "colour_spread": 7.33,
+    "colour_bright": 1.66,
+    "colour_variety": 0.23
+   },
+   "causes": {
+    "dust (#577)": {
+     "share": 0.336,
+     "score_closed": 4.38
+    },
+    "young groups (#589)": {
+     "share": 0.284,
+     "score_closed": 4.57
+    },
+    "brightness (#590)": {
+     "share": 0.078,
+     "score_closed": 5.05
+    },
+    "colour (#590)": {
+     "share": 0.25,
+     "score_closed": 4.73
+    },
+    "place and exposure": {
+     "share": 0.051,
+     "score_closed": 5.05
+    }
+   }
+  },
+  "calm-between-stars.png": {
+   "score": 6.14,
+   "figures": {
+    "band_level": 0.156,
+    "pole_level": 0.004,
+    "band_width_inner": 2.9,
+    "band_width_outer": 9.8,
+    "centre_contrast": 1.711,
+    "plane_to_pole": 2.502,
+    "dark_share": 0.2,
+    "dark_depth": 0.878,
+    "dark_size": 0.22,
+    "dark_largest": 0.108,
+    "dark_slope": -1.085,
+    "top100_share": 0.002,
+    "star_span": 0.928,
+    "point_share": 0.075,
+    "colour_plane": 1.499,
+    "colour_gradient": 0.606,
+    "colour_centre": 0.516,
+    "colour_variety": 0.548,
+    "colour_spread": 1.468,
+    "colour_bright": -0.423,
+    "cluster_blue_1": -0.924,
+    "cluster_blue_4": -0.747,
+    "cluster_red_1": -0.376,
+    "cluster_glow_1": 0.084,
+    "cluster_glow_4": -0.023,
+    "blue_over_glow": -0.914,
+    "detections": 188392
+   },
+   "z": {
+    "band_width_inner": 2.41,
+    "band_width_outer": 0.28,
+    "centre_contrast": 7.73,
+    "plane_to_pole": 1.91,
+    "band_level": 0.46,
+    "pole_level": 2.36,
+    "dark_share": 0.0,
+    "dark_depth": 0.15,
+    "dark_size": 2.23,
+    "dark_largest": 1.36,
+    "dark_slope": 2.24,
+    "cluster_blue_1": 10.42,
+    "cluster_blue_4": 3.5,
+    "cluster_red_1": 0.93,
+    "cluster_glow_1": 0.56,
+    "cluster_glow_4": 0.66,
+    "blue_over_glow": 9.06,
+    "star_span": 0.38,
+    "top100_share": 0.64,
+    "point_share": 2.78,
+    "colour_plane": 6.64,
+    "colour_gradient": 0.0,
+    "colour_centre": 0.0,
+    "colour_spread": 10.52,
+    "colour_bright": 4.14,
+    "colour_variety": 0.0
+   },
+   "causes": {
+    "dust (#577)": {
+     "share": 0.256,
+     "score_closed": 5.98
+    },
+    "young groups (#589)": {
+     "share": 0.322,
+     "score_closed": 5.15
+    },
+    "brightness (#590)": {
+     "share": 0.053,
+     "score_closed": 6.14
+    },
+    "colour (#590)": {
+     "share": 0.299,
+     "score_closed": 5.42
+    },
+    "place and exposure": {
+     "share": 0.07,
+     "score_closed": 6.14
+    }
+   }
+  },
+  "calm-inner-stars.png": {
+   "score": 4.47,
+   "figures": {
+    "band_level": 0.66,
+    "pole_level": 0.017,
+    "band_width_inner": 3.3,
+    "band_width_outer": 12.9,
+    "centre_contrast": 0.229,
+    "plane_to_pole": 2.378,
+    "dark_share": 0.026,
+    "dark_depth": 0.799,
+    "dark_size": -0.606,
+    "dark_largest": 0.069,
+    "dark_slope": -1.5,
+    "top100_share": 0.0,
+    "star_span": 0.613,
+    "point_share": 0.027,
+    "colour_plane": 1.291,
+    "colour_gradient": 0.148,
+    "colour_centre": -0.61,
+    "colour_variety": 0.552,
+    "colour_spread": 1.038,
+    "colour_bright": 0.236,
+    "cluster_blue_1": -0.773,
+    "cluster_blue_4": -0.497,
+    "cluster_red_1": -0.391,
+    "cluster_glow_1": -0.39,
+    "cluster_glow_4": -0.44,
+    "blue_over_glow": 0.017,
+    "detections": 184469
+   },
+   "z": {
+    "band_width_inner": 2.18,
+    "band_width_outer": 0.0,
+    "centre_contrast": 2.52,
+    "plane_to_pole": 1.53,
+    "band_level": 0.84,
+    "pole_level": 1.04,
+    "dark_share": 0.44,
+    "dark_depth": 0.57,
+    "dark_size": 4.18,
+    "dark_largest": 2.15,
+    "dark_slope": 5.2,
+    "cluster_blue_1": 8.91,
+    "cluster_blue_4": 0.99,
+    "cluster_red_1": 0.78,
+    "cluster_glow_1": 0.0,
+    "cluster_glow_4": 0.0,
+    "blue_over_glow": 0.25,
+    "star_span": 1.95,
+    "top100_share": 1.52,
+    "point_share": 4.21,
+    "colour_plane": 5.39,
+    "colour_gradient": 0.0,
+    "colour_centre": 3.84,
+    "colour_spread": 6.22,
+    "colour_bright": 2.44,
+    "colour_variety": 0.0
+   },
+   "causes": {
+    "dust (#577)": {
+     "share": 0.315,
+     "score_closed": 4.34
+    },
+    "young groups (#589)": {
+     "share": 0.178,
+     "score_closed": 3.54
+    },
+    "brightness (#590)": {
+     "share": 0.134,
+     "score_closed": 4.43
+    },
+    "colour (#590)": {
+     "share": 0.313,
+     "score_closed": 4.16
+    },
+    "place and exposure": {
+     "share": 0.06,
+     "score_closed": 4.47
+    }
+   }
+  },
+  "calm-third-stars.png": {
+   "score": 8.93,
+   "figures": {
+    "band_level": 0.287,
+    "pole_level": 0.005,
+    "band_width_inner": 2.6,
+    "band_width_outer": 9.6,
+    "centre_contrast": 1.045,
+    "plane_to_pole": 2.288,
+    "dark_share": 0.135,
+    "dark_depth": 0.845,
+    "dark_size": -0.088,
+    "dark_largest": 0.037,
+    "dark_slope": -1.239,
+    "top100_share": 0.001,
+    "star_span": 0.702,
+    "point_share": 0.101,
+    "colour_plane": 1.381,
+    "colour_gradient": 0.294,
+    "colour_centre": 0.265,
+    "colour_variety": 0.276,
+    "colour_spread": 1.208,
+    "colour_bright": -0.285,
+    "cluster_blue_1": null,
+    "cluster_blue_4": -1.153,
+    "cluster_red_1": null,
+    "cluster_glow_1": 0.046,
+    "cluster_glow_4": -0.06,
+    "blue_over_glow": -1.955,
+    "detections": 189046
+   },
+   "z": {
+    "band_width_inner": 2.59,
+    "band_width_outer": 0.31,
+    "centre_contrast": 2.51,
+    "plane_to_pole": 1.26,
+    "band_level": 0.0,
+    "pole_level": 2.27,
+    "dark_share": 0.0,
+    "dark_depth": 0.33,
+    "dark_size": 2.96,
+    "dark_largest": 2.78,
+    "dark_slope": 3.34,
+    "cluster_blue_4": 7.55,
+    "cluster_glow_1": 0.43,
+    "cluster_glow_4": 0.54,
+    "blue_over_glow": 19.48,
+    "star_span": 1.51,
+    "top100_share": 1.11,
+    "point_share": 2.02,
+    "colour_plane": 5.93,
+    "colour_gradient": 0.0,
+    "colour_centre": 0.0,
+    "colour_spread": 7.93,
+    "colour_bright": 2.77,
+    "colour_variety": 0.9
+   },
+   "causes": {
+    "dust (#577)": {
+     "share": 0.226,
+     "score_closed": 8.93
+    },
+    "young groups (#589)": {
+     "share": 0.395,
+     "score_closed": 3.92
+    },
+    "brightness (#590)": {
+     "share": 0.068,
+     "score_closed": 8.93
+    },
+    "colour (#590)": {
+     "share": 0.256,
+     "score_closed": 8.86
+    },
+    "place and exposure": {
+     "share": 0.056,
+     "score_closed": 8.93
+    }
+   }
+  },
+  "ngc2207-arm-stars.png": {
+   "score": 4.47,
+   "figures": {
+    "band_level": 0.319,
+    "pole_level": 0.041,
+    "band_width_inner": 12.6,
+    "band_width_outer": 18.6,
+    "centre_contrast": 0.696,
+    "plane_to_pole": 1.107,
+    "dark_share": 0.068,
+    "dark_depth": 0.835,
+    "dark_size": -0.215,
+    "dark_largest": 0.072,
+    "dark_slope": -1.3,
+    "top100_share": 0.0,
+    "star_span": 0.582,
+    "point_share": 0.066,
+    "colour_plane": 1.414,
+    "colour_gradient": 0.312,
+    "colour_centre": 0.311,
+    "colour_variety": 0.242,
+    "colour_spread": 1.306,
+    "colour_bright": -0.422,
+    "cluster_blue_1": -0.529,
+    "cluster_blue_4": -0.54,
+    "cluster_red_1": -0.414,
+    "cluster_glow_1": -0.569,
+    "cluster_glow_4": -0.657,
+    "blue_over_glow": 0.34,
+    "detections": 186116
+   },
+   "z": {
+    "band_width_inner": 1.53,
+    "band_width_outer": 0.0,
+    "centre_contrast": 0.0,
+    "plane_to_pole": 1.01,
+    "band_level": 0.0,
+    "pole_level": 0.83,
+    "dark_share": 0.07,
+    "dark_depth": 0.38,
+    "dark_size": 3.26,
+    "dark_largest": 2.08,
+    "dark_slope": 3.77,
+    "cluster_blue_1": 6.47,
+    "cluster_blue_4": 1.42,
+    "cluster_red_1": 0.54,
+    "cluster_glow_1": 0.0,
+    "cluster_glow_4": 0.0,
+    "blue_over_glow": 3.48,
+    "star_span": 2.1,
+    "top100_share": 1.41,
+    "point_share": 3.05,
+    "colour_plane": 6.13,
+    "colour_gradient": 0.0,
+    "colour_centre": 0.0,
+    "colour_spread": 8.9,
+    "colour_bright": 4.14,
+    "colour_variety": 1.13
+   },
+   "causes": {
+    "dust (#577)": {
+     "share": 0.225,
+     "score_closed": 4.43
+    },
+    "young groups (#589)": {
+     "share": 0.22,
+     "score_closed": 4.24
+    },
+    "brightness (#590)": {
+     "share": 0.127,
+     "score_closed": 4.45
+    },
+    "colour (#590)": {
+     "share": 0.393,
+     "score_closed": 3.08
+    },
+    "place and exposure": {
+     "share": 0.036,
+     "score_closed": 4.47
+    }
+   }
+  }
+ }
+}
