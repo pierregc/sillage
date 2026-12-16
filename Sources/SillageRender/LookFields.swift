@@ -41,6 +41,8 @@ public enum LookFields {
         ("galaxyTint", "how much of each galaxy's palette colour is laid over its particles, 0 to 1"),
         ("dustStrength", "how much the dust absorbs"),
         ("dustWeb", "share of the dust drawn as filaments in each disk's plane, 0 to 1"),
+        ("dustClumps", "how hard the web breaks into clumps and shells across its lanes, about 1; 0 whole"),
+        ("dustSpurs", "kpc the web's dust is thrown out of its lanes, in spurs into the gaps; 0 none"),
         ("dustGlow", "how brightly the dust glows, as in a mid-infrared picture; 0 none"),
         ("dustGlowColour", "the glow's colour, linear sRGB"),
         ("nebulae", "how brightly each young knot's HII region glows around it, a few tens; 0 none"),

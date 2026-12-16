@@ -44,4 +44,13 @@ public enum DustWeb {
     /// lifted up to 0.8 out of it; 0.3 still drew thin streaks at grazing angles, 1 lost the
     /// threads seen at 45 degrees.
     static let layer: Float = 0.6
+    /// Texels on a side of the tile a torn web is read off (#571), which holds 32 cells
+    /// (`tornTile` in the shader): as many a cell as the lace's.
+    static let tornTexels = 2048
+    /// How far the turbulence carries the dust, over how far the spurs do.
+    static let tornCarry: Float = 0.6
+    /// The share of the lace's own filaments kept where the web is torn.
+    static let tornLace: Float = 0.5
+    /// The share of a lane's dust the turbulence leaves where it lies, so that the arm holds.
+    static let tornStay: Float = 0.4
 }

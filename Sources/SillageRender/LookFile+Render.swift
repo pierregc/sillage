@@ -42,6 +42,8 @@ extension LookFile {
         settings.columnSmoothing = look.columnSmoothing
         settings.glint = look.glint
         settings.dustWeb = look.dustWeb
+        settings.dustClumps = look.dustClumps
+        settings.dustSpurs = look.dustSpurs
         settings.galaxyCount = max(galaxyCount ?? 0, 0)
         settings.dustGlow = look.dustGlow
         settings.dustGlowColour = look.dustGlowColour
