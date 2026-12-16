@@ -92,6 +92,10 @@ public struct RenderSettings: Sendable {
     public var knotWidth: Float = 1
     /// The dust grains' kernels against the tree's.
     public var dustWidth: Float = 1
+    /// The layers of the dust's volume along the view (#582), 0 for the four slabs, and the share
+    /// of the dust in front of it that dims the dust's glow there.
+    public var dustVolume: Float = 0
+    public var dustVolumeGlow: Float = 0.3
     /// Draws the raw look: plain points and one pass, instead of the splat, dust and post
     /// stages. Fixed for the renderer's life, since it decides which pipelines get built.
     public var plain: Bool
@@ -202,6 +206,8 @@ public struct RenderSettings: Sendable {
         youngWidth = look.youngWidth
         knotWidth = look.knotWidth
         dustWidth = look.dustWidth
+        dustVolume = look.dustVolume
+        dustVolumeGlow = look.dustVolumeGlow
         starSize = look.starSize
     }
 }

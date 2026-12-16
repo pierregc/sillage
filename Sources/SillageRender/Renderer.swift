@@ -58,7 +58,7 @@ public final class Renderer {
     private var webPass: DustWeb.Pass?
     private var webUnavailable = false
     /// What a torn web draws with (#571), from this library and from the inside's.
-    private var tornPasses: [Bool: DustWeb.Torn] = [:]
+    private var tornPasses: [String: DustWeb.Torn] = [:]
     private var tornUnavailable = false
     /// The stars' pipelines of a look that widens some population (#339), from a library of
     /// their own, built the first time one is drawn.
@@ -69,7 +69,7 @@ public final class Renderer {
     private var widenedUnavailable = false
     /// The young knots' HII regions (#529), from and to the outside and from inside a galaxy,
     /// each from a library of its own, built the first time a look asks for them.
-    private var nebulaPipelines: [Bool: MTLRenderPipelineState] = [:]
+    private var nebulaPipelines: [String: MTLRenderPipelineState] = [:]
     private var nebulaeUnavailable = false
     /// What a flight's frame is drawn with from inside a galaxy (#297), and through which a
     /// frame set to it is drawn wherever the camera is; nil, the default, draws as every frame
@@ -79,10 +79,18 @@ public final class Renderer {
     /// deep sky fades by the streak it would leave (#512). Set by a flight's export.
     public var skyTurn = SIMD2<Float>(0, 0)
     private var insidePass: InsidePass?
+    /// The same with the dust's volume along the view (#582), for a frame whose look or flight
+    /// asks for it: a library of its own again, so that every other frame keeps its bits.
+    private var volumePass: InsidePass?
+    /// Why a frame that asked for the dust's volume was drawn with the slabs, when it was.
+    public private(set) var volumeFailure: String?
+    /// Whether the last frame was drawn with the volume, and what its two images take.
+    public private(set) var volumeDrawn = false
+    public private(set) var volumeBytes = 0
     /// Why a frame asked for from inside was drawn without it, when it was.
     public private(set) var insideFailure: String?
     /// The point stars the last frame drew, to the eight, once it has run.
-    public var starsDrawn: Int { insidePass?.listed ?? 0 }
+    public var starsDrawn: Int { (volumeDrawn ? volumePass : insidePass)?.listed ?? 0 }
 
     private let accumulation: MTLTexture
     private let dustAccumulation: MTLTexture
@@ -585,12 +593,22 @@ public final class Renderer {
     /// slid from one to the other, their boundaries swept the disk (#396).
     public func encode(cameras: [Camera], into buffer: MTLCommandBuffer, present: MTLTexture? = nil) {
         guard !cameras.isEmpty else { return }
-        guard let frame = inside, !settings.plain, let pass = insideResources() else {
+        // A look that asks for the dust's volume draws through the inside's library wherever
+        // the camera is (#582): with no flight, as a frame that takes nothing else of it.
+        let asked = inside
+        let layers = volumeLayers(asked)
+        guard let frame = asked ?? (layers > 0 ? .outside : nil), !settings.plain,
+            let pass = insideResources(volume: layers > 0)
+        else {
+            volumeDrawn = false
             encodeSplat(camera: cameras[cameras.count / 2], into: buffer)
             encodePost(into: buffer, present: present)
             return
         }
-        defer { inside = frame }
+        inside = frame
+        defer { inside = asked }
+        // No stack to cross-fade under the volume: the frame is drawn once.
+        let stacks: [(eyeSlabs: Float?, weight: Float)] = layers > 0 ? [(nil, 1)] : frame.stacks
         let renders = max(cameras.count - 1, 1)
         let starBloom = frame.settings.starBloom
         // The share of the sky's light the bloom sees (#509): below 1 the sky is drawn last
@@ -598,7 +616,7 @@ public final class Renderer {
         let skyBloom = settings.sky.map { $0.brightness > 0 ? min(max($0.bloom, 0), 1) : 1 } ?? 1
         let source = starBloom < 1 || skyBloom < 1 ? bloomTarget() : nil
         for index in 0..<renders {
-            for (layer, stack) in frame.stacks.enumerated() {
+            for (layer, stack) in stacks.enumerated() {
                 inside?.eyeSlabs = stack.eyeSlabs
                 let weight = stack.weight / Float(renders)
                 let after = index > 0 || layer > 0
@@ -688,7 +706,19 @@ public final class Renderer {
 
     /// Nil when the inside of a galaxy cannot be drawn here, and the frame is then drawn as any
     /// other; `insideFailure` says why.
-    private func insideResources() -> InsidePass? {
+    private func insideResources(volume: Bool = false) -> InsidePass? {
+        if volume {
+            if volumePass == nil, volumeFailure == nil {
+                do {
+                    volumePass = try InsidePass(
+                        device: device, particles: drawnCount, dustRed: settings.dustReddening != 1,
+                        volume: true)
+                } catch {
+                    noteVolumeFailure("\(error)")
+                }
+            }
+            if let volumePass { return volumePass }
+        }
         if insidePass == nil, insideFailure == nil {
             do {
                 insidePass = try InsidePass(
@@ -699,6 +729,20 @@ public final class Renderer {
             }
         }
         return insidePass
+    }
+
+    /// The layers of the dust's volume a frame set to `frame` is drawn with (#582), 0 for the
+    /// slabs: what its flight or its look asks for. None for the raw look, nor beside light
+    /// tracers, whose grains the volume's passes do not lay: a take's pass draws with the slabs.
+    private func volumeLayers(_ frame: InsideFrame?) -> Int {
+        guard !settings.plain, tracerCount == 0, volumeFailure == nil else { return 0 }
+        return DustVolume.layers(look: settings.dustVolume, inside: frame?.settings)
+    }
+
+    private func noteVolumeFailure(_ reason: String) {
+        guard volumeFailure == nil else { return }
+        volumeFailure = reason
+        FileHandle.standardError.write(Data("dust volume: drawn with the slabs, \(reason)\n".utf8))
     }
 
     /// The particle passes of a frame, as its plan lists them (`FramePlan`, which the CUDA
@@ -713,7 +757,26 @@ public final class Renderer {
         // From inside a galaxy (#297): the passes its text changes come from its own library.
         // Not for a frame drawn in parts, which the canvas alone asks for.
         let within = settings.plain || particles != nil ? nil : inside
-        var deep = within.flatMap { _ in insideResources() }
+        var layers = within == nil ? 0 : volumeLayers(within)
+        var deep = within.flatMap { _ in insideResources(volume: layers > 0) }
+        // The dust's volume (#582): its two images, of this frame's grid and layers.
+        var volume: InsidePass.Volume?
+        if layers > 0 {
+            let grid = DustVolume.gridSize(settings)
+            volume =
+                deep?.volume == nil
+                ? nil
+                : deep?.volumeTargets(layers: layers, width: grid.width, height: grid.height, device: device)
+            if let volume {
+                volumePass = deep ?? volumePass
+                volumeBytes = volume.bytes
+            } else {
+                noteVolumeFailure(volumeFailure ?? "its images could not be made")
+                layers = 0
+                deep = within.flatMap { _ in insideResources() }
+            }
+        }
+        volumeDrawn = volume != nil
         let counted = deep != nil && (within?.settings.neighbours ?? 0) > 0 ? kindCounts() : nil
         let column = counted ?? columnDensity
         // Its own pipelines, so a look without the web draws what it always drew.
@@ -730,7 +793,7 @@ public final class Renderer {
             settings: settings, camera: camera, time: time, drawnCount: drawnCount,
             tracerCount: tracerCount, luminosityNormalisation: luminosityNormalisation,
             mapped: palette.mapped, laceScale: web?.scale, stages: stages, first: first,
-            counted: counted != nil)
+            counted: counted != nil, volume: volume != nil)
         if first { drawn = plan }
         let parts = split(particles ?? 0..<(drawnCount + tracerCount))
         let traced =
@@ -782,20 +845,31 @@ public final class Renderer {
         var apart: [(carrier: MTLTexture, tags: MTLTexture)]?
         if let within, web != nil {
             let count = InsideUniforms(
-                within, camera: camera, next: next, settings: settings, splat: plan.splat
+                within, camera: camera, next: next, settings: settings, splat: plan.splat, volume: layers
             ).websApart(galaxies: galaxySlots)
             if count > 1 { apart = deep?.webTargets(count, device: device) }
         }
-        insidePass = deep ?? insidePass
+        if volume != nil { volumePass = deep ?? volumePass } else { insidePass = deep ?? insidePass }
+
+        // What a pass reads of the inside of a galaxy behind its own uniforms.
+        func insideUniforms(_ within: InsideFrame, _ uniforms: SplatUniforms) -> InsideUniforms {
+            InsideUniforms(
+                within, camera: camera, next: next, settings: settings, splat: uniforms, volume: layers)
+        }
 
         // The uniforms of a pass that reads the inside of a galaxy behind them.
         func bindDeep(_ encoder: MTLRenderCommandEncoder, _ uniforms: SplatUniforms) {
             guard let within else { return }
-            var both = InsideSplatUniforms(
-                splat: uniforms,
-                inside: InsideUniforms(
-                    within, camera: camera, next: next, settings: settings, splat: uniforms))
+            var both = InsideSplatUniforms(splat: uniforms, inside: insideUniforms(within, uniforms))
             encoder.setVertexBytes(&both, length: MemoryLayout<InsideSplatUniforms>.stride, index: 4)
+        }
+
+        // What the dust in front of it takes from the dust's glow under the volume (#582), a
+        // colour at a time, which the glow's passes read beside the finished dust.
+        var veil = Self.reddening(settings.dustReddening) * min(max(settings.dustVolumeGlow, 0), 1)
+        func bindVeil(_ encoder: MTLRenderCommandEncoder) {
+            guard volume != nil else { return }
+            encoder.setFragmentBytes(&veil, length: MemoryLayout<SIMD4<Float>>.stride, index: 26)
         }
 
         // The stars to draw are listed once the column density they read is counted, before
@@ -804,10 +878,7 @@ public final class Renderer {
         func listStars() {
             guard starred, let within, let deep else { return }
             let uniforms = plan.uniforms(for: .stars)
-            var both = InsideSplatUniforms(
-                splat: uniforms,
-                inside: InsideUniforms(
-                    within, camera: camera, next: next, settings: settings, splat: uniforms))
+            var both = InsideSplatUniforms(splat: uniforms, inside: insideUniforms(within, uniforms))
             deep.encodeList(into: buffer) { encoder in
                 encoder.setBuffer(drawnBuffer, offset: positionOffset, index: 0)
                 encoder.setBuffer(luminosityBuffer, offset: 0, index: 2)
@@ -891,7 +962,7 @@ public final class Renderer {
         // The HII regions after the stars, through the same dust (#529); massive particles alone.
         func drawNebulae(_ encoder: MTLRenderCommandEncoder) {
             guard settings.nebulae > 0, !settings.plain, !parts.massive.isEmpty,
-                let pipeline = nebulaPipeline(inside: deep != nil)
+                let pipeline = nebulaPipeline(deep)
             else { return }
             var nebula = [
                 SIMD4<Float>(settings.nebulae, settings.nebulaSize, settings.nebulaMyr, settings.nebulaSizes),
@@ -950,9 +1021,7 @@ public final class Renderer {
                     encoder.setVertexBytes(&uniforms, length: uniformsLength, index: 4)
                     if let within {
                         var both = InsideSplatUniforms(
-                            splat: uniforms,
-                            inside: InsideUniforms(
-                                within, camera: camera, next: next, settings: settings, splat: uniforms))
+                            splat: uniforms, inside: insideUniforms(within, uniforms))
                         if apart != nil { both.inside.webOnly = Float(index + 1) }
                         encoder.setVertexBytes(
                             &both, length: MemoryLayout<InsideSplatUniforms>.stride, index: 4)
@@ -980,9 +1049,7 @@ public final class Renderer {
                     encoder.setVertexBytes(&uniforms, length: uniformsLength, index: 4)
                     if let within {
                         var both = InsideSplatUniforms(
-                            splat: uniforms,
-                            inside: InsideUniforms(
-                                within, camera: camera, next: next, settings: settings, splat: uniforms))
+                            splat: uniforms, inside: insideUniforms(within, uniforms))
                         encoder.setVertexBytes(
                             &both, length: MemoryLayout<InsideSplatUniforms>.stride, index: 4)
                     }
@@ -994,6 +1061,39 @@ public final class Renderer {
                         type: .point, vertexStart: parts.massive.lowerBound, vertexCount: parts.massive.count)
                     encoder.endEncoding()
                 }
+
+            case .volume:
+                guard let deep, let volume, let pipelines = deep.volume else { continue }
+                let target = MTLRenderPassDescriptor()
+                target.colorAttachments[0].texture = volume.laid
+                target.colorAttachments[0].loadAction = .clear
+                target.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+                target.colorAttachments[0].storeAction = .store
+                target.renderTargetArrayLength = volume.layers
+                guard let encoder = buffer.makeRenderCommandEncoder(descriptor: target) else { continue }
+                bindParticles(encoder)
+                encoder.setVertexBytes(&uniforms, length: uniformsLength, index: 4)
+                bindDeep(encoder, uniforms)
+                // The copies a grain is drawn in, and the accumulation pixels to a cell.
+                var grid = SIMD4<Float>(
+                    Float(DustVolume.copies), Float(wide.0) / Float(volume.laid.width), 0, 0)
+                encoder.setVertexBytes(&grid, length: MemoryLayout<SIMD4<Float>>.stride, index: 25)
+                func lay(_ pipeline: MTLRenderPipelineState) {
+                    guard !parts.massive.isEmpty else { return }
+                    encoder.setRenderPipelineState(pipeline)
+                    encoder.drawPrimitives(
+                        type: .point, vertexStart: parts.massive.lowerBound,
+                        vertexCount: parts.massive.count, instanceCount: DustVolume.copies)
+                }
+                // The grains the frame's own passes lay in its dust target, each in its layers.
+                if web != nil, var webUniforms = webbed {
+                    encoder.setVertexBytes(&webUniforms, length: webLength, index: 13)
+                    lay(pipelines.web)
+                } else {
+                    lay(pipelines.dust)
+                }
+                encoder.endEncoding()
+                deep.encodeFill(volume, into: buffer)
 
             case .starfield:
                 if let backgroundGalaxyBuffer, let encoder = frameEncoder() {
@@ -1026,6 +1126,7 @@ public final class Renderer {
                 if settings.dustGlow > 0 && !settings.plain {
                     var glow = SIMD4<Float>(settings.dustGlowColour, settings.dustGlow)
                     encoder.setFragmentBytes(&glow, length: MemoryLayout<SIMD4<Float>>.stride, index: 0)
+                    bindVeil(encoder)
                     // From inside, the glow's own pass, which can spread a near grain into a haze.
                     if deep != nil {
                         var glowing = uniforms
@@ -1044,7 +1145,8 @@ public final class Renderer {
                 encoder.setVertexBytes(&webUniforms, length: webLength, index: 13)
                 drawParts(
                     encoder, massive: web.painted, tracers: traced == nil ? nil : web.tracerPainted)
-                if settings.dustGlow > 0 && !settings.plain {
+                // Under the volume the glow reads the finished dust: drawn once the web's is laid.
+                if settings.dustGlow > 0 && !settings.plain && volume == nil {
                     var glow = SIMD4<Float>(settings.dustGlowColour, settings.dustGlow)
                     encoder.setFragmentBytes(&glow, length: MemoryLayout<SIMD4<Float>>.stride, index: 0)
                     drawParts(encoder, massive: web.paintedGlow, tracers: nil)
@@ -1073,9 +1175,7 @@ public final class Renderer {
                         // The frame's own slabs, the ones its grains and stars are drawn in (#511),
                         // which the dabs read whenever they lay their own dust, soft or not (#513).
                         var both = InsideSplatUniforms(
-                            splat: uniforms,
-                            inside: InsideUniforms(
-                                within, camera: camera, next: next, settings: settings, splat: uniforms))
+                            splat: uniforms, inside: insideUniforms(within, uniforms))
                         encoder.setFragmentBytes(
                             &both, length: MemoryLayout<InsideSplatUniforms>.stride, index: 3)
                     } else {
@@ -1086,6 +1186,18 @@ public final class Renderer {
                     encoder.setFragmentTexture(target.carrier, index: 1)
                     encoder.setFragmentTexture(target.tags, index: 2)
                     encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+                }
+                bindVeil(encoder)
+                if settings.dustGlow > 0 && !settings.plain && volume != nil {
+                    // The painted strands' glow, through the dust now finished (#582).
+                    var glow = SIMD4<Float>(settings.dustGlowColour, settings.dustGlow)
+                    bindParticles(encoder)
+                    encoder.setVertexBytes(&uniforms, length: uniformsLength, index: 4)
+                    bindDeep(encoder, uniforms)
+                    encoder.setVertexBytes(&webUniforms, length: webLength, index: 13)
+                    encoder.setFragmentBytes(&glow, length: MemoryLayout<SIMD4<Float>>.stride, index: 0)
+                    drawParts(encoder, massive: web.paintedGlow, tracers: nil)
+                    encoder.setFragmentBuffer(frameBuffer, offset: 0, index: 0)
                 }
                 if settings.dustGlow > 0 && !settings.plain {
                     var glow = SIMD4<Float>(settings.dustGlowColour, settings.dustGlow)
@@ -1120,6 +1232,8 @@ public final class Renderer {
                     bindParticles(encoder)
                     encoder.setFragmentBytes(&red, length: MemoryLayout<SIMD4<Float>>.stride, index: 0)
                     encoder.setVertexBytes(&uniforms, length: uniformsLength, index: 4)
+                    // The dust in front of each of them, read off the filled volume (#582).
+                    if let volume { encoder.setVertexTexture(volume.filled, index: 1) }
                     guard deep != nil else { return }
                     // A dust screen's colour law (#506): its parameters and the disk frames.
                     encoder.setFragmentBytes(&law, length: MemoryLayout<ScreenLaw>.stride, index: 1)
@@ -1242,17 +1356,17 @@ public final class Renderer {
     static let nebulaPuffs = 6
 
     /// Nil when it could not be built, and the frame is then drawn without its HII regions.
-    private func nebulaPipeline(inside: Bool) -> MTLRenderPipelineState? {
-        if let built = nebulaPipelines[inside] { return built }
+    private func nebulaPipeline(_ deep: InsidePass?) -> MTLRenderPipelineState? {
+        let text = deep?.source ?? Shaders.source
+        if let built = nebulaPipelines[text] { return built }
         guard !nebulaeUnavailable else { return nil }
         do {
-            let source = "#define SILLAGE_NEBULAE 1\n" + (inside ? InsidePass.source : Shaders.source)
-            let library = try ShaderCache.library(source, on: device)
+            let library = try ShaderCache.library("#define SILLAGE_NEBULAE 1\n" + text, on: device)
             let built = try Self.additive(
                 "nebulaVertex", "nebulaFragment", writing: 0, attachments: 2, format: .rgba16Float,
                 library: library, device: device, dustRed: settings.dustReddening != 1,
-                screenLaw: inside && self.inside?.settings.dustScreen?.law != nil)
-            nebulaPipelines[inside] = built
+                screenLaw: deep != nil && self.inside?.settings.dustScreen?.law != nil)
+            nebulaPipelines[text] = built
             return built
         } catch {
             nebulaeUnavailable = true
@@ -1264,10 +1378,11 @@ public final class Renderer {
     /// Nil when the look does not tear the web, or it could not be built.
     private func tornResources(_ deep: InsidePass?) -> DustWeb.Torn? {
         guard DustWeb.tears(settings), !tornUnavailable else { return nil }
-        if let held = tornPasses[deep != nil] { return held }
+        let text = deep?.source ?? Shaders.source
+        if let held = tornPasses[text] { return held }
         do {
             let built = try DustWeb.Torn(library: deep?.library ?? library, device: device)
-            tornPasses[deep != nil] = built
+            tornPasses[text] = built
             return built
         } catch {
             tornUnavailable = true

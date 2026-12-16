@@ -138,6 +138,15 @@ public struct RenderLook: Sendable, Equatable {
     /// How much wider the dust grains' kernels are drawn than the tree gives them (#478): the
     /// grains of a thin sheet merge into a veil. One, the default, draws as before.
     public var dustWidth: Float
+    /// The layers of view depth the dust is ordered in, a volume along the view in place of the
+    /// four slabs (#582, docs/notes/dust-volume.md): 128 is a fair count. Zero, the default,
+    /// keeps the slabs. Metal only.
+    public var dustVolume: Float
+    /// Under a `dustVolume`, the share of the dust standing in front of it that dims the dust's
+    /// glow: 1 as it dims a star, 0 lays the glow over everything as the slabs do. At 0.3, the
+    /// default, a disk seen from above keeps the contrast of its glow and one seen edge on no
+    /// longer sums to a white rod.
+    public var dustVolumeGlow: Float
 
     /// The glint every shipped and generated style draws with: the sparkle gone, the knots
     /// kept (#184, docs/notes/gigantism.md).
@@ -196,7 +205,9 @@ public struct RenderLook: Sendable, Equatable {
         bulgeWidth: Float = 1,
         youngWidth: Float = 1,
         knotWidth: Float = 1,
-        dustWidth: Float = 1
+        dustWidth: Float = 1,
+        dustVolume: Float = 0,
+        dustVolumeGlow: Float = 0.3
     ) {
         self.brightness = brightness
         self.dustStrength = dustStrength
@@ -247,6 +258,8 @@ public struct RenderLook: Sendable, Equatable {
         self.youngWidth = youngWidth
         self.knotWidth = knotWidth
         self.dustWidth = dustWidth
+        self.dustVolume = dustVolume
+        self.dustVolumeGlow = dustVolumeGlow
     }
 
     public static func mix(_ a: RenderLook, _ b: RenderLook, _ t: Float) -> RenderLook {
@@ -309,6 +322,9 @@ public struct RenderLook: Sendable, Equatable {
         out.youngWidth = f(a.youngWidth, b.youngWidth)
         out.knotWidth = f(a.knotWidth, b.knotWidth)
         out.dustWidth = f(a.dustWidth, b.dustWidth)
+        // A count of layers: one look's or the other's, as the spikes' arms.
+        out.dustVolume = u < 0.5 ? a.dustVolume : b.dustVolume
+        out.dustVolumeGlow = f(a.dustVolumeGlow, b.dustVolumeGlow)
         return out
     }
 
@@ -439,6 +455,8 @@ extension RenderLook: Codable {
             bulgeWidth: try c.value(.bulgeWidth, or: d.bulgeWidth),
             youngWidth: try c.value(.youngWidth, or: d.youngWidth),
             knotWidth: try c.value(.knotWidth, or: d.knotWidth),
-            dustWidth: try c.value(.dustWidth, or: d.dustWidth))
+            dustWidth: try c.value(.dustWidth, or: d.dustWidth),
+            dustVolume: try c.value(.dustVolume, or: d.dustVolume),
+            dustVolumeGlow: try c.value(.dustVolumeGlow, or: d.dustVolumeGlow))
     }
 }

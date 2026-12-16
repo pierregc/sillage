@@ -107,6 +107,11 @@ public struct InsideSettings: Codable, Sendable, Equatable {
     /// them on all the matter. A ring of dust in a wide bulge needs it: on the matter, a slab is as
     /// deep as the bulge and the ring's far side shades the core.
     public var dustSlabs: Float = 0
+    /// The layers of view depth the flight's dust is ordered in, a volume along the view in place
+    /// of the four slabs (#582, docs/notes/dust-volume.md): 0 keeps the slabs whatever the look
+    /// says; absent, the look's `dustVolume`. With it `slabs`, `slabsWithin`, `slabsLog` and
+    /// `dustSlabs` place nothing, and no frame is drawn twice to cross-fade two stacks.
+    public var dustVolume: Int?
     /// How near a disk, in its radii (seven scale lengths), the lace of its dust web is carried
     /// through the depth of its dust layer: wholly within the first, not at all past the second,
     /// where it lies in the mid-plane as every export draws it (#354).
@@ -176,6 +181,7 @@ public struct InsideSettings: Codable, Sendable, Equatable {
         slabsWithin = try c.value(.slabsWithin, or: slabsWithin)
         slabsLog = try c.value(.slabsLog, or: slabsLog)
         dustSlabs = try c.value(.dustSlabs, or: dustSlabs)
+        dustVolume = try c.decodeIfPresent(Int.self, forKey: .dustVolume)
         web = try c.value(.web, or: web)
         dustScreen = try c.decodeIfPresent(DustScreenRef.self, forKey: .dustScreen)
         dustFine = try c.value(.dustFine, or: dustFine)
@@ -242,6 +248,10 @@ public struct InsideSettings: Codable, Sendable, Equatable {
         if !(dustSlabs == 0 || (dustSlabs >= 1 && dustSlabs <= 8)) {
             return "dustSlabs \(dustSlabs): 0, or 1 to 8 times the dust's depth"
         }
+        if let layers = dustVolume, let fault = DustVolume.fault(layers: Float(layers)) { return fault }
+        if let layers = dustVolume, layers > 0, dustScreen != nil {
+            return "dustVolume \(layers): a dust screen lays its dust in the slabs, not in the volume"
+        }
         if !rising(web, 2) { return "web \(web): two distances in disk radii, the first nearer" }
         if let fault = dustScreen?.fault { return fault }
         if !(dustFine >= 0 && dustFine <= 2.5) { return "dustFine \(dustFine): 0 to 2.5" }
@@ -274,17 +284,41 @@ public struct InsideFrame: Sendable, Equatable {
     /// renderer draws a frame between the matter's slabs and the eye's twice, once with each,
     /// and dissolves the two (#396).
     public var eyeSlabs: Float?
+    /// The view depths the dust's volume spans, nearest and farthest (`DustVolume.span`); empty
+    /// for a frame that draws none, or for the span round the aim point.
+    public var volume: [Float]
 
     public init(
         settings: InsideSettings, nearness: Float, matter: [Float] = [], look: Float = 0,
-        eyeSlabs: Float? = nil
+        eyeSlabs: Float? = nil, volume: [Float] = []
     ) {
         self.settings = settings
         self.nearness = nearness
         self.matter = matter
         self.look = look
         self.eyeSlabs = eyeSlabs
+        self.volume = volume
     }
+
+    /// What a frame that is not a flight's reads of the inside of a galaxy when its look asks
+    /// for the dust's volume, which only the inside's library draws: no near field, no star, no
+    /// fade, no fine dust, the slabs of the export. The frame is the export's but for the volume.
+    public static let outside: InsideFrame = {
+        var settings = InsideSettings()
+        settings.stars = 0
+        settings.nearStars = 0
+        settings.field = [1e-30, 2e-30]
+        settings.fade = 0
+        settings.dustFine = 0
+        settings.dustInside = 1
+        settings.glowHaze = 1
+        settings.glowFade = 0
+        settings.neighbours = 0
+        settings.lonePoints = 0
+        settings.exposure = 0
+        settings.subframes = 1
+        return InsideFrame(settings: settings, nearness: .infinity)
+    }()
 
     /// The renders a frame takes for its slabs and the weight of each in its light: one, or
     /// between the matter's stack and the eye's, one with each, dissolved (#396).
@@ -357,12 +391,22 @@ public struct InsideUniforms: Sendable {
     public var starYoungK: Float = 9000
     /// The galaxy a dust screen draws, plus one; 0 for none (#506).
     public var screenGalaxy: Float = 0
+    /// The dust's volume along the view (#582): its layers, 0 for none; the logarithm of the view
+    /// depth its first layer starts at and the layers a unit of that logarithm spans; and the
+    /// share of the dust in front of it that dims the dust's glow.
+    public var volumeLayers: Float = 0
+    public var volumeNear: Float = 0
+    public var volumeScale: Float = 0
+    public var volumeGlow: Float = 0
 
     /// How many carriers the web's dust of this frame goes into: one for each galaxy once its
     /// grains are spread over two slabs, which is where two disks one behind the other come
     /// to share a slab of a pixel, and there one carrier would hand both to the web of one
     /// (#399). One for every galaxy together otherwise, as every export draws.
-    public func websApart(galaxies: Int) -> Int { slabSoft > 0 ? max(galaxies, 1) : 1 }
+    /// And one for each galaxy under the dust's volume, where no slab keeps two disks apart.
+    public func websApart(galaxies: Int) -> Int {
+        slabSoft > 0 || volumeLayers > 0 ? max(galaxies, 1) : 1
+    }
 
     /// How far inside the eye is for the slabs: 0 past `slabsWithin`'s far distance from any
     /// matter, 1 nearer than its near one.
@@ -386,10 +430,11 @@ public struct InsideUniforms: Sendable {
 
     /// `splat` is the frame's own, whose slab stack around the aim point the knots start from.
     /// `next` is the camera a moment later, to where the point stars' streaks run; nil, or the
-    /// same camera, draws them as points.
+    /// same camera, draws them as points. `volume` is the layers of the dust's volume the frame
+    /// is drawn with, 0 for none.
     public init(
         _ frame: InsideFrame, camera: Camera, next: Camera? = nil, settings: RenderSettings,
-        splat: SplatUniforms
+        splat: SplatUniforms, volume: Int = 0
     ) {
         let inside = frame.settings
         nextViewProjection = (next ?? camera).viewProjection(
@@ -460,6 +505,18 @@ public struct InsideUniforms: Sendable {
         starOldK = inside.starOldK
         starYoungK = inside.starYoungK
         screenGalaxy = inside.dustScreen.map { Float($0.galaxy + 1) } ?? 0
+        if volume > 0 {
+            // Round the dust in the frame, or with none measured, the depths the export's stack
+            // spans round the aim point.
+            let span =
+                frame.volume.count == 2
+                ? (near: frame.volume[0], far: frame.volume[1])
+                : DustVolume.padded(near: splat.slabNear, far: splat.slabNear + thickness)
+            volumeLayers = Float(volume)
+            volumeNear = log(span.near)
+            volumeScale = Float(volume) / max(log(span.far) - log(span.near), 1e-6)
+            volumeGlow = min(max(settings.dustVolumeGlow, 0), 1)
+        }
         projectionY = 1 / tan(camera.fieldOfView / 2)
         projectionX = projectionY * Float(settings.height) / Float(max(settings.width, 1))
     }
@@ -639,6 +696,25 @@ public enum MatterDepth {
         camera: Camera, aspectRatio: Float, points: UnsafeRawPointer, count: Int,
         only components: [UInt32]?, cover: Float
     ) -> [Float]? {
+        guard
+            let (front, back) = ends(
+                camera: camera, aspectRatio: aspectRatio, points: points, count: count, only: components,
+                shares: shares)
+        else { return nil }
+        let middle = (front + back) / 2
+        let slab = max(back - front, middle * thinnest) * (components == nil ? slabShare : cover / 4)
+        let start = middle - 2 * slab
+        return (0...4).map { start + Float($0) * slab }
+    }
+
+    /// The view depths between which the drawn particles in the frame lie, from the `near` share
+    /// of them to the `far` one; of the dust grains alone with their `components`. Nil with
+    /// nothing in the frame.
+    static func ends(
+        camera: Camera, aspectRatio: Float, points: UnsafeRawPointer, count: Int,
+        only components: [UInt32]?, shares: (near: Float, far: Float)
+    ) -> (near: Float, far: Float)? {
+        guard count > 0 else { return nil }
         let wanted = ParticleComponent.dust.rawValue
         let marked = min(components?.count ?? count, count)
         let matrix = camera.viewProjection(aspectRatio: aspectRatio)
@@ -680,11 +756,72 @@ public enum MatterDepth {
             let t = counts[b] > 0 ? Float(min(max((rank - Double(seen)) / Double(counts[b]), 0), 1)) : 0
             return low + (high - low) * t
         }
-        let (front, back) = (depth(at: shares.near), depth(at: shares.far))
-        let middle = (front + back) / 2
-        let slab = max(back - front, middle * thinnest) * (components == nil ? slabShare : cover / 4)
-        let start = middle - 2 * slab
-        return (0...4).map { start + Float($0) * slab }
+        return (depth(at: shares.near), depth(at: shares.far))
+    }
+}
+
+/// The dust's volume along the view (#582, docs/notes/dust-volume.md): in place of the four
+/// slabs, many thin layers of view depth over a coarse grid of the frame, which the grains fill
+/// and whatever emits reads at its own depth. Here, what does not depend on the engine: how many
+/// layers, how coarse the grid, and the depths the layers span.
+public enum DustVolume {
+    /// Output pixels to a cell of the grid, each way.
+    public static let cell = 4
+    /// The layers a grain's dust is laid in, a copy of the grain drawn for each: two, its place
+    /// between them by shares, which the pass that sums the layers then eases a layer either way.
+    public static let copies = 2
+    /// The fewest and the most layers a look may ask for.
+    public static let layers = 16...512
+    /// The shares of the dust grains in the frame the span is read between, and what it is
+    /// widened by either end, as a share of each depth: the few grains past them lay their dust
+    /// in the first layer and the last.
+    public static let shares: (near: Float, far: Float) = (0.002, 0.998)
+    public static let margin: Float = 0.02
+    /// The thinnest a span is taken to be, far over near.
+    public static let thinnest: Float = 1.05
+
+    /// The first thing wrong with a count of layers, nil when it can be drawn.
+    public static func fault(layers: Float) -> String? {
+        if layers == 0 { return nil }
+        if layers != layers.rounded() || !Self.layers.contains(Int(layers)) {
+            return "dustVolume \(layers): 0, or \(Self.layers.lowerBound) to \(Self.layers.upperBound) layers"
+        }
+        return nil
+    }
+
+    /// The layers a frame is drawn with: the flight's when its `inside` block names them, else
+    /// the look's. None for a frame with a dust screen, whose dust is laid in the slabs.
+    public static func layers(look: Float, inside: InsideSettings?) -> Int {
+        guard inside?.dustScreen == nil else { return 0 }
+        let asked = inside?.dustVolume ?? Int(look.rounded())
+        return asked > 0 ? min(max(asked, layers.lowerBound), layers.upperBound) : 0
+    }
+
+    /// The grid's size for a frame of these settings.
+    public static func gridSize(_ settings: RenderSettings) -> (width: Int, height: Int) {
+        (max((settings.width + cell - 1) / cell, 1), max((settings.height + cell - 1) / cell, 1))
+    }
+
+    /// `near` to `far` widened by the margin, in order and apart.
+    public static func padded(near: Float, far: Float) -> (near: Float, far: Float) {
+        let low = max(near * (1 - margin), 1e-4)
+        return (low, max(far * (1 + margin), low * thinnest))
+    }
+
+    /// The view depths the layers span: round the dust grains in the frame, from `shares.near`
+    /// of them to `shares.far`, read as `MatterDepth` reads its knots so that they move as
+    /// smoothly as the camera does. Nil with no grain in the frame, and the layers then span the
+    /// depths round the aim point: there is no dust to order.
+    public static func span(
+        camera: Camera, aspectRatio: Float, points: UnsafeRawPointer, count: Int, components: [UInt32]
+    ) -> [Float]? {
+        guard
+            let ends = MatterDepth.ends(
+                camera: camera, aspectRatio: aspectRatio, points: points, count: count,
+                only: components, shares: shares)
+        else { return nil }
+        let span = padded(near: max(ends.near, camera.near), far: ends.far)
+        return [span.near, span.far]
     }
 }
 

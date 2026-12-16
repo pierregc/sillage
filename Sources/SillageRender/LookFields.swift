@@ -70,6 +70,14 @@ public enum LookFields {
         ("youngWidth", "widens the kernels of stars under 300 Myr"),
         ("knotWidth", "widens the kernels of knots under 50 Myr"),
         ("dustWidth", "widens the dust grains' kernels, so a thin sheet of grains reads as a veil"),
+        (
+            "dustVolume",
+            "layers of view depth the dust is ordered in, in place of the four slabs, about 128; 0 the slabs (Mac only)"
+        ),
+        (
+            "dustVolumeGlow",
+            "under dustVolume, the share of the dust in front that dims the dust's glow, 0 to 1"
+        ),
         ("glint", "light kept by the compact bright minority: 1 as sampled, 0 ordinary stars"),
         ("starSize", "size of the field and point stars"),
         ("bloomIntensity", "bloom strength"),

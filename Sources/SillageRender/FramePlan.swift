@@ -62,6 +62,9 @@ public struct FramePlan: Sendable {
         /// The dust the web multiplies, into the coarse carrier and its tags, which start
         /// empty.
         case webCarrier
+        /// The dust's volume along the view (#582): the grains the dust passes lay, each in the
+        /// layers of view depth its kernel spans, summed front to back for the stars to read.
+        case volume
         /// The field stars, behind everything and dimmed by nothing.
         case starfield
         /// The grains' dust, each into its depth slab.
@@ -132,7 +135,8 @@ public struct FramePlan: Sendable {
     public init(
         settings: RenderSettings, camera: Camera, time: Float, drawnCount: Int, tracerCount: Int,
         luminosityNormalisation: Float, mapped: Bool, laceScale: Float?,
-        stages: ClosedRange<UInt32> = 0...1, first: Bool = true, counted: Bool = false
+        stages: ClosedRange<UInt32> = 0...1, first: Bool = true, counted: Bool = false,
+        volume: Bool = false
     ) {
         let scale = settings.supersample
         let aspect = Float(settings.width) / Float(settings.height)
@@ -230,6 +234,8 @@ public struct FramePlan: Sendable {
         if first, settings.columnSmoothing > 0 || counted { passes.append(.column) }
         // The dust the web multiplies, coarse, before the pass that multiplies it.
         if webbed { passes.append(.webCarrier) }
+        // The volume before the frame's own passes: the stars read it filled.
+        if volume, stages.contains(0), stages.contains(1) { passes.append(.volume) }
         if first, settings.starCount > 0 || settings.galaxyCount > 0 { passes.append(.starfield) }
         // The dust first, so that its opacity is standing in its target when the stars are
         // drawn and read it back.

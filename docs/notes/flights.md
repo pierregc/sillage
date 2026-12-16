@@ -235,6 +235,11 @@ adds nothing: on the photograph's framing a flight's frame is the export's withi
   the matter a bulge 30 kpc deep makes each slab 22 kpc deep, and the far side of a ring of dust
   inside it shades the core; on the dust the slabs are as deep as the ring. With no grain in the
   frame they fall back on the matter. 1.2 suits the Sombrero.
+- **A volume in place of the slabs** (`dustVolume`, absent by default, #582): that many layers of
+  view depth, which the grains fill and every star reads at its own depth
+  ([the note](dust-volume.md)). Absent, the look's `dustVolume` decides; 0 keeps the slabs
+  whatever the look says. Under it `slabs`, `slabsWithin`, `slabsLog` and `dustSlabs` place
+  nothing, and a frame between two stacks is drawn once. Not with a `dustScreen`. Metal only.
 - **The dust web's lace is carried through the dust layer's depth** as the eye comes within
   `web` (`[1, 2]` radii, seven scale lengths each) of a disk (#354): a pixel's lace is its mean
   along the stretch of ray inside the layer, so it evens out where the rays graze the plane, with
