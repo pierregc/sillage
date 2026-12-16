@@ -82,6 +82,22 @@ The sheets: `turn.jpg` (the turn, the film's look), `close.jpg` (the close views
 - **The nebula dabs** (seen only under the visible look): discs of one size, flat, the same from
   every angle.
 
+## What Pierre said (2026-12-16)
+
+- **The round pink dots are what bothers him**, close-0 under the visible look: too regular, too
+  round, like baubles on a garland. They have to be broken up, less geometric, less round, or
+  much more diffuse. These are the nebula dabs, which the film's glow hid; any look without the
+  glow shows them, so the epic's bubbles and nurseries should replace them, not add to them.
+- **Towards the hearts of the galaxies the point stars are too sharp**: white in NGC 2207,
+  yellow in IC 2163, a field of dots. The word he gave is *milky*: blurred into a glow, as the
+  Milky Way looks in the night sky, not dots or dotted lines. This belongs to #578 as much as
+  to the dust.
+- **The turn at this distance is not bad**: unzoomed, the clip holds. Nothing else on the turn
+  sheet shocked him. The views that matter most are therefore the close ones under a look with
+  no glow, and the cores seen from inside.
+- `pairs.jpg` did not read: sixteen views twice over at a small size say nothing on their own.
+  Later sheets should pair a view only where the two looks differ, at a size that shows it.
+
 ## Does a turn round the frozen pair hold?
 
 From Earth's view to about 60 degrees off it, under the film's look, yes: a sober film can turn
