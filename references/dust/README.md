@@ -46,6 +46,7 @@ Procedural dust, measured against them:
 | `web-571` | today's dust web at the frozen moment of NGC 2207 (8 M take, look `ngc2207-webb-lanes`), before and after #571, beside the picture at the same places and scale | `571-closeups.jpg` of branch `assets/ngc2207` |
 | `web-561` | the 4K still of #561 | `561-still-4k.jpg` of branch `assets/ngc2207` (not measured: the close-ups hold the same frame) |
 | `sombrero-bench` | the six rings Pierre refused (#485), drawn again on the dust bench at 3072 px and 24 M grains, with Hubble's frame reduced to the same scale and the bench's light alone | `tools/rings.py` |
+| `clouds-581` | the three ways of the cloud spike (#581) on NGC 2207's 8 M take at 401 and 420 Myr, from above (with their glow) and edge on, and today's engine at the same two views | `clouds/figures.py targets`; the frames are on `assets/581-dust-clouds` under `pictures/clouds-581/` |
 
 ## Files
 
@@ -77,3 +78,36 @@ uv run --with numpy --with scipy --with astropy --with healpy references/dust/to
 A new frame (a still of #580 or a cloud of #581) is measured by adding a target to `targets.json` with its
 picture, its side `procedural` and the view it is seen from, then running `measures.py --only ID` and
 `separate.py`.
+
+## The cloud spike (#581)
+
+`clouds/` holds the spike that tried three ways to make dust in volume, off the engine, on the frozen moment of
+NGC 2207's 8 M take: clouds born on the gas and carried by its mean flow, a field with no tile ruled by the run,
+and both. What it found is in [`docs/notes/dust-clouds-spike.md`](../../docs/notes/dust-clouds-spike.md); the
+sheets and every still are on the branch `assets/581-dust-clouds`.
+
+| file | what |
+| --- | --- |
+| `clouds/take.py` | a take's stored frames read in Python (positions, components, centres, spins) |
+| `clouds/flow.py` | the gas's mean flow at a stored frame, a point carried through it, and what one moment needs: each cloud, the field's coordinates, the stars |
+| `clouds/kernels.py` | the offline renderer's loops (numba): Gaussians and fields laid in a volume tied to the camera, the starlight, the walk along each pixel |
+| `clouds/render.py` | the camera, the volume, the three ways and their laws (`PARAMS`) |
+| `clouds/clouds.py` | `prepare`, `draw`, `cube` (the 3D figures of `tools/volume.py` on each way), `hold` (what is left 19 Myr later) |
+| `clouds/sheets.py` | the blind sheets beside the references and today's engine |
+| `clouds/figures.py` | the frames as targets of `targets.json` (picture `clouds-581`), and each way's scores |
+| `clouds/views.json` | the views: five of the baseline's, two nearer ones, one inside a denser arm |
+| `clouds/results.json` | the figures the note quotes |
+
+```bash
+C="uv run --with numpy --with scipy --with pillow --with numba references/dust/clouds"
+T=~/claude-workspace/ngc2207/c562/G8M; W=<work dir>
+$C/clouds.py prepare $T --work $W/work                       # about 5 min the first time
+$C/clouds.py draw $T --work $W/work --out $W/draw            # every view, both moments, about 50 min on the M6
+$C/sheets.py flight $W/work $W/near.flight.json             # the spike's own views, to draw today's engine there
+$C/sheets.py fetch $W/fetched && $C/sheets.py blind $W/draw $W/fetched $W/sheets --engine $W/engine
+$C/clouds.py cube $T --work $W/work --out $W/cube --json $W/cube/volume.json
+$C/clouds.py hold --work $W/work --draw $W/draw --json $W/hold.json
+DUST_PICTURES=$W/pictures $C/figures.py targets $W/draw --engine $W/engine   # then measures.py --only clouds-,today- and separate.py
+$C/figures.py scores --json $W/scores.json
+$C/clouds.py results --draw $W/draw --cube $W/cube/volume.json --hold $W/hold.json --scores $W/scores.json
+```
