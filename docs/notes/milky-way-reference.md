@@ -1,7 +1,7 @@
 # The Milky Way from inside, in numbers: Gaia's sky and ESO's panorama (#587)
 
 Part of #578 (the inside of a galaxy). Pierre, 2026-12-16: the reference for the inside of a galaxy is the Milky
-Way as Gaia sees it, the working base and the goal; and, from the dust baseline (#580), the word for it is
+Way as Gaia sees it, the working base and the goal; and, from the dust baseline ([dust-baseline.md](dust-baseline.md), #580), the word for it is
 *milky*, a glow as the Milky Way looks in the night sky, not dots. This note says what was gathered, what each
 figure reads and gives on the references, whether the tool tells the references from spoilt copies of them,
 and what in Gaia's sky belongs to the place the Sun happens to stand. Everything is in `references/milky-way/`
