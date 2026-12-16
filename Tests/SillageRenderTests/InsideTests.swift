@@ -66,6 +66,27 @@ struct InsideTests {
 
     /// Far from any matter the slabs are the stack every export has, hard; inside they start
     /// from the eye at the settings' distances, soft; and they slide between the two.
+    /// From inside a disk the dust glow is trimmed to `glowInside` (#562), by the nearness's
+    /// logarithm between the two distances of `glowWithin`, and left whole by default.
+    @Test func theDustGlowIsTrimmedFromInside() {
+        var settings = InsideSettings()
+        func trim(_ nearness: Float) -> Float {
+            InsideUniforms.glowTrim(InsideFrame(settings: settings, nearness: nearness))
+        }
+        #expect(trim(0.5) == 1 && trim(50) == 1)
+        settings.glowInside = 0.3
+        settings.glowWithin = [2, 10]
+        #expect(abs(trim(1) - 0.3) < 1e-6 && trim(10) == 1 && trim(40) == 1)
+        let middle = trim((2 * 10 as Float).squareRoot())
+        #expect(abs(middle - 0.65) < 1e-4)
+        #expect(trim(3) < middle && middle < trim(7))
+        settings.glowInside = 1.5
+        #expect(settings.fault?.contains("glowInside") == true)
+        settings.glowInside = 0.3
+        settings.glowWithin = [10, 2]
+        #expect(settings.fault?.contains("glowWithin") == true)
+    }
+
     @Test func theSlabsSlideFromTheAimPointsStackToTheEyes() {
         let camera = Camera(eye: SIMD3(0, -100, 0), target: .zero, near: 0.001)
         let far = uniforms(50, camera: camera)
