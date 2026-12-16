@@ -69,3 +69,22 @@ $S references /tmp/references.jpg; $S dark /tmp/dark.jpg; $S copies /tmp/copies.
 A whole-sky frame of Sillage is scored as it is drawn: equirectangular (2:1) or Hammer-Aitoff
 (`--projection hammer`), the galaxy's centre in the middle, longitude growing to the left (`--flip` otherwise),
 the disk's north up, 8-bit sRGB.
+
+## Sillage's whole sky (#588)
+
+`tools/wholesky.py draw` draws that frame from any place in a take: six square views from the eye, drawn by
+`sillage-render export --flight --flight-keys` as the renderer is, stitched into the projection above.
+What it found is in [`docs/notes/whole-sky.md`](../../docs/notes/whole-sky.md); the ten skies with their places and
+the sheets are on the branch `assets/588-whole-sky`.
+
+```bash
+$P references/milky-way/tools/wholesky.py ring <scene> --myr T --radius R --look L --out ring.png   # where to stand
+$P references/milky-way/tools/wholesky.py draw <scene> --myr T --galaxy G --radius R --azimuth DEG \
+    --look references/milky-way/inside/visible.look.json --out sky.png                           # one sky
+references/milky-way/inside/draw.sh <calm scene> <NGC 2207 scene> <out dir>                       # the ten of #588
+$P references/milky-way/tools/wholesky.py figures figures.json sky.png ...                          # the figures, by cause
+```
+
+`inside/` holds the two looks (`visible`, `stars`), the calm disk's scene (`calm.scene.json`: NGC 2207's
+galaxy alone, run at 8 M by `hires`) and `figures.json`, the ten skies' figures and their gap to the
+references split by the ticket that should close it.
