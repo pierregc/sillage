@@ -1,0 +1,719 @@
+{
+ "cost": {
+  "above": {
+   "clouds": {
+    "seconds": 5.0,
+    "column_mean": 0.212,
+    "clouds": 458330,
+    "clumps": 1394796,
+    "clump_cells_per_pixel": 295.0
+   },
+   "field": {
+    "seconds": 13.9,
+    "column_mean": 0.218,
+    "field_cells_per_pixel": 35.7,
+    "turbulence_reads_per_pixel": 123.8,
+    "octaves_per_pixel": 184.6
+   },
+   "both": {
+    "seconds": 28.7,
+    "column_mean": 0.217,
+    "clouds": 458330,
+    "clumps": 1394796,
+    "clump_cells_per_pixel": 295.0,
+    "field_cells_per_pixel": 35.7,
+    "turbulence_reads_per_pixel": 109.8,
+    "octaves_per_pixel": 209.7
+   }
+  },
+  "above-near": {
+   "clouds": {
+    "seconds": 24.9,
+    "column_mean": 1.087,
+    "clouds": 68285,
+    "clumps": 17790458,
+    "clump_cells_per_pixel": 3143.5
+   },
+   "field": {
+    "seconds": 62.4,
+    "column_mean": 1.112,
+    "field_cells_per_pixel": 120.1,
+    "turbulence_reads_per_pixel": 1233.0,
+    "octaves_per_pixel": 5319.5
+   },
+   "both": {
+    "seconds": 84.9,
+    "column_mean": 1.093,
+    "clouds": 68285,
+    "clumps": 17790458,
+    "clump_cells_per_pixel": 3143.5,
+    "field_cells_per_pixel": 120.1,
+    "turbulence_reads_per_pixel": 1216.5,
+    "octaves_per_pixel": 5950.7
+   }
+  },
+  "edge": {
+   "clouds": {
+    "seconds": 2.7,
+    "column_mean": 0.22,
+    "clouds": 474167,
+    "clumps": 1431163
+   },
+   "field": {
+    "seconds": 17.0,
+    "column_mean": 0.224,
+    "field_cells_per_pixel": 13.2,
+    "turbulence_reads_per_pixel": 96.8,
+    "octaves_per_pixel": 143.6
+   },
+   "both": {
+    "seconds": 16.5,
+    "column_mean": 0.232,
+    "clouds": 474167,
+    "clumps": 1431163,
+    "clump_cells_per_pixel": 174.7,
+    "field_cells_per_pixel": 13.2,
+    "turbulence_reads_per_pixel": 87.5,
+    "octaves_per_pixel": 167.9
+   }
+  },
+  "edge-near": {
+   "clouds": {
+    "seconds": 43.4,
+    "column_mean": 3.107,
+    "clouds": 306767,
+    "clumps": 27832743,
+    "clump_cells_per_pixel": 3007.9
+   },
+   "field": {
+    "seconds": 95.2,
+    "column_mean": 3.253,
+    "field_cells_per_pixel": 101.1,
+    "turbulence_reads_per_pixel": 1613.8,
+    "octaves_per_pixel": 3698.3
+   },
+   "both": {
+    "seconds": 163.7,
+    "column_mean": 3.155,
+    "clouds": 306767,
+    "clumps": 27832743,
+    "clump_cells_per_pixel": 3007.9,
+    "field_cells_per_pixel": 101.1,
+    "turbulence_reads_per_pixel": 1615.1,
+    "octaves_per_pixel": 4565.3
+   }
+  },
+  "grazing": {
+   "clouds": {
+    "seconds": 7.4,
+    "column_mean": 0.636,
+    "clouds": 208543,
+    "clumps": 6271930,
+    "clump_cells_per_pixel": 812.3
+   },
+   "field": {
+    "seconds": 53.5,
+    "column_mean": 0.642,
+    "field_cells_per_pixel": 66.7,
+    "turbulence_reads_per_pixel": 991.0,
+    "octaves_per_pixel": 2626.0
+   },
+   "both": {
+    "seconds": 62.8,
+    "column_mean": 0.643,
+    "clouds": 208543,
+    "clumps": 6271930,
+    "clump_cells_per_pixel": 812.3,
+    "field_cells_per_pixel": 66.7,
+    "turbulence_reads_per_pixel": 988.2,
+    "octaves_per_pixel": 3172.9
+   }
+  },
+  "inside": {
+   "clouds": {
+    "seconds": 29.7,
+    "column_mean": 1.649,
+    "clouds": 362844,
+    "clumps": 17893440,
+    "clump_cells_per_pixel": 2484.8
+   },
+   "field": {
+    "seconds": 125.8,
+    "column_mean": 1.696,
+    "field_cells_per_pixel": 139.4,
+    "turbulence_reads_per_pixel": 2040.7,
+    "octaves_per_pixel": 6796.4
+   },
+   "both": {
+    "seconds": 162.3,
+    "column_mean": 1.668,
+    "clouds": 362844,
+    "clumps": 17893440,
+    "clump_cells_per_pixel": 2484.8,
+    "field_cells_per_pixel": 139.4,
+    "turbulence_reads_per_pixel": 2044.8,
+    "octaves_per_pixel": 8000.7
+   }
+  },
+  "inside-arm": {
+   "clouds": {
+    "seconds": 111.9,
+    "column_mean": 3.663,
+    "clouds": 174714,
+    "clumps": 62775113,
+    "clump_cells_per_pixel": 21599.4
+   },
+   "field": {
+    "seconds": 146.0,
+    "column_mean": 3.746,
+    "field_cells_per_pixel": 129.9,
+    "turbulence_reads_per_pixel": 1947.5,
+    "octaves_per_pixel": 7639.9
+   },
+   "both": {
+    "seconds": 274.7,
+    "column_mean": 3.601,
+    "clouds": 174714,
+    "clumps": 62775113,
+    "clump_cells_per_pixel": 39059.6,
+    "field_cells_per_pixel": 133.8,
+    "turbulence_reads_per_pixel": 2011.9,
+    "octaves_per_pixel": 9179.0
+   }
+  },
+  "inside-ic2163": {
+   "clouds": {
+    "seconds": 115.8,
+    "column_mean": 3.914,
+    "clouds": 167118,
+    "clumps": 42842044
+   },
+   "field": {
+    "seconds": 106.2,
+    "column_mean": 3.769,
+    "field_cells_per_pixel": 139.6,
+    "turbulence_reads_per_pixel": 2196.4,
+    "octaves_per_pixel": 7554.8
+   },
+   "both": {
+    "seconds": 195.5,
+    "column_mean": 3.847,
+    "clouds": 167118,
+    "clumps": 42842044,
+    "clump_cells_per_pixel": 16849.5,
+    "field_cells_per_pixel": 139.6,
+    "turbulence_reads_per_pixel": 2197.2,
+    "octaves_per_pixel": 8876.7
+   }
+  }
+ },
+ "volume": {
+  "clouds at 6,0": {
+   "slope": 3.769044329121823,
+   "half": 0.050894875,
+   "ninety": 0.24127625,
+   "level": 0.03788147494196892,
+   "count": 331,
+   "thin": 0.2641034243824532,
+   "thin_mass": 0.22079395843657756,
+   "middle": 0.4953705369336375,
+   "filaments": 0.6834096058311893,
+   "sheets": 0.25553357325656645,
+   "blobs": 0.06105682091224428,
+   "largest": 0.8734512466341826,
+   "gas_particles": 5533
+  },
+  "field at 6,0": {
+   "slope": 3.6136576186271396,
+   "half": 0.041282458333333334,
+   "ninety": 0.2697795,
+   "level": 0.034871332347393036,
+   "count": 87,
+   "thin": 0.20651741422162545,
+   "thin_mass": 0.22090526316328787,
+   "middle": 0.46740428376225224,
+   "filaments": 0.7262498057265421,
+   "sheets": 0.16791766238548347,
+   "blobs": 0.10583253188797447,
+   "largest": 0.9576053948995363,
+   "gas_particles": 5533
+  },
+  "both at 6,0": {
+   "slope": 3.7967596616584043,
+   "half": 0.06401833333333333,
+   "ninety": 0.32627920833333335,
+   "level": 0.027465257793664932,
+   "count": 238,
+   "thin": 0.2591154328641655,
+   "thin_mass": 0.2224941547801034,
+   "middle": 0.504467801784694,
+   "filaments": 0.5949008017692724,
+   "sheets": 0.2606866715393141,
+   "blobs": 0.14441252669141352,
+   "largest": 0.9357913629611296,
+   "gas_particles": 5533
+  },
+  "clouds at 0,8": {
+   "slope": 3.5616667199335486,
+   "half": 0.07147425,
+   "ninety": 0.24828766666666666,
+   "level": 0.04096361622214317,
+   "count": 364,
+   "thin": 0.21639880646199694,
+   "thin_mass": 0.20763644023281405,
+   "middle": 0.3869808842680046,
+   "filaments": 0.7010604822376492,
+   "sheets": 0.19334786190100733,
+   "blobs": 0.10559165586134346,
+   "largest": 0.9462468498952532,
+   "gas_particles": 8694
+  },
+  "field at 0,8": {
+   "slope": 3.305970688551872,
+   "half": 0.043990916666666664,
+   "ninety": 0.23963754166666668,
+   "level": 0.053044576197862625,
+   "count": 158,
+   "thin": 0.1289918317012218,
+   "thin_mass": 0.13956942221837831,
+   "middle": 0.4130682417229865,
+   "filaments": 0.7660401625586728,
+   "sheets": 0.2199862388560331,
+   "blobs": 0.013973598585294096,
+   "largest": 0.7493644479671387,
+   "gas_particles": 8694
+  },
+  "both at 0,8": {
+   "slope": 3.583545602877884,
+   "half": 0.08389383333333333,
+   "ninety": 0.30744679166666666,
+   "level": 0.03254760801792145,
+   "count": 276,
+   "thin": 0.21997246708069362,
+   "thin_mass": 0.20363674478282573,
+   "middle": 0.3887189759018973,
+   "filaments": 0.5946120741244388,
+   "sheets": 0.343073062853053,
+   "blobs": 0.06231486302250813,
+   "largest": 0.9655299266640023,
+   "gas_particles": 8694
+  },
+  "clouds at -7,-3": {
+   "slope": 3.7695615702283853,
+   "half": 0.04966270833333333,
+   "ninety": 0.18612733333333334,
+   "level": 0.03897843137383461,
+   "count": 243,
+   "thin": 0.2699198192362777,
+   "thin_mass": 0.24569647649561566,
+   "middle": 0.4390440612766333,
+   "filaments": 0.4355754085464337,
+   "sheets": 0.4309317520561133,
+   "blobs": 0.13349283939745304,
+   "largest": 0.8077356471820014,
+   "gas_particles": 4732
+  },
+  "field at -7,-3": {
+   "slope": 4.016744509527159,
+   "half": 0.03416795833333333,
+   "ninety": 0.22479554166666665,
+   "level": 0.0450981929898262,
+   "count": 55,
+   "thin": 0.21766701914860379,
+   "thin_mass": 0.22189658601289763,
+   "middle": 0.5129846172830006,
+   "filaments": 0.6265687132075956,
+   "sheets": 0.22659926705974953,
+   "blobs": 0.1468320197326549,
+   "largest": 0.9114070020104191,
+   "gas_particles": 4732
+  },
+  "both at -7,-3": {
+   "slope": 3.8169522292458096,
+   "half": 0.06505079166666666,
+   "ninety": 0.27751945833333336,
+   "level": 0.029015103355050087,
+   "count": 144,
+   "thin": 0.24457327809924512,
+   "thin_mass": 0.23554860667521296,
+   "middle": 0.4213890415522069,
+   "filaments": 0.6086567803534877,
+   "sheets": 0.17420204815410623,
+   "blobs": 0.2171411714924061,
+   "largest": 0.9623788996413796,
+   "gas_particles": 4732
+  }
+ },
+ "hold": {
+  "myr": [
+   400.74711236572267,
+   419.75560382080084
+  ],
+  "clouds": {
+   "alive_at_both": 0.47003083863464146,
+   "dust_of_second_borne_by_them": 0.4545564353466034,
+   "pattern_kept": 0.16657951474189758,
+   "carried_back_pc": [
+    1.8545089323423012,
+    22.90906347799389
+   ]
+  },
+  "field": {
+   "60": {
+    "slip_pc": [
+     33.96511990884067,
+     177.00026973319703
+    ],
+    "slip_carried_directly_pc": [
+     2.3682774556952855,
+     42.63971403730624
+    ],
+    "pattern_kept": 0.6969234250586761
+   }
+  },
+  "picture": {
+   "view": "above-near",
+   "tracers": 19370,
+   "bands_pc": [
+    [
+     7,
+     29
+    ],
+    [
+     29,
+     117
+    ],
+    [
+     117,
+     467
+    ]
+   ],
+   "ways": {
+    "clouds": {
+     "same_matter": [
+      0.06499777139955448,
+      0.13348838784128364,
+      0.5157581623331794
+     ],
+     "another_way": [
+      0.021277014052646048,
+      0.09537887669043085,
+      0.5184345708649609
+     ]
+    },
+    "field": {
+     "same_matter": [
+      0.034384436241540355,
+      0.129904197068929,
+      0.2718313093071816
+     ],
+     "another_way": [
+      0.0021665019412498328,
+      -0.014507173482572038,
+      0.2557215215417711
+     ]
+    },
+    "both": {
+     "same_matter": [
+      0.047995891557855004,
+      0.17113491332898034,
+      0.48909567836247736
+     ],
+     "another_way": [
+      0.023102365250278704,
+      0.08661745056382654,
+      0.4602627035760234
+     ]
+    }
+   }
+  }
+ },
+ "scores": {
+  "above": {
+   "references": [
+    0.7764059148667095,
+    1.6394709399880005,
+    2.68527403581216
+   ],
+   "kept": [
+    "repetition",
+    "symmetry",
+    "sameness",
+    "lattice",
+    "sizes",
+    "cascade",
+    "intermittency",
+    "filaments",
+    "length",
+    "slope"
+   ],
+   "ways": {
+    "clouds": {
+     "summary_median": 2.000906386121495,
+     "summary_min": 1.1698880270836745,
+     "summary_max": 2.444112343464858,
+     "over_every_reference": 0,
+     "crops": 6,
+     "z_median": {
+      "repetition": 0.7836575063463819,
+      "symmetry": -0.24590387939174974,
+      "sameness": 0.3282258741214549,
+      "drift": NaN,
+      "bump": -0.471893917699482,
+      "lattice": -2.9655401740957776,
+      "sizes": -1.0959887931511731,
+      "cascade": -0.09175904080609518,
+      "phase": -0.055018405573024703,
+      "intermittency": 0.3223517952813135,
+      "coupling": 0.29778737594589916,
+      "skewness": -1.6327759747880868,
+      "filaments": 1.1709993312359472,
+      "length": 1.211238817619516,
+      "web": 1.0682330443435633,
+      "euler": 1.0947804615716021,
+      "slope": 1.5592778728648362,
+      "anisotropy": 1.8398254970713277
+     },
+     "by_moment": {
+      "401": 1.9964098227987188,
+      "420": 2.005402949444271
+     }
+    },
+    "field": {
+     "summary_median": 3.412815768792556,
+     "summary_min": 2.7863824443397776,
+     "summary_max": 3.918221320545148,
+     "over_every_reference": 6,
+     "crops": 6,
+     "z_median": {
+      "repetition": 2.140134335147925,
+      "symmetry": -0.7029059458895449,
+      "sameness": -0.14350568108659667,
+      "drift": NaN,
+      "bump": 0.8730185648920445,
+      "lattice": -3.2397932860373597,
+      "sizes": -1.530945070805806,
+      "cascade": 0.27478461659136544,
+      "phase": -0.4550393316594141,
+      "intermittency": -0.0477637681826161,
+      "coupling": 0.26710235850707664,
+      "skewness": -2.8291504045683533,
+      "filaments": 4.305631830866153,
+      "length": 4.215295317351387,
+      "web": 4.593083862172857,
+      "euler": 0.18895609450592704,
+      "slope": 2.853081426015067,
+      "anisotropy": 2.0767241020333507
+     },
+     "by_moment": {
+      "401": 3.4180076432876096,
+      "420": 3.407623894297503
+     }
+    },
+    "both": {
+     "summary_median": 2.3833120199082387,
+     "summary_min": 2.064693850223851,
+     "summary_max": 3.080790787948938,
+     "over_every_reference": 1,
+     "crops": 6,
+     "z_median": {
+      "repetition": 2.2223294431891327,
+      "symmetry": -0.18117397231200474,
+      "sameness": 0.8220456136423582,
+      "drift": NaN,
+      "bump": -0.3589964038428131,
+      "lattice": -3.2083697076602156,
+      "sizes": 1.430988114787241,
+      "cascade": 1.8793050177375352,
+      "phase": 1.077376482684908,
+      "intermittency": 0.7448119459302466,
+      "coupling": 1.1742533540939066,
+      "skewness": -2.5384493248910056,
+      "filaments": 1.0483234374929153,
+      "length": 1.647056287987033,
+      "web": 1.431025767596078,
+      "euler": 0.6041255960776948,
+      "slope": 2.313372151594989,
+      "anisotropy": 1.9050887495220854
+     },
+     "by_moment": {
+      "401": 2.411928238441577,
+      "420": 2.3546958013749
+     }
+    },
+    "today": {
+     "summary_median": 2.5181206688127795,
+     "summary_min": 1.9634290354381365,
+     "summary_max": 2.678851509493574,
+     "over_every_reference": 0,
+     "crops": 3,
+     "z_median": {
+      "repetition": -1.0401747974548807,
+      "symmetry": -1.0445988479024884,
+      "sameness": -0.6896083860126333,
+      "drift": NaN,
+      "bump": 3.1169271679697674,
+      "lattice": 1.0448954302081415,
+      "sizes": -0.7251044484995638,
+      "cascade": -1.8272272590028518,
+      "phase": -0.7472514607627677,
+      "intermittency": -1.2547669069162366,
+      "coupling": -1.8508741133616462,
+      "skewness": -0.10798536737405073,
+      "filaments": -0.9649159230138793,
+      "length": -2.678630109774316,
+      "web": -1.7717095287983604,
+      "euler": -1.2075231380536555,
+      "slope": -4.2710983063166195,
+      "anisotropy": -0.7846044622582825
+     },
+     "by_moment": {
+      "a": 2.678851509493574,
+      "b": 1.9634290354381365,
+      "c": 2.5181206688127795
+     }
+    }
+   }
+  },
+  "edge": {
+   "references": [
+    0.7836258370167056,
+    1.542924563967947,
+    2.1495988833045474
+   ],
+   "kept": [
+    "repetition",
+    "sameness",
+    "lattice",
+    "cascade",
+    "phase"
+   ],
+   "ways": {
+    "clouds": {
+     "summary_median": 1.883022826053291,
+     "summary_min": 1.3093924150383125,
+     "summary_max": 2.130702130913506,
+     "over_every_reference": 0,
+     "crops": 4,
+     "z_median": {
+      "repetition": 1.5496294021751043,
+      "symmetry": -0.6210987207822711,
+      "sameness": -0.2551229365945089,
+      "drift": NaN,
+      "bump": 3.4171106892285605,
+      "lattice": -2.203631988673343,
+      "sizes": -0.17777587747479448,
+      "cascade": 0.7814556373281603,
+      "phase": -0.33518599587059583,
+      "intermittency": -0.9571127579573322,
+      "coupling": 0.057475324719976795,
+      "skewness": 1.0377425835295688,
+      "filaments": 1.8103985077739593,
+      "length": 1.6560837225455398,
+      "web": 1.769693740699775,
+      "euler": 0.29238763597268336,
+      "slope": 2.2364534825908757,
+      "anisotropy": 1.7928643378473257
+     },
+     "by_moment": {
+      "401": 2.107127562857646,
+      "420": 1.4959425361715546
+     }
+    },
+    "field": {
+     "summary_median": 2.3137556810494235,
+     "summary_min": 1.475064089082518,
+     "summary_max": 7.3454516398531435,
+     "over_every_reference": 2,
+     "crops": 4,
+     "z_median": {
+      "repetition": 3.446556375319335,
+      "symmetry": 1.4301845496221623,
+      "sameness": -0.5379407649531296,
+      "drift": NaN,
+      "bump": 4.2441541352755054,
+      "lattice": -0.5169078284479934,
+      "sizes": -1.1060540297991897,
+      "cascade": 0.5559224655414423,
+      "phase": 0.38714933256442113,
+      "intermittency": 0.23702679141428606,
+      "coupling": 2.683480637120972,
+      "skewness": -1.9593705891734596,
+      "filaments": 2.001685717137142,
+      "length": 2.977111421228897,
+      "web": 2.3937636157793616,
+      "euler": -0.7729915850867619,
+      "slope": 7.463315129926606,
+      "anisotropy": 1.8551037221721263
+     },
+     "by_moment": {
+      "401": 1.7926561721322483,
+      "420": 4.931357373385006
+     }
+    },
+    "both": {
+     "summary_median": 2.5703494032910155,
+     "summary_min": 0.9786269978759801,
+     "summary_max": 7.23269689782918,
+     "over_every_reference": 3,
+     "crops": 4,
+     "z_median": {
+      "repetition": 3.825920070176614,
+      "symmetry": -1.861977711293315,
+      "sameness": -0.43650914060171464,
+      "drift": NaN,
+      "bump": 4.275533134960799,
+      "lattice": -0.6569469452671215,
+      "sizes": 1.8784810269412664,
+      "cascade": 0.7518374028383916,
+      "phase": 0.018013858361710947,
+      "intermittency": -0.26191549758091537,
+      "coupling": 2.6665855899278617,
+      "skewness": -1.1098897903646647,
+      "filaments": 2.4689004939888073,
+      "length": 2.813574353537282,
+      "web": 3.269375843315319,
+      "euler": 0.37330251352150207,
+      "slope": 7.895555631873597,
+      "anisotropy": 2.162373130400595
+     },
+     "by_moment": {
+      "401": 2.5703494032910155,
+      "420": 4.10566194785258
+     }
+    },
+    "today": {
+     "summary_median": 3.288316549633082,
+     "summary_min": 1.2436323750910458,
+     "summary_max": 5.333000724175118,
+     "over_every_reference": 1,
+     "crops": 2,
+     "z_median": {
+      "repetition": 0.8702955426399678,
+      "symmetry": 0.5707983890865527,
+      "sameness": -0.7720611795727523,
+      "drift": NaN,
+      "bump": 2.2506205518680567,
+      "lattice": 0.040049267527860644,
+      "sizes": 3.6227019257683195,
+      "cascade": 2.9503228691052987,
+      "phase": 3.845945029618507,
+      "intermittency": -1.5134733224256918,
+      "coupling": -1.0789594012058847,
+      "skewness": -1.4823595834906027,
+      "filaments": 1.041017652414966,
+      "length": -0.5537170692534965,
+      "web": 1.604159993043245,
+      "euler": 4.095386880767159,
+      "slope": 1.131295283333476,
+      "anisotropy": 0.45344310199208515
+     },
+     "by_moment": {
+      "a": 1.2436323750910458,
+      "b": 5.333000724175118
+     }
+    }
+   }
+  }
+ }
+}
