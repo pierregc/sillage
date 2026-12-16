@@ -1,0 +1,41 @@
+    305.7 Myr  total 0.405  gates +++-
+    312.0 Myr  total 0.406  gates +++-
+    318.4 Myr  total 0.402  gates +++-
+    324.7 Myr  total 0.401  gates +++-
+    331.1 Myr  total 0.397  gates +++-
+    337.4 Myr  total 0.398  gates +++-
+    343.7 Myr  total 0.397  gates +++-
+    350.1 Myr  total 0.393  gates +++-
+    356.4 Myr  total 0.413  gates +++-
+    362.7 Myr  total 0.425  gates +++-
+    369.1 Myr  total 0.442  gates +++-
+    375.4 Myr  total 0.434  gates +++-
+    381.7 Myr  total 0.467  gates +++-
+    388.1 Myr  total 0.493  gates +++-
+    394.4 Myr  total 0.529  gates +++-
+    400.8 Myr  total 0.509  gates ++++
+    407.1 Myr  total 0.503  gates ++++
+    413.4 Myr  total 0.496  gates +++-
+    419.8 Myr  total 0.495  gates +++-
+    426.1 Myr  total 0.462  gates +++-
+    432.4 Myr  total 0.460  gates +-+-
+    438.8 Myr  total 0.460  gates +-+-
+    445.1 Myr  total 0.421  gates +-+-
+    451.4 Myr  total 0.430  gates +-+-
+    457.8 Myr  total 0.423  gates +-+-
+    464.1 Myr  total 0.415  gates +-+-
+    470.4 Myr  total 0.414  gates +---
+    476.8 Myr  total 0.383  gates +---
+G8M: 400.8 Myr, 279.6 Myr after the first passage, frame 63
+  view  elevation 90.00  azimuth 0.00  roll 11.90  (tilted 0.0, rolled 0.0 from the held view)
+  gate 1 spin    pass   NGC 2207 -0.96, IC 2163 +0.87   (motion: -17.73 and +11.23 deg a frame)
+  gate 2 behind  pass   IC 2163 behind by +1.9 kpc
+  gate 3 orbit   pass   turned +120 deg on the picture, PA 332 at the passage, 92 now, orbit 14 deg from face on (ccw)
+  gate 4 nuclei  pass   IC 2163 1.37 kpc from its mark
+  outline 0.575  arms 0.467  IC 2163 0.377  zones 0.313  luminosity 0.929 (ratio 0.57)   total 0.509
+  arms on the stars: m2 share 0.65/0.60  pitch +27/+16  phase 33/101  width 2.12/3.53 kpc  extent 9.8/10.4 kpc  -> 0.51
+  arms on the gas  : m2 share 0.51/0.51  pitch +28/+16  phase 39/90  width 1.75/3.06 kpc  extent 10.4/11.1 kpc  -> 0.56
+  traced arms: the take's contrast gain on them 0.20 (the picture's 0.61, in ln) -> 0.33
+  IC 2163 eye 2.5/7.8 kpc, ratio 0.73/0.87, PA 165.8/134.4; tail 8.8/11.0 kpc at PA 120.5/95.5, 6.2/4.7 wide; bridge -1.27/-0.74 dec
+  zones gas 0.50  blue 0.24  HII 0.19   (take/picture)
+  28 frames in 7 s
