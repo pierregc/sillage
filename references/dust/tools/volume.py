@@ -2,7 +2,7 @@
 """volume.py map|synthetic [options]: real dust in three dimensions against procedural volumes (#579).
 
   map [FITS]     Edenhofer et al. (2024), the dust within 1.25 kpc of the Sun (mean_and_std_healpix.fits of
-                 https://doi.org/10.5281/zenodo.8187943, about 3 GB; default references/dust/pictures/
+                 https://doi.org/10.5281/zenodo.8187943, a few GB; default references/dust/pictures/
                  edenhofer2024/), resampled onto a cube of --pc parsecs (default 4) in Galactic axes, x towards
                  the centre, z to the north pole, within --box (pc: half widths in x, y and z, default
                  800,800,300), and measured.

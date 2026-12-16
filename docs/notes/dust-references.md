@@ -22,8 +22,8 @@ commands); the full-size pictures and the sheets are on branch `assets/579-dust-
   hosts refuse the cloud machines). Its three targets wait in `targets.json`, marked `unchecked`.
 - **In three dimensions**: Edenhofer et al. (2024), the dust within 1.25 kpc of the Sun at parsec scale. Zenodo
   refused the cloud machine (HTTP 403, "unusual traffic"); the reader (`tools/volume.py map`) is written and
-  tested on a synthetic HEALPix file of the same layout (dustmaps' reader: `MEAN` image of radii times pixels,
-  the radial pixel centres in a table). The Mac fetches the 3 GB file and runs it.
+  tested on a synthetic HEALPix file of the same layout (as dustmaps reads it: a `MEAN` image of radii times pixels,
+  the radial pixel centres in a table). The Mac fetches the file (a few GB) and runs it.
 
 All ESA/Hubble, ESA/Webb and ESO pictures are CC BY 4.0; the map is CC BY 4.0. Credits are in the README and in
 `targets.json` beside each file.
