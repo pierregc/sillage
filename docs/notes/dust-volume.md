@@ -111,7 +111,7 @@ replaces it). The two looks of the baseline with `dustVolume` 128 are beside `dr
 (`lanes-volume.look.json`, `visible-volume.look.json`):
 
 ```bash
-VOLUME=1 references/ngc2207/baseline/draw.sh ~/claude-workspace/ngc2207/c562/G8M <out dir> stills
+VOLUME=1 references/ngc2207/baseline/draw.sh <the 8 M take's scene folder> <out dir> stills
 uv run --with pillow references/ngc2207/baseline/compare.py <slabs dir> <volume dir> <sheet dir>
 ```
 
