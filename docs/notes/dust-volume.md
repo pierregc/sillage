@@ -184,6 +184,9 @@ the volume, and measured by `steadiness.py`:
 | largest | 43 | 18 | 45 | 22 |
 | seconds to draw 961 frames | 908 | 822 | 784 | 665 |
 
+(The frozen pair was drawn while a test run shared the machine; the flowing pair and the visible
+one below had it alone.)
+
 No frame pops in either. The five moments where the two draws differ most are all the slabs',
 frozen and flowing alike: at 20.1 s, as the eye backs out of the disk, a box of the slabs' frame
 swings by 42 levels (45 flowing) where the volume's moves by 9; at 19.1 s 17 against 3; at 6.4 s,
@@ -195,7 +198,29 @@ Under the film's look the largest of the slabs' swings is not a boundary, it is 
 eye leaves the disk the web's glow comes back over everything at once and whites out the near
 arm, where the volume dims it by the dust it lies in. So the same flight is drawn under the
 visible look too, where nothing but the dark dust tells the order in depth.
-@@VISIBLE@@
+
+| visible look, frozen | slabs | volume |
+|---|---:|---:|
+| worst pop | 1.61 | 1.64 |
+| frames over 2 | 0 | 0 |
+| within a second, RMS | 1.48 | 1.22 |
+| 99th percentile | 6.1 | 4.9 |
+| largest | 19 | 13 |
+| seconds to draw 961 frames | 703 | 599 |
+
+There again no frame pops, and of the five moments where the two draws differ most four are the
+slabs': a box darkens by 17 levels within a second where the volume's moves by 2 (19.0 s), by 16
+against 4 (20.1 s), by 19 against 9 (17.6 s), by 9 against 1 (10.4 s, in the disk); at the fifth
+(6.6 s) each moves by 3. What crosses those boxes under the slabs is a lane drawn as one dark
+band with a hard tip, every star of its slab behind it; under the volume the same dust has the
+arm's stars in front of it and the box hardly moves. The measure found no sweep of the kind #396
+measured on the Mice in either draw of this flight (a pulse running along a disk with nothing
+moving): what it tells apart is how much of a frame's change within a second is the dust's
+order, and under the volume it is less. The clips are for the eye.
+
+The clips, the slabs on the left and the volume on the right: `clips/probe-frozen.mp4`,
+`clips/probe-flowing.mp4` and `clips/probe-visible-frozen.mp4` on the assets branch, with the
+baseline turn under the volume, `clips/turn-lanes-volume.mp4`.
 
 ## Bits kept without the setting
 
