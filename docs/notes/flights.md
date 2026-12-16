@@ -207,6 +207,14 @@ adds nothing: on the photograph's framing a flight's frame is the export's withi
   `starBloom` (1) is the share of the point stars' light the bloom takes: the frame is resolved
   for the bloom once before the stars are drawn and once after. Nothing else in the frame
   blooms less, and a frame with no point stars, as every view from outside, is the same.
+- **A real field** (#590, Metal only, [star-field.md](star-field.md)): `"starField": true` draws each
+  particle's brightest eight stars as a population's brightest are, far apart from one particle to the next
+  (`starBright`), leaves `starGlow` (0.8) of its fainter stars' light in its glow, gives the light the cap takes
+  from a star past `starHaloFrom` (3) times it back as a halo of at most `starHaloMost` (12) times its point
+  (`starHalo`, `starHaloSize`), and colours each star by its own temperature, drawn from its population's mix
+  with red giants among the old (`starGiants`), through a camera balanced at `starWhiteK` (6000 K) at `starHue`
+  (0.35) of a blackbody's strength, the look's palette tinting at `starTint` (0.1); the near particles' glow
+  takes its population's colour too. Off, every frame is drawn as before, to the bit.
 - **Held kernel lengths** (#510): each frame's kernel lengths are eased between the trees of the
   captured frames either side, and a tree built again gives a particle another length; the
   stars scattered over it drift one way across a captured frame and turn at the next, a

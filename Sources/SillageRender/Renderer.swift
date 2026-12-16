@@ -707,12 +707,15 @@ public final class Renderer {
     /// Nil when the inside of a galaxy cannot be drawn here, and the frame is then drawn as any
     /// other; `insideFailure` says why.
     private func insideResources(volume: Bool = false) -> InsidePass? {
+        let starField = inside?.settings.starField ?? false
+        if let held = insidePass, held.starField != starField { insidePass = nil }
+        if let held = volumePass, held.starField != starField { volumePass = nil }
         if volume {
             if volumePass == nil, volumeFailure == nil {
                 do {
                     volumePass = try InsidePass(
                         device: device, particles: drawnCount, dustRed: settings.dustReddening != 1,
-                        volume: true)
+                        volume: true, starField: starField)
                 } catch {
                     noteVolumeFailure("\(error)")
                 }
@@ -723,7 +726,7 @@ public final class Renderer {
             do {
                 insidePass = try InsidePass(
                     device: device, particles: drawnCount, dustRed: settings.dustReddening != 1,
-                    screenLaw: inside?.settings.dustScreen?.law != nil)
+                    screenLaw: inside?.settings.dustScreen?.law != nil, starField: starField)
             } catch {
                 insideFailure = "\(error)"
             }

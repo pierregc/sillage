@@ -88,6 +88,41 @@ public struct InsideSettings: Codable, Sendable, Equatable {
     /// rather than blue takes a cooler young mean.
     public var starOldK: Float = 4800
     public var starYoungK: Float = 9000
+    /// Point stars as a real field draws them (#590, docs/notes/star-field.md): each particle's
+    /// brightest few drawn as the brightest of a population are, far apart from one particle to
+    /// the next; a star's colour drawn from its population's mix of temperatures, the look's
+    /// palette tinting it rather than painting it, and the near particles' glow coloured alike;
+    /// the light the cap takes from a bright star spread into a soft halo. Off, the default,
+    /// every star is drawn as before, to the bit.
+    public var starField = false
+    /// Under it: the share of the look's own colour in the near light, 0 for the population's
+    /// alone, 1 for both multiplied.
+    public var starTint: Float = 0.1
+    /// The temperature drawn white, in kelvin: a camera's white balance.
+    public var starWhiteK: Float = 6000
+    /// How strongly a star shows its own temperature's colour against that white, in log: 1 a
+    /// blackbody's, under it softer, as a photograph's star colours are.
+    public var starHue: Float = 0.35
+    /// The Pareto index of a particle's brightest stars, as Gaia counts a population's
+    /// (dN/dlog L as L to minus it): 1 for an old population, a young one's drawn at 0.7 of it,
+    /// its few hot stars carrying more of its light. Smaller spreads them wider.
+    public var starBright: Float = 1
+    /// The share of an old population's stars drawn as red giants, of a young one's at 0.4 of it
+    /// as red supergiants.
+    public var starGiants: Float = 0.12
+    /// The share of the light the cap takes from a star that its halo gives back, 0 for none;
+    /// the most a halo holds, in times the light its point keeps; and its width, in pixels of a
+    /// frame 2160 high.
+    public var starHalo: Float = 1
+    public var starHaloMost: Float = 12
+    public var starHaloSize: Float = 1.6
+    /// How many times the cap a star's light passes before it has a halo: the faint stars and
+    /// most of the bright stay points, and only the few brightest spread.
+    public var starHaloFrom: Float = 3
+    /// The share of the light of each particle's fainter stars, past its brightest eight, left in
+    /// its glow: the faint end of a field melts into the milky light no camera resolves, and the
+    /// few bright stars stand over it.
+    public var starGlow: Float = 0.8
     /// The near field, in kiloparsecs from the eye: stars and the capped kernels' law apply
     /// wholly nearer than the first, not at all past the second.
     public var field: [Float] = [3, 8]
@@ -175,6 +210,17 @@ public struct InsideSettings: Codable, Sendable, Equatable {
         lonePoints = try c.value(.lonePoints, or: lonePoints)
         starOldK = try c.value(.starOldK, or: starOldK)
         starYoungK = try c.value(.starYoungK, or: starYoungK)
+        starField = try c.value(.starField, or: starField)
+        starTint = try c.value(.starTint, or: starTint)
+        starWhiteK = try c.value(.starWhiteK, or: starWhiteK)
+        starHue = try c.value(.starHue, or: starHue)
+        starBright = try c.value(.starBright, or: starBright)
+        starGiants = try c.value(.starGiants, or: starGiants)
+        starHalo = try c.value(.starHalo, or: starHalo)
+        starHaloMost = try c.value(.starHaloMost, or: starHaloMost)
+        starHaloSize = try c.value(.starHaloSize, or: starHaloSize)
+        starHaloFrom = try c.value(.starHaloFrom, or: starHaloFrom)
+        starGlow = try c.value(.starGlow, or: starGlow)
         field = try c.value(.field, or: field)
         fade = try c.value(.fade, or: fade)
         slabs = try c.value(.slabs, or: slabs)
@@ -239,6 +285,20 @@ public struct InsideSettings: Codable, Sendable, Equatable {
         if !(starOldK >= 1000 && starOldK <= 40000 && starYoungK >= 1000 && starYoungK <= 40000) {
             return "starOldK \(starOldK) and starYoungK \(starYoungK): 1000 to 40000 K"
         }
+        if !(starTint >= 0 && starTint <= 1) { return "starTint \(starTint): 0 to 1" }
+        if !(starWhiteK >= 2500 && starWhiteK <= 12000) { return "starWhiteK \(starWhiteK): 2500 to 12000 K" }
+        if !(starBright >= 0.5 && starBright <= 4) { return "starBright \(starBright): 0.5 to 4" }
+        if !(starGiants >= 0 && starGiants <= 1) { return "starGiants \(starGiants): 0 to 1" }
+        if !(starHalo >= 0 && starHalo <= 1) { return "starHalo \(starHalo): 0 to 1" }
+        if !(starHaloMost > 0 && starHaloMost <= 1000) {
+            return "starHaloMost \(starHaloMost): above 0, to 1000"
+        }
+        if !(starHaloSize >= 0.5 && starHaloSize <= 16) {
+            return "starHaloSize \(starHaloSize) px: 0.5 to 16"
+        }
+        if !(starHaloFrom >= 0 && starHaloFrom <= 1000) { return "starHaloFrom \(starHaloFrom): 0 to 1000" }
+        if !(starGlow >= 0 && starGlow <= 1) { return "starGlow \(starGlow): 0 to 1" }
+        if !(starHue >= 0 && starHue <= 2) { return "starHue \(starHue): 0 to 2" }
         if !rising(field, 2) { return "field \(field): two distances in kpc, the first nearer" }
         if !(fade >= 0 && fade <= 32) { return "fade \(fade): 0 to 32 kernel lengths" }
         if !rising(slabs, 3) { return "slabs \(slabs): three distances in kpc, each past the one before" }
@@ -391,6 +451,21 @@ public struct InsideUniforms: Sendable {
     public var starYoungK: Float = 9000
     /// The galaxy a dust screen draws, plus one; 0 for none (#506).
     public var screenGalaxy: Float = 0
+    /// A real field's stars (#590): 1 under it, 0 for none; the look's share in the near light's
+    /// colour, the temperature drawn white, the Pareto index of a particle's brightest stars and
+    /// the share of old stars that are red giants; the share of the capped light a halo gives
+    /// back, the most it holds against its point's, and its width in accumulation pixels.
+    public var starField: Float = 0
+    public var starTint: Float = 1
+    public var starWhiteK: Float = 5200
+    public var starBright: Float = 1
+    public var starGiants: Float = 0
+    public var starHalo: Float = 0
+    public var starHaloMost: Float = 1
+    public var starHaloWidth: Float = 1
+    public var starHaloFrom: Float = 0
+    public var starGlow: Float = 0
+    public var starHue: Float = 1
     /// The dust's volume along the view (#582): its layers, 0 for none; the logarithm of the view
     /// depth its first layer starts at and the layers a unit of that logarithm spans; and the
     /// share of the dust in front of it that dims the dust's glow.
@@ -516,6 +591,19 @@ public struct InsideUniforms: Sendable {
             volumeNear = log(span.near)
             volumeScale = Float(volume) / max(log(span.far) - log(span.near), 1e-6)
             volumeGlow = min(max(settings.dustVolumeGlow, 0), 1)
+        }
+        if inside.starField {
+            starField = 1
+            starTint = inside.starTint
+            starWhiteK = inside.starWhiteK
+            starBright = inside.starBright
+            starGiants = inside.starGiants
+            starHalo = inside.starHalo
+            starHaloMost = inside.starHaloMost
+            starHaloWidth = max(inside.starHaloSize * lines / 2160, 1)
+            starHaloFrom = inside.starHaloFrom
+            starGlow = inside.starGlow
+            starHue = inside.starHue
         }
         projectionY = 1 / tan(camera.fieldOfView / 2)
         projectionX = projectionY * Float(settings.height) / Float(max(settings.width, 1))
