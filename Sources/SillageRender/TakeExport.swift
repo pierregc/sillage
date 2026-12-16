@@ -107,6 +107,11 @@ public final class TakeExport {
     private let lengthsHeld: Double?
     /// What the frames of the flight last drawn took of the inside of a galaxy.
     public private(set) var inside: InsideReport?
+    /// The take's dust clouds (#583), for a look with `dustClouds`: given by whoever knows where
+    /// the take's `clouds` folder is. Without them such a look is drawn with the grains' dust.
+    public var clouds: DustClouds?
+    /// The most clumps of them a render drew.
+    public private(set) var mostClumps = 0
     /// The frame of a video drawn before this one, for the speeds the report gives.
     private var before: (played: Double, captured: Double, eye: SIMD3<Float>)?
     /// When the knots that light HII regions formed, in megayears, sorted; and the take's usual
@@ -650,6 +655,7 @@ public final class TakeExport {
     /// Keeps what the frame `renderer` has just drawn took of the inside of a galaxy, and
     /// refuses a flight this machine cannot draw it for.
     private func noteInside(_ renderer: Renderer, stops: Double? = nil) throws {
+        mostClumps = max(mostClumps, renderer.cloudsDrawn)
         guard let frame = renderer.inside else { return }
         if let failure = renderer.insideFailure {
             throw RenderError.unsupported("the inside of a galaxy: \(failure)")
@@ -667,6 +673,7 @@ public final class TakeExport {
             settings: look.renderSettings(width: width, height: height),
             externalPositions: positions)
         renderer.setSmoothing(eased?.buffer ?? smoothing.buffer)
+        renderer.clouds = clouds
         if framing.recording !== take.recording {
             renderer.luminosityNormalisation = Renderer.luminosityNormalisation(
                 formation: framing.particles.formation)
@@ -751,6 +758,8 @@ public final class TakeExport {
             var shot = TakeFraming.prepare(
                 renderer, look: look, shot: cameras.shot(at: frame), framing: framing, at: frame)
         else { throw RecordingFile.Failure.truncated }
+        // The clouds of this moment, or the reason there are none, before anything is drawn.
+        if clouds != nil { try renderer.checkClouds() }
         var views = [shot.camera]
         var stops = 0.0
         var paced = false

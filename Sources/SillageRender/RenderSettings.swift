@@ -96,6 +96,8 @@ public struct RenderSettings: Sendable {
     /// of the dust in front of it that dims the dust's glow there.
     public var dustVolume: Float = 0
     public var dustVolumeGlow: Float = 0.3
+    /// How much dust the take's gas bears as clouds drawn into that volume (#583), 0 for none.
+    public var dustClouds: Float = 0
     /// Draws the raw look: plain points and one pass, instead of the splat, dust and post
     /// stages. Fixed for the renderer's life, since it decides which pipelines get built.
     public var plain: Bool
@@ -208,6 +210,7 @@ public struct RenderSettings: Sendable {
         dustWidth = look.dustWidth
         dustVolume = look.dustVolume
         dustVolumeGlow = look.dustVolumeGlow
+        dustClouds = look.dustClouds
         starSize = look.starSize
     }
 }

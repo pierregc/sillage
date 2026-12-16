@@ -147,6 +147,12 @@ public struct RenderLook: Sendable, Equatable {
     /// default, a disk seen from above keeps the contrast of its glow and one seen edge on no
     /// longer sums to a white rod.
     public var dustVolumeGlow: Float
+    /// How much dust the take's gas bears as clouds (#583, docs/notes/dust-clouds.md): clouds born
+    /// on the gas and carried by its mean flow, drawn into the `dustVolume` in place of the
+    /// grains' own dust and of the web. 1 is the amount the clouds were set at; 0, the default,
+    /// draws none. It needs a `dustVolume` and the clouds `scripts/dust-clouds.py` writes beside
+    /// the take. Metal only.
+    public var dustClouds: Float
 
     /// The glint every shipped and generated style draws with: the sparkle gone, the knots
     /// kept (#184, docs/notes/gigantism.md).
@@ -207,7 +213,8 @@ public struct RenderLook: Sendable, Equatable {
         knotWidth: Float = 1,
         dustWidth: Float = 1,
         dustVolume: Float = 0,
-        dustVolumeGlow: Float = 0.3
+        dustVolumeGlow: Float = 0.3,
+        dustClouds: Float = 0
     ) {
         self.brightness = brightness
         self.dustStrength = dustStrength
@@ -260,6 +267,7 @@ public struct RenderLook: Sendable, Equatable {
         self.dustWidth = dustWidth
         self.dustVolume = dustVolume
         self.dustVolumeGlow = dustVolumeGlow
+        self.dustClouds = dustClouds
     }
 
     public static func mix(_ a: RenderLook, _ b: RenderLook, _ t: Float) -> RenderLook {
@@ -325,6 +333,7 @@ public struct RenderLook: Sendable, Equatable {
         // A count of layers: one look's or the other's, as the spikes' arms.
         out.dustVolume = u < 0.5 ? a.dustVolume : b.dustVolume
         out.dustVolumeGlow = f(a.dustVolumeGlow, b.dustVolumeGlow)
+        out.dustClouds = f(a.dustClouds, b.dustClouds)
         return out
     }
 
@@ -457,6 +466,7 @@ extension RenderLook: Codable {
             knotWidth: try c.value(.knotWidth, or: d.knotWidth),
             dustWidth: try c.value(.dustWidth, or: d.dustWidth),
             dustVolume: try c.value(.dustVolume, or: d.dustVolume),
-            dustVolumeGlow: try c.value(.dustVolumeGlow, or: d.dustVolumeGlow))
+            dustVolumeGlow: try c.value(.dustVolumeGlow, or: d.dustVolumeGlow),
+            dustClouds: try c.value(.dustClouds, or: d.dustClouds))
     }
 }

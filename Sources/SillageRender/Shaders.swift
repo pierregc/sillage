@@ -947,6 +947,347 @@ enum Shaders {
             float3 kept = float3(volumeGlowKept(x.x), volumeGlowKept(x.y), volumeGlowKept(x.z));
             return half4(half3(float3(light.rgb) * kept), light.a);
         }
+
+        // The dust clouds (#583, docs/notes/dust-clouds.md): in place of the grains' kernels and
+        // of the web, clouds born on the take's gas and carried by its mean flow, which
+        // scripts/dust-clouds.py writes beside the take. A cloud is a crooked thread that
+        // branches: a clump keeps a share of its dust as its own haze and hands the rest to four
+        // sub-clumps strung along its axis, each half its length, of unequal masses and turned a
+        // little, down to the level the frame can show. Each clump is a Gaussian ellipsoid whose
+        // column along a pixel's ray is taken in closed form from the eye onwards, so it is
+        // right from any side and from inside, and a clump the eye enters thins round it. The
+        // frame's dust target takes the column, the volume the order, as for the grains.
+        struct CloudUniforms {
+            /// The eye, and kiloparsecs across an accumulation pixel at unit view depth.
+            float4 eye;
+            /// The view's axes, unit: across, with the share of a clump that stays its own haze;
+            /// up, with the least width a clump is drawn at, in accumulation pixels; and along
+            /// the view, with the near distance.
+            float4 right;
+            float4 up;
+            float4 forward;
+            /// A sub-clump's length against its parent's, how far along the parent's axis the
+            /// four are strung, the spread of the logarithm of their masses, and the angle one
+            /// is turned by from its parent's axis.
+            float4 shape;
+            /// How far off the axis a sub-clump is strewn, across and along; the haze's size
+            /// against its cloud's, and its height against its length.
+            float4 strew;
+            /// The distances, in a clump's own spreads, between which a clump round the eye
+            /// thins from nothing to whole; the square of the spreads its column is cut at; and
+            /// a cloud's height against its length.
+            float4 thin;
+            /// The level drawn, whether it is the haze, the copies a clump is laid in the volume
+            /// with, and the accumulation pixels to a cell of the volume.
+            float4 pass;
+            /// The half frame at unit depth, across and up, and how much the haze glows for its
+            /// dust against a clump.
+            float4 frame;
+            /// A sub-clump's least width against its length and how much wider it may be, and
+            /// the same of its height.
+            float4 clump;
+        };
+
+        // A cloud of the moment: its centre and half length; its three axes as the flow has
+        // turned and stretched them, along, across and along the gas layer's normal, with the
+        // dust of its clumps, the dust of its haze and its seed; and how much the young stars
+        // round it light its clumps as an HII region.
+        struct CloudPoint {
+            float4 centre;
+            float4 along;
+            float4 across;
+            float4 normal;
+            float4 more;
+        };
+
+        // One Gaussian of a cloud: its centre, its three half axes and its dust.
+        struct CloudClump {
+            float3 centre;
+            float3 a;
+            float3 b;
+            float3 c;
+            float amount;
+        };
+
+        SHARED uint cloudHash(uint x) {
+            x ^= x >> 16u;
+            x *= 0x7feb352du;
+            x ^= x >> 15u;
+            x *= 0x846ca68bu;
+            x ^= x >> 16u;
+            return x;
+        }
+
+        SHARED float cloudUnit(uint h) {
+            return float(h >> 8u) * (1.0f / 16777216.0f);
+        }
+
+        // About a normal deviate, the sum of a hash's four bytes: bounded at 3.4 spreads.
+        SHARED float cloudNormal(uint h) {
+            float s = float(h & 255u) + float((h >> 8u) & 255u) + float((h >> 16u) & 255u) + float(h >> 24u);
+            return (s - 510.0f) * (1.0f / 147.8f);
+        }
+
+        // The clump of `level` a cloud reaches by `path`, two bits a level from the cloud down:
+        // which of its parent's four it is. Each step is hashed from the cloud's seed and the
+        // path so far, nothing else, so a clump is the same in every frame and whatever is drawn
+        // of the others. `depth` is the level the cloud is drawn down to: a clump above it keeps
+        // only its share of haze, one at it keeps all it was handed.
+        SHARED CloudClump cloudClump(CloudPoint p, uint level, uint path, uint depth,
+                                     constant CloudUniforms &c) {
+            float3 o = float3(0.0f, 0.0f, 0.0f);
+            float3 rx = float3(1.0f, 0.0f, 0.0f);
+            float3 ry = float3(0.0f, 1.0f, 0.0f);
+            float3 rz = float3(0.0f, 0.0f, 1.0f);
+            float sigma = p.centre.w;
+            float mass = 1.0f;
+            uint seed = cloudHash(uint(p.normal.w) + 0x68bc21ebu);
+            float wide = 0.5f + 0.4f * cloudUnit(cloudHash(seed ^ 0x51ed270bu));
+            float high = c.thin.w;
+            for (uint l = 0u; l < level; ++l) {
+                uint k = (path >> (2u * (level - 1u - l))) & 3u;
+                float total = 0.0f;
+                float mine = 0.0f;
+                for (uint j = 0u; j < 4u; ++j) {
+                    float w = exp(c.shape.z * cloudNormal(cloudHash(seed + 0x9e3779b9u * (j + 1u))));
+                    total += w;
+                    if (j == k) { mine = w; }
+                }
+                uint s = cloudHash(seed ^ (0x85ebca6bu * (k + 1u)));
+                float gx = cloudNormal(cloudHash(s + 1u));
+                float gy = cloudNormal(cloudHash(s + 2u));
+                float gz = cloudNormal(cloudHash(s + 3u));
+                float along = ((float(k) + 0.5f) * 0.5f - 1.0f) * c.shape.y + c.strew.y * gx;
+                o += (rx * along + ry * (c.strew.x * gy * wide) + rz * (c.strew.x * gz * high)) * sigma;
+                mass *= (1.0f - c.right.w) * mine / total;
+                // A branch leaves its parent mostly within the parent's sheet.
+                float ta = c.shape.w * cloudNormal(cloudHash(s + 4u));
+                float tb = 0.4f * c.shape.w * cloudNormal(cloudHash(s + 5u));
+                float ca = cos(ta);
+                float sa = sin(ta);
+                float cb = cos(tb);
+                float sb = sin(tb);
+                float3 nx = rx * (ca * cb) + ry * (sa * cb) - rz * sb;
+                float3 ny = ry * ca - rx * sa;
+                float3 nz = rx * (ca * sb) + ry * (sa * sb) + rz * cb;
+                rx = nx;
+                ry = ny;
+                rz = nz;
+                sigma *= c.shape.x;
+                wide = c.clump.x + c.clump.y * cloudUnit(cloudHash(s + 6u));
+                high = c.clump.z + c.clump.w * cloudUnit(cloudHash(s + 7u));
+                seed = cloudHash(s + 8u);
+            }
+            float3 A = p.along.xyz;
+            float3 B = p.across.xyz;
+            float3 N = p.normal.xyz;
+            CloudClump out;
+            out.centre = p.centre.xyz + A * o.x + B * o.y + N * o.z;
+            out.a = (A * rx.x + B * rx.y + N * rx.z) * sigma;
+            out.b = (A * ry.x + B * ry.y + N * ry.z) * (wide * sigma);
+            out.c = (A * rz.x + B * rz.y + N * rz.z) * (high * sigma);
+            out.amount = p.along.w * mass * (level < depth ? c.right.w : 1.0f);
+            return out;
+        }
+
+        // A cloud's haze: one wide soft Gaussian round it, flat along the gas layer, bearing the
+        // share of its dust the gas round it is too thin to gather into clumps.
+        SHARED CloudClump cloudHaze(CloudPoint p, constant CloudUniforms &c) {
+            float size = p.centre.w * c.strew.z;
+            CloudClump out;
+            out.centre = p.centre.xyz;
+            out.a = p.along.xyz * size;
+            out.b = p.across.xyz * size;
+            out.c = p.normal.xyz * (size * c.strew.w);
+            out.amount = p.across.w;
+            return out;
+        }
+
+        // What a pixel needs of a clump to take its column. `box` is where it falls in the
+        // frame, least x and y then most, -1 to 1, empty when it draws nothing. Far from the eye
+        // (`f3.y` 0) the column is written about the ray through the clump's centre, which
+        // keeps its figures small: `f0` holds that ray's place in the frame at unit depth, the
+        // clump's inverse spread along it and the centre's view depth, `f1` the inverse spread
+        // across the frame and `f2` its cross terms with the ray. Near the eye or round it
+        // (`f3.y` 1) the centre may be behind the frame and the column is written about the
+        // view's own axis: `f0` the inverse spread along the view and its cross terms with the
+        // frame's axes, then the eye's distance in spreads, squared; `f2` the eye's offset
+        // through the inverse spread, along the view, across and up. `f1.w` is the cut, `f3.x`
+        // the density at the centre times what is left of the clump round the eye, `depth` the
+        // centre's view depth and `spread` the clump's mean spread across the view.
+        struct CloudSplat {
+            float4 box;
+            float4 f0;
+            float4 f1;
+            float4 f2;
+            float4 f3;
+            float depth;
+            float spread;
+            float kept;
+        };
+
+        SHARED CloudSplat cloudSplat(CloudClump g, constant CloudUniforms &c) {
+            CloudSplat out;
+            out.box = float4(1.0f, 1.0f, -1.0f, -1.0f);
+            out.f0 = float4(0.0f);
+            out.f1 = float4(0.0f);
+            out.f2 = float4(0.0f);
+            out.f3 = float4(0.0f);
+            out.depth = 0.0f;
+            out.spread = 0.0f;
+            out.kept = 0.0f;
+            float3 p = c.eye.xyz - g.centre;
+            float3 fw = c.forward.xyz;
+            float3 rt = c.right.xyz;
+            float3 up = c.up.xyz;
+            float z = -dot(p, fw);
+            // No thinner than a share of a pixel, where a thread would fall between the pixels:
+            // its dust is kept, spread over the wider clump.
+            float least = c.up.w * c.eye.w * max(z, c.forward.w);
+            float l2 = least * least;
+            float sxx = g.a.x * g.a.x + g.b.x * g.b.x + g.c.x * g.c.x + l2;
+            float sxy = g.a.x * g.a.y + g.b.x * g.b.y + g.c.x * g.c.y;
+            float sxz = g.a.x * g.a.z + g.b.x * g.b.z + g.c.x * g.c.z;
+            float syy = g.a.y * g.a.y + g.b.y * g.b.y + g.c.y * g.c.y + l2;
+            float syz = g.a.y * g.a.z + g.b.y * g.b.z + g.c.y * g.c.z;
+            float szz = g.a.z * g.a.z + g.b.z * g.b.z + g.c.z * g.c.z + l2;
+            float cxx = syy * szz - syz * syz;
+            float cxy = sxz * syz - sxy * szz;
+            float cxz = sxy * syz - sxz * syy;
+            float det = sxx * cxx + sxy * cxy + sxz * cxz;
+            if (!(det > 0.0f) || !(g.amount > 0.0f)) { return out; }
+            float inv = 1.0f / det;
+            // The inverse spread, a row at a time.
+            float3 ax = float3(cxx, cxy, cxz) * inv;
+            float3 ay = float3(cxy, sxx * szz - sxz * sxz, sxy * sxz - sxx * syz) * inv;
+            float3 az = float3(cxz, sxy * sxz - sxx * syz, sxx * syy - sxy * sxy) * inv;
+            float3 ap = float3(dot(ax, p), dot(ay, p), dot(az, p));
+            float q = dot(p, ap);
+            float fade = smoothstep(c.thin.x * c.thin.x, c.thin.y * c.thin.y, q);
+            if (fade <= 0.0f) { return out; }
+            // Where the clump out to its cut falls in the frame: the planes through the eye that
+            // touch it, across and up.
+            float cut = c.thin.z;
+            float3 sr = float3(sxx * rt.x + sxy * rt.y + sxz * rt.z, sxy * rt.x + syy * rt.y + syz * rt.z,
+                               sxz * rt.x + syz * rt.y + szz * rt.z);
+            float3 su = float3(sxx * up.x + sxy * up.y + sxz * up.z, sxy * up.x + syy * up.y + syz * up.z,
+                               sxz * up.x + syz * up.y + szz * up.z);
+            float3 sf = float3(sxx * fw.x + sxy * fw.y + sxz * fw.z, sxy * fw.x + syy * fw.y + syz * fw.z,
+                               sxz * fw.x + syz * fw.y + szz * fw.z);
+            float hx = -dot(p, rt);
+            float hy = -dot(p, up);
+            float bww = cut * dot(fw, sf) - z * z;
+            float4 box = float4(-1.0f, -1.0f, 1.0f, 1.0f);
+            bool far = bww < 0.0f && z > 0.0f;
+            if (far) {
+                float bxw = cut * dot(rt, sf) - hx * z;
+                float bxx = cut * dot(rt, sr) - hx * hx;
+                float byw = cut * dot(up, sf) - hy * z;
+                float byy = cut * dot(up, su) - hy * hy;
+                float dx = sqrt(max(bxw * bxw - bxx * bww, 0.0f));
+                float dy = sqrt(max(byw * byw - byy * bww, 0.0f));
+                // In the frame's half widths; `bww` is negative, so the roots come least first
+                // with the plus sign.
+                box = float4((bxw + dx) / (bww * c.frame.x), (byw + dy) / (bww * c.frame.y),
+                             (bxw - dx) / (bww * c.frame.x), (byw - dy) / (bww * c.frame.y));
+                box = clamp(box, float4(-1.0f), float4(1.0f));
+                if (box.x >= box.z || box.y >= box.w) { return out; }
+            } else if (z + sqrt(max(cut * dot(fw, sf), 0.0f)) <= c.forward.w) {
+                return out;
+            }
+            out.box = box;
+            out.depth = z;
+            out.spread = sqrt(sqrt(max(dot(rt, sr) * dot(up, su) - dot(rt, su) * dot(rt, su), 0.0f)));
+            out.kept = fade;
+            float amount = g.amount * fade / (15.7496099f * sqrt(det));
+            float3 ar = float3(dot(ax, rt), dot(ay, rt), dot(az, rt));
+            float3 au = float3(dot(ax, up), dot(ay, up), dot(az, up));
+            float3 af = float3(dot(ax, fw), dot(ay, fw), dot(az, fw));
+            out.f1 = float4(dot(rt, ar), dot(rt, au), dot(up, au), cut);
+            if (far && q > 400.0f) {
+                float3 u = -p / z;
+                float3 a = float3(dot(ax, u), dot(ay, u), dot(az, u));
+                out.f0 = float4(hx / z, hy / z, dot(u, a), z);
+                out.f2 = float4(dot(rt, a), dot(up, a), 0.0f, 0.0f);
+                out.f3 = float4(amount, 0.0f, 0.0f, 0.0f);
+            } else {
+                out.f0 = float4(dot(fw, af), dot(fw, ar), dot(fw, au), q);
+                out.f2 = float4(dot(fw, ap), dot(rt, ap), dot(up, ap), 0.0f);
+                out.f3 = float4(amount, 1.0f, 0.0f, 0.0f);
+            }
+            return out;
+        }
+
+        // The clump's column on a pixel whose ray passes `tangent` across and up at unit depth:
+        // the integral of its density from the eye onwards, in closed form.
+        SHARED float cloudColumn(float2 tangent, float4 f0, float4 f1, float4 f2, float4 f3) {
+            float a;
+            float b;
+            float q;
+            float e;
+            if (f3.y < 0.5f) {
+                float2 d = tangent - f0.xy;
+                float across = f1.x * d.x * d.x + 2.0f * f1.y * d.x * d.y + f1.z * d.y * d.y;
+                float m = f2.x * d.x + f2.y * d.y;
+                a = max(f0.z + 2.0f * m + across, 1e-20f);
+                b = -f0.w * (f0.z + m);
+                q = f0.w * f0.w * f0.z;
+                e = f0.w * f0.w * max(f0.z * across - m * m, 0.0f) / a;
+            } else {
+                a = max(f0.x + 2.0f * (tangent.x * f0.y + tangent.y * f0.z) + f1.x * tangent.x * tangent.x
+                        + 2.0f * f1.y * tangent.x * tangent.y + f1.z * tangent.y * tangent.y, 1e-20f);
+                b = f2.x + tangent.x * f2.y + tangent.y * f2.z;
+                q = f0.w;
+                e = max(q - b * b / a, 0.0f);
+            }
+            if (e > f1.w) { return 0.0f; }
+            // erfc by Abramowitz and Stegun 7.1.26, times the exponential it meets.
+            float x = b / sqrt(2.0f * a);
+            float t = 1.0f / (1.0f + 0.3275911f * abs(x));
+            float tail = t * (0.254829592f + t * (-0.284496736f + t * (1.421413741f
+                         + t * (-1.453152027f + t * 1.061405429f)))) * exp(-0.5f * q);
+            float along = x >= 0.0f ? tail : 2.0f * exp(-0.5f * e) - tail;
+            return f3.x * sqrt((1.0f + dot(tangent, tangent)) * 1.57079633f / a) * max(along, 0.0f);
+        }
+
+        // The dust a clump lays on a pixel, in the channel its cloud was dealt: the frame's dust
+        // target is half floats, and four sums of a quarter of the clouds keep more of a faint
+        // clump than one sum of all.
+        SHARED half4 cloudDustPixel(float column, uint channel) {
+            return half4(half(channel == 0u ? column : 0.0f), half(channel == 1u ? column : 0.0f),
+                         half(channel == 2u ? column : 0.0f), half(channel == 3u ? column : 0.0f));
+        }
+
+        // The glow a clump gives off on a pixel, in proportion to its dust there, through the
+        // share `behind` of the pixel's finished dust that stands in front of the clump: the
+        // glow has the depth of the dust it comes from. `veil` is what a unit of dust takes from
+        // each colour. `nebula` is the HII regions' colour and strength, `lit` how much the
+        // young stars round the clump light it: the same dust, where stars have just formed,
+        // shines in that colour too.
+        SHARED half4 cloudGlowPixel(float4 glow, float4 nebula, float column, float lit, half4 dust,
+                                    float behind, float3 veil) {
+            float3 x = (dot(float4(dust), float4(1.0f)) * behind) * veil;
+            float3 light = glow.rgb * glow.w + nebula.rgb * (nebula.w * lit);
+            return half4(half3(light * column * exp(-x)), half(0.0f));
+        }
+
+        // A clump in the volume: a round point at its centre's depth, as wide as its spread
+        // across the view, with what is left of its dust round the eye.
+        SHARED VolumeGrain cloudGrain(CloudSplat s, float amount, float4 position, uint copy,
+                                      constant CloudUniforms &c, constant SplatUniforms &u) {
+            if (!(s.depth > c.forward.w) || !(s.spread > 0.0f) || s.box.x >= s.box.z) {
+                return volumeGrain(position, 0.0f, 0.0f, copy, uint(c.pass.z), c.pass.w, u);
+            }
+            float size = 6.0f * s.spread / (c.eye.w * s.depth);
+            float peak = amount * s.kept / (6.2831853f * s.spread * s.spread);
+            // No point is wider than 511 pixels of the grid: a wider clump keeps its dust.
+            float most = 500.0f * c.pass.w;
+            if (size > most) {
+                peak *= (size * size) / (most * most);
+                size = most;
+            }
+            return volumeGrain(position, size, peak, copy, uint(c.pass.z), c.pass.w, u);
+        }
         #endif
 
         // How much a particle belongs to the near field: all of it nearer than the window,
@@ -4763,6 +5104,111 @@ enum Shaders {
                 before = here;
                 here = after;
             }
+        }
+
+        // The dust clouds (#583): a clump is a rectangle of the frame, four vertices of a strip,
+        // an instance a clump of the level drawn. `order` lists the clouds in view, the deepest
+        // first, each with its place among the clouds, the level it is drawn down to in the
+        // frame and the level it is laid down to in the volume.
+        struct CloudOut {
+            float4 position [[position]];
+            float2 tangent;
+            float4 f0 [[flat]];
+            float4 f1 [[flat]];
+            float4 f2 [[flat]];
+            float4 f3 [[flat]];
+        };
+
+        static CloudClump cloudDrawn(uint instance, bool volume, constant CloudUniforms &c,
+                                     device const CloudPoint *points, device const uint *order,
+                                     uint &channel, float &lit) {
+            uint level = uint(c.pass.x);
+            uint entry = order[instance >> (2u * level)];
+            CloudPoint p = points[entry & 0xFFFFFFu];
+            channel = uint(p.normal.w) & 3u;
+            lit = 0.0f;
+            if (c.pass.y > 0.5f) { return cloudHaze(p, c); }
+            lit = p.more.x;
+            uint depth = volume ? entry >> 28u : (entry >> 24u) & 15u;
+            return cloudClump(p, level, instance & ((1u << (2u * level)) - 1u), depth, c);
+        }
+
+        static CloudOut cloudOut(CloudSplat s, uint vid, uint channel, float behind, float lit,
+                                 constant CloudUniforms &c) {
+            CloudOut out;
+            out.f0 = s.f0;
+            out.f1 = s.f1;
+            out.f2 = float4(s.f2.xyz, lit);
+            out.f3 = float4(s.f3.x, s.f3.y, behind, float(channel));
+            if (s.box.x >= s.box.z) {
+                out.position = float4(2.0f, 2.0f, 2.0f, 1.0f);
+                out.tangent = float2(0.0f);
+                return out;
+            }
+            float2 corner = float2((vid & 1u) != 0u ? s.box.z : s.box.x, (vid & 2u) != 0u ? s.box.w : s.box.y);
+            out.position = float4(corner, 0.5f, 1.0f);
+            out.tangent = corner * c.frame.xy;
+            return out;
+        }
+
+        vertex CloudOut cloudVertex(uint vid [[vertex_id]], uint iid [[instance_id]],
+                                    constant CloudUniforms &c [[buffer(27)]],
+                                    device const CloudPoint *points [[buffer(28)]],
+                                    device const uint *order [[buffer(29)]]) {
+            uint channel;
+            float lit;
+            CloudClump g = cloudDrawn(iid, false, c, points, order, channel, lit);
+            return cloudOut(cloudSplat(g, c), vid, channel, 0.0f, lit, c);
+        }
+
+        // The same for the glow, with the share of its pixel's dust in front of the clump, read
+        // off the filled volume as a star reads it.
+        vertex CloudOut cloudGlowVertex(uint vid [[vertex_id]], uint iid [[instance_id]],
+                                        constant SplatUniforms &u [[buffer(4)]],
+                                        constant CloudUniforms &c [[buffer(27)]],
+                                        device const CloudPoint *points [[buffer(28)]],
+                                        device const uint *order [[buffer(29)]],
+                                        texture3d<float, access::sample> volume [[texture(1)]]) {
+            uint channel;
+            float lit;
+            CloudClump g = cloudDrawn(iid, false, c, points, order, channel, lit);
+            CloudSplat s = cloudSplat(g, c);
+            if (c.pass.y > 0.5f) { s.f3.x *= c.frame.z; }
+            float behind = 0.0f;
+            if (s.box.x < s.box.z && s.depth > c.forward.w) {
+                behind = float(volumeBehind(u.viewProjection * float4(g.centre, 1.0f), u.inside, volume).x);
+            }
+            return cloudOut(s, vid, channel, behind, lit, c);
+        }
+
+        fragment DustTarget cloudDustFragment(CloudOut in [[stage_in]]) {
+            DustTarget out;
+            out.dust = cloudDustPixel(cloudColumn(in.tangent, in.f0, in.f1, in.f2, in.f3), uint(in.f3.w));
+            return out;
+        }
+
+        fragment LightTarget cloudGlowFragment(CloudOut in [[stage_in]],
+                                               SplatFetch prior,
+                                               constant float4 &veil [[buffer(26)]],
+                                               constant float4 &glow [[buffer(0)]],
+                                               constant float4 &nebula [[buffer(1)]]) {
+            LightTarget out;
+            out.light = cloudGlowPixel(glow, nebula, cloudColumn(in.tangent, in.f0, in.f1, in.f2, in.f3),
+                                       in.f2.w, prior.dust, in.f3.z, veil.xyz);
+            return out;
+        }
+
+        // The clumps in the volume, a point a clump and a copy a layer, as the grains are laid.
+        vertex VolumeOut cloudVolumeVertex(uint vid [[vertex_id]], uint iid [[instance_id]],
+                                           constant SplatUniforms &u [[buffer(4)]],
+                                           constant CloudUniforms &c [[buffer(27)]],
+                                           device const CloudPoint *points [[buffer(28)]],
+                                           device const uint *order [[buffer(29)]]) {
+            uint channel;
+            float lit;
+            CloudClump g = cloudDrawn(vid, true, c, points, order, channel, lit);
+            return volumeOut(cloudGrain(cloudSplat(g, c), g.amount, u.viewProjection * float4(g.centre, 1.0f),
+                                        iid, c, u));
         }
         #endif
 

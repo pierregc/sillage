@@ -1,0 +1,139 @@
+{
+ "camera": {
+  "mode": "fixed"
+ },
+ "galaxyCount": 150000,
+ "look": {
+  "armPersistence": 1,
+  "bloomIntensity": 0,
+  "bloomSoftKnee": 0.5,
+  "bloomThreshold": 0.6,
+  "brightness": 0.36,
+  "bulgeWidth": 5.35,
+  "dustClumps": 0.95,
+  "dustGlow": 0.27,
+  "dustGlowColour": [
+   1,
+   0.26,
+   0.26
+  ],
+  "dustReddening": 0.43,
+  "dustSpurs": 1.3,
+  "dustStrength": 0.34,
+  "dustVolume": 128,
+  "dustWeb": 0.9,
+  "dustWidth": 1.3,
+  "galaxyTint": 1.0,
+  "glint": 0.25,
+  "knotWidth": 1.13,
+  "maximumKernel": 24.0,
+  "minimumKernel": 0.8,
+  "nebulaCeiling": 0.35,
+  "nebulaColour": [
+   1,
+   0.5,
+   0.55
+  ],
+  "nebulaFloor": 0.053,
+  "nebulaMyr": 11.61,
+  "nebulaSize": 0.087,
+  "nebulaSizes": 0.51,
+  "nebulaStretch": 2.77,
+  "nebulaWeb": 2,
+  "nebulae": 2.5,
+  "noiseLevel": 0.0014,
+  "oldWidth": 2.5,
+  "saturation": 1.8,
+  "skyColour": [
+   0.36,
+   0.39,
+   0.52
+  ],
+  "skyLevel": 0.0012,
+  "smoothingScale": 1.68,
+  "spikeArms": 6,
+  "spikeIntensity": 0,
+  "spikeLength": 110,
+  "spikePattern": "webb",
+  "spikeSharpness": 1,
+  "starSize": 0.9,
+  "stretch": 0.23,
+  "whitePoint": 3.5,
+  "youngWidth": 12,
+  "dustClouds": 1
+ },
+ "name": "ngc2207-webb-lanes-clouds",
+ "palette": [
+  {
+   "blend": 1.0,
+   "colour": [
+    1.0,
+    0.5,
+    0.42
+   ],
+   "core": [
+    2.2,
+    1.75,
+    1.4
+   ],
+   "disk": [
+    0.34,
+    0.21,
+    0.17
+   ],
+   "knot": [
+    0.4,
+    0.65,
+    1.3
+   ],
+   "mapping": "mix",
+   "outskirts": [
+    0.09,
+    0.06,
+    0.06
+   ],
+   "young": [
+    0.45,
+    0.33,
+    0.25
+   ]
+  },
+  {
+   "blend": 1.0,
+   "colour": [
+    1.0,
+    0.55,
+    0.38
+   ],
+   "core": [
+    1,
+    0.62,
+    0.26
+   ],
+   "disk": [
+    0.42,
+    0.2,
+    0.125
+   ],
+   "knot": [
+    1.0,
+    0.75,
+    0.45
+   ],
+   "mapping": "mix",
+   "outskirts": [
+    0.07,
+    0.035,
+    0.03
+   ],
+   "young": [
+    0.8,
+    0.5,
+    0.35
+   ]
+  }
+ ],
+ "starCount": 6000,
+ "version": 1,
+ "world": "telescope"
+}

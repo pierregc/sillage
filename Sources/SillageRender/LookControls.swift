@@ -86,6 +86,11 @@ extension LookFile.Group {
                     "Dust volume: glow dimmed", \.dustVolumeGlow, 0...1,
                     note: "Under a dust volume, how much of the dust in front of it dims the dust's glow."),
                 .slider(
+                    "Dust clouds", \.dustClouds, 0...6,
+                    note:
+                        "Under a dust volume, the gas's dust as clouds carried by its flow, in place of the web: 1 is the amount they were set at. Needs the clouds scripts/dust-clouds.py writes."
+                ),
+                .slider(
                     "HII regions", \.nebulae, 0...60, format: "%.0f",
                     note: "A cloud of red gas round each young knot, drawn behind the dust in front of it."),
                 .slider("HII region radius (kpc)", \.nebulaSize, 0.05...1),
