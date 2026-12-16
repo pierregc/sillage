@@ -12,9 +12,8 @@ import Testing
 struct StarFieldTests {
     @Test func aFlightAsksForTheFieldAndItsSettingsGoThrough() throws {
         #expect(InsideSettings().starField == false)
-        let read = try JSONDecoder().decode(
-            InsideSettings.self,
-            from: Data(#"{"starField": true, "starTint": 0.5, "starWhiteK": 6000, "starHaloSize": 2.16}"#.utf8))
+        let json = #"{"starField": true, "starTint": 0.5, "starWhiteK": 6000, "starHaloSize": 2.16}"#
+        let read = try JSONDecoder().decode(InsideSettings.self, from: Data(json.utf8))
         #expect(read.starField && read.starTint == 0.5 && read.starWhiteK == 6000)
         #expect(read.fault == nil)
         var faulty = InsideSettings()
@@ -46,7 +45,9 @@ struct StarFieldTests {
     }
 
     /// The probe asks the field library's own functions.
-    private func probe(_ kernel: String, _ name: String, count: Int, inside: InsideUniforms) throws -> [SIMD4<Float>] {
+    private func probe(
+        _ kernel: String, _ name: String, count: Int, inside: InsideUniforms
+    ) throws -> [SIMD4<Float>] {
         let device = try #require(MTLCreateSystemDefaultDevice())
         let library = try device.makeLibrary(source: InsidePass.fieldSource + "\n" + kernel, options: nil)
         let pipeline = try device.makeComputePipelineState(

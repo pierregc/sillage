@@ -107,7 +107,8 @@ struct InsidePass {
         if volume, !(device.supportsFamily(.apple5) || device.supportsFamily(.mac2)) {
             throw RenderError.unsupported("rendering to the layers of an image")
         }
-        source = (starField ? "#define SILLAGE_STAR_FIELD 1\n" : "") + (volume ? Self.volumeSource : Self.source)
+        let body = volume ? Self.volumeSource : Self.source
+        source = (starField ? "#define SILLAGE_STAR_FIELD 1\n" : "") + body
         do {
             library = try ShaderCache.library(source, on: device)
         } catch {

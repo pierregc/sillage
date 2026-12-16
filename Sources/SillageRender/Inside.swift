@@ -290,8 +290,12 @@ public struct InsideSettings: Codable, Sendable, Equatable {
         if !(starBright >= 0.5 && starBright <= 4) { return "starBright \(starBright): 0.5 to 4" }
         if !(starGiants >= 0 && starGiants <= 1) { return "starGiants \(starGiants): 0 to 1" }
         if !(starHalo >= 0 && starHalo <= 1) { return "starHalo \(starHalo): 0 to 1" }
-        if !(starHaloMost > 0 && starHaloMost <= 1000) { return "starHaloMost \(starHaloMost): above 0, to 1000" }
-        if !(starHaloSize >= 0.5 && starHaloSize <= 16) { return "starHaloSize \(starHaloSize) px: 0.5 to 16" }
+        if !(starHaloMost > 0 && starHaloMost <= 1000) {
+            return "starHaloMost \(starHaloMost): above 0, to 1000"
+        }
+        if !(starHaloSize >= 0.5 && starHaloSize <= 16) {
+            return "starHaloSize \(starHaloSize) px: 0.5 to 16"
+        }
         if !(starHaloFrom >= 0 && starHaloFrom <= 1000) { return "starHaloFrom \(starHaloFrom): 0 to 1000" }
         if !(starGlow >= 0 && starGlow <= 1) { return "starGlow \(starGlow): 0 to 1" }
         if !(starHue >= 0 && starHue <= 2) { return "starHue \(starHue): 0 to 2" }
