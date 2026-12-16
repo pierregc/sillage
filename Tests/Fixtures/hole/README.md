@@ -22,3 +22,8 @@ run, the run 40 steps on from it, and three stills of that later moment. `manife
 `TidalRunTests` requires Metal to give each again to the bit. `CUDAHoleTests` (the run) and
 `sillage-cuda check` (the run, the stills and the command, `CUDAHoleCheck`) hold the CUDA engine
 to them within the tolerances of `docs/notes/cuda-engine.md`.
+
+The hole's kernels are compiled after `Shaders.source`, so their last bits move with what is
+compiled there even when the hole calls none of it: the first function constant of that library
+(#478) moved the run and the stills (#444). `../engines/README.md` says how to tell such a move
+from a bug.
