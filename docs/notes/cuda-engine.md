@@ -2172,11 +2172,20 @@ them at the inside tolerance, as `CUDAGalaxyInsideTests` does on the CPU target:
 |---|---|
 | `theFramesAreDrawn` | each of the three frames neither black nor white |
 | `theGroupsAndTheOpenClustersMoveTheYoungParticles` | groups and open clusters drawn, the frame another without the groups, and another without the clusters |
-| `aGlobularsStarsStandForItsParticles` | close to a globular, more than twice the point stars listed without the globulars, and the frame another |
+| `aGlobularsStarsStandForItsParticles` | close to a globular, at least an entry of eight point stars more for each of the 41 particles it adds, and the frame another |
 | `theFieldsBrightStarsChangeTheFrame` | the field off changes the frame |
 | `withThemOffTheFrameIsAsBefore` | the three switched off draw the frame of a flight that does not name them, to the bit |
 | `aFlightThatAsksForGroupsWithoutThemIsRefused` | `starGroups` with no groups for the take is refused by name |
-| `theFramesAreMetalsWithinTheTolerance` | the three frames against Metal's, at the inside tolerance |
+| `theFramesAreMetalsWithinTheTolerance` | the three frames against Metal's, at the inside tolerance and at Metal's exposure |
+
+**At Metal's exposure.** The flight's automatic exposure solves each still's trim until its mean is
+within `InsideExposure.tolerance` (5 %) of the target, and the two engines' renders, a little apart,
+can end that solve at two points of the band. On the arm and the globular frames CUDA's ends 0.04
+and 0.03 stops short of Metal's: a level of mean, 46 and 47 dB. `CUDAEngineCheck.atReferenceExposure`,
+which `sillage-cuda check` and the test use for the flight fixtures, draws a frame that misses the
+tolerance again at the trim, within `trimSlack` (0.2 stops) of the one solved, that gives Metal's
+mean: 61 and 52 dB there. A frame that passes at its own trim, as every Sombrero frame does, is
+drawn once.
 
 Still Metal only: a particle's `neighbours` (#459), which the CUDA engine ignores. Not timed on a
 GPU (none was rented for #592): the gather is up to three copies and a thread an entry.

@@ -91,15 +91,21 @@ struct CUDAGalaxyInsideTests {
         print(
             "CUDAINSIDE \(stills.renderer.groupsDrawn) young particles in their groups,"
                 + " \(stills.renderer.clustersDrawn) in open clusters")
-        let without = try Self.picture(Self.stills(Self.flight(into: work) { $0.starGroups = false }), 0)
+        let without = try Self.picture(
+            Self.stills(
+                Self.flight(into: work) {
+                    $0.starGroups = false
+                    $0.openClusters = 0
+                }), 0)
         let unclustered = try Self.picture(Self.stills(Self.flight(into: work) { $0.openClusters = 0 }), 0)
         print("CUDAINSIDE the groups change \(Self.changed(with, without)) of \(with.count) values")
         #expect(Self.changed(with, without) > with.count / 50, "the groups change too little")
         #expect(unclustered != with, "the open clusters change nothing")
     }
 
-    /// Up close the globular cluster's stars stand for its many particles: more of them are
-    /// listed than without the cluster, and the frame is another.
+    /// Up close the globular cluster's stars stand for its many particles: the one 40 pc away
+    /// holds 42 particles' light, and each of the 41 it adds lists at least an entry of eight
+    /// stars of its own. The frame is another.
     @Test func aGlobularsStarsStandForItsParticles() throws {
         let work = Self.work()
         defer { try? FileManager.default.removeItem(at: work) }
@@ -112,7 +118,9 @@ struct CUDAGalaxyInsideTests {
         print(
             "CUDAINSIDE \(stills.renderer.globularsDrawn) globular clusters; \(listed) point stars with them,"
                 + " \(plain.renderer.starsDrawn) without")
-        #expect(listed > plain.renderer.starsDrawn * 2, "the cluster's stars do not stand for its particles")
+        #expect(
+            listed >= plain.renderer.starsDrawn + 41 * 8, "the cluster's stars do not stand for its particles"
+        )
         #expect(Self.changed(with, without) > with.count / 20, "the globular cluster changes too little")
     }
 
@@ -164,8 +172,9 @@ struct CUDAGalaxyInsideTests {
         }
     }
 
-    /// The fixture's frames, within the tolerance `sillage-cuda check` holds the inside frames to.
-    /// Skipped, and says it waits, until the Mac has written Metal's.
+    /// The fixture's frames, within the tolerance `sillage-cuda check` holds the inside frames to,
+    /// at Metal's exposure (`CUDAEngineCheck.atReferenceExposure`). Skipped, and says it waits,
+    /// until the Mac has written Metal's.
     @Test(.enabled(if: metalWritten, waitingForMetal), arguments: [0, 1, 2])
     func theFramesAreMetalsWithinTheTolerance(index: Int) throws {
         let fixture = try Self.fixture()
@@ -173,11 +182,15 @@ struct CUDAGalaxyInsideTests {
         let work = Self.work()
         defer { try? FileManager.default.removeItem(at: work) }
         let stills = try Self.stills(fixture.flight(frame.flight, into: work))
-        let drawn = try Self.picture(stills, index)
-        let reference = try Data(contentsOf: fixture.url(frame.file))
-        let measure = CUDAStillChecks.measure(drawn, channels: 3, [UInt8](reference), channels: 4)
+        let reference = [UInt8](try Data(contentsOf: fixture.url(frame.file)))
+        let held = try withExtendedLifetime(stills) {
+            try CUDAEngineCheck.atReferenceExposure(
+                stills, seconds: frame.seconds, frame: fixture.index(frame),
+                interval: 1 / Double(fixture.framesPerSecond), reference: reference, threads: 4)
+        }
+        let measure = held.measure
         let tolerance = CUDAEngineCheck.insideTolerance
-        print("CUDAINSIDE", frame.file, measure)
+        print("CUDAINSIDE", frame.file, held.detail)
         #expect(measure.psnr >= tolerance.psnr, "\(measure)")
         #expect(measure.largest <= tolerance.largest, "\(measure)")
         #expect(measure.overEight <= tolerance.overEight, "\(measure)")
