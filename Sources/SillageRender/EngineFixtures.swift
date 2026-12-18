@@ -368,11 +368,13 @@ public enum EngineFixtures {
 
     /// A moment of a flight as `CUDATakeStills.flightStill` draws it: 8-bit RGBA, rows from the top.
     public static func insideFrame(
-        take: URL, look: URL, flight: URL, seconds: Double, device: MTLDevice? = nil
+        take: URL, look: URL, flight: URL, seconds: Double, device: MTLDevice? = nil,
+        groups: StarGroups? = nil
     ) throws -> Data {
         let export = try TakeExport(
             take: RecordingFile.read(from: take), look: LookFile.decoded(from: Data(contentsOf: look)),
             capturedRate: 30, device: device, flight: FlightFile.decoded(from: Data(contentsOf: flight)))
+        export.groups = groups
         return Data(
             try export.flightStill(
                 atSeconds: seconds, frame: insideIndex(seconds), interval: 1 / Double(insideRate),

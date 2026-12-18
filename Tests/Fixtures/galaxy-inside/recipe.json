@@ -1,0 +1,28 @@
+{
+ "take": "../engines/frames/take.sillage",
+ "look": "../engines/frames/webb.look.json",
+ "width": 128,
+ "height": 72,
+ "framesPerSecond": 30,
+ "groups": "groups",
+ "frames": [
+  {
+   "flight": "galaxy.flight.json",
+   "seconds": 0.0,
+   "file": "arm-0.00s.rgba",
+   "what": "inside the disk 800 pc from its largest association, its young stars in their groups and gathered in an open cluster"
+  },
+  {
+   "flight": "galaxy.flight.json",
+   "seconds": 2.0,
+   "file": "field-2.00s.rgba",
+   "what": "along the disk, a real field's bright stars with their colours and halos"
+  },
+  {
+   "flight": "galaxy.flight.json",
+   "seconds": 4.0,
+   "file": "globular-4.00s.rgba",
+   "what": "40 pc from a globular cluster of 42 particles' light, its stars standing for all of them"
+  }
+ ]
+}

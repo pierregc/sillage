@@ -36,6 +36,7 @@ struct KernelSourceTests {
         "Shaders.ScreenUniforms": MemoryLayout<ScreenUniforms>.stride,
         "Shaders.ScreenLaw": MemoryLayout<ScreenLaw>.stride,
         "Shaders.BackgroundGalaxy": MemoryLayout<BackgroundGalaxy>.stride,
+        "StarGroupsShaders.DrawnParticle": MemoryLayout<DrawnParticle>.stride,
         "Shaders.BloomParams": MemoryLayout<BloomParams>.stride,
         "Shaders.CompositeParams": MemoryLayout<CompositeParams>.stride,
         "Shaders.SpikeParams": MemoryLayout<SpikeParams>.stride,

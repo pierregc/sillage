@@ -467,9 +467,10 @@ public final class FlightFrames {
     /// A moment of the flight set up at its own exposure, a still having no moments around it to
     /// ease it over: the look's scale and the target measured once, then the trim of that moment
     /// alone. With `interval`, the cameras of the renders a frame that long is averaged from.
-    public func still(on stage: some FrameStage, atSeconds seconds: Double, interval: Double = 0) throws
-        -> Frame
-    {
+    /// `stops` draws it at that trim in place of the one solved.
+    public func still(
+        on stage: some FrameStage, atSeconds seconds: Double, interval: Double = 0, stops held: Double? = nil
+    ) throws -> Frame {
         guard seconds >= 0, seconds <= flight.seconds else {
             throw Failure.outside(seconds: seconds, flight: flight.seconds)
         }
@@ -483,8 +484,8 @@ public final class FlightFrames {
         }
         var frame = try prepare(
             on: stage, at: frame(atSeconds: seconds), exposure: exposure.scale, interval: interval)
-        var stops = 0.0
-        if exposure.target > 0, !flight.lookSpans.contains(where: { $0.contains(seconds) }) {
+        var stops = held ?? 0
+        if held == nil, exposure.target > 0, !flight.lookSpans.contains(where: { $0.contains(seconds) }) {
             // Where the grain stands once the target is measured, whatever was drawn before.
             stage.setGrain(frame: lookKeys.count)
             stops = try solveTrim(

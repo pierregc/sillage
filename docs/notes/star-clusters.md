@@ -12,7 +12,7 @@ it costs. The pictures and a 1080p fly-by are on branch `assets/591-star-cluster
 **In short.**
 
 - **Two settings in a flight's `inside` block, off by default.** Off, every frame is drawn as before, to the bit
-  (a test holds it).
+  (a test holds it). Both engines draw them, CUDA since #592 ([the CUDA engine](cuda-engine.md)).
 - **Globular clusters** (`"globulars": 300`): old particles of each galaxy's bulge and outskirts, chosen once for
   the take so that they stand from the galaxy's centre as the Milky Way's clusters do, scaled by the disk, and as
   high over the disk as a sphere's. Each is drawn as its particle, its kernel a few parsecs long and its light a
@@ -155,8 +155,6 @@ time moves.
 
 ## What is left
 
-- **CUDA** (#592): the gather pass, the many stars of a globular and the open clusters' members. The CUDA engine
-  refuses the clusters until then.
 - **The open clusters are of the take's associations**: a take whose stored frames are far apart has fewer young
   stars written between them, and its clusters become clusters as its members are born, by degrees.
 - **A globular's stars are one population's**: old, from its particle's age. Real clusters have their own red

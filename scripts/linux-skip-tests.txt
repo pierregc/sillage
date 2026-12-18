@@ -8,6 +8,7 @@ DustGlowTests.swift           # Metal
 DustVolumeTests.swift         # Metal
 EngineFixtureTests.swift      # Metal
 ExportTests+Mac.swift         # TakeExport, which needs a Metal device, and AVFoundation
+FlightFixtureTests.swift      # EngineFixtures.insideFrame, which draws on Metal
 FullPassTrackTests.swift      # Metal
 GalaxyColoursTests.swift      # Metal
 GPUTreeTests.swift            # Metal
@@ -28,7 +29,6 @@ QueueRunnerTests.swift        # ProcessProbe and Spawn, which only know macOS
 RecordingTests.swift          # Metal
 RunVideosTests.swift          # CoreGraphics, Metal
 SolverCheckTests.swift        # Metal
-SombreroFixtureTests.swift    # EngineFixtures.insideFrame, which draws on Metal
 StageJobsTests+Mac.swift      # ExportedFile, which reads videos with AVFoundation
 StarClusterTests.swift        # Metal
 StarFieldTests.swift          # Metal

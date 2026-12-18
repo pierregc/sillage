@@ -7,6 +7,10 @@ enum StarGroupsShaders {
         #include <metal_stdlib>
         using namespace metal;
 
+        #if defined(__METAL_VERSION__)
+        #define SHARED static
+        #endif
+
         // How a particle is drawn at a moment; mirrors `DrawnParticle` in StarGroups.swift.
         struct DrawnParticle {
             float4 centre;      // the place it is drawn towards, and in w how much it is drawn there
@@ -18,7 +22,7 @@ enum StarGroupsShaders {
 
         // One particle moved, its kernel and its light changed: `smoothing` and `luminosity` are
         // null for a frame drawn without them.
-        static inline void gatherOne(
+        SHARED void gatherOne(
             device float3 *positions, device float *smoothing, device float *luminosity,
             device const DrawnParticle *drawn, uint id
         ) {

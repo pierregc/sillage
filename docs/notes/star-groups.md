@@ -73,8 +73,8 @@ later one. For a star of age A (Myr), its drawn place is
 and its kernel is `groupTight` times its own at birth, loosening back as 1 - (1 - `groupTight`) exp(-A /
 `groupLoosen`). Over the last quarter of the ages written (112 to 150 Myr) all of it fades to nothing, so a star
 leaving the file moves by nothing. `YoungGather` copies the frame's positions and kernel lengths and writes
-the moved and tightened young particles into the copies, with `youngGather` of `StarGroupsShaders`, shared text
-for the CUDA engine to come; the frame's passes read the copies in place of
+the moved and tightened young particles into the copies, with `gatherDrawn` of `StarGroupsShaders`, shared text
+the CUDA engine runs as well (#592); the frame's passes read the copies in place of
 the particles' own, and nothing in the shaders changes. Every frame of a flight draws them so, from far as from
 near: seen from outside the galaxy the moves are a few hundred parsecs and the picture is the same within a few
 levels.
@@ -88,7 +88,7 @@ levels.
 | `groupLoosen` | 30 | the megayears over which the kernel loosens by e |
 | `groupRide` | 60 | the megayears over which it leaves its groups' place for its own, by e |
 
-The CUDA engine refuses `starGroups` for now (#592).
+The CUDA engine draws them as well, through the same gather (#592, [the CUDA engine](cuda-engine.md)).
 
 ## Against the photograph
 
@@ -153,7 +153,6 @@ again each frame. The copies take 160 MB of GPU memory at 8 M particles.
 
 ## What is left
 
-- **CUDA** (#592): the pass is a copy and a loop over the groups, as simple to port as it is to write.
 - **The share between glow and stars** is set by the kernel's size on the screen, so a young particle drawn tight
   goes over to its stars a little later as the camera comes in. It does so smoothly; the bright stars are as many.
 - **The calm take** has four stored frames (299.5 to 329.9 Myr): its groups can carry the stars born since

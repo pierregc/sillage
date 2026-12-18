@@ -106,6 +106,13 @@ public final class CUDATakeStills: FrameStage {
     private let lengthsHeld: Double?
     /// What the last flight frame drawn took of the inside of a galaxy.
     public private(set) var lastFlightFrame: FlightFrame?
+    /// The take's young stars' groups (#589), for a flight with `starGroups`: given by whoever
+    /// knows where the take's `groups` folder is, as `TakeExport.groups`. Such a flight without
+    /// them is refused at its first frame.
+    public var groups: StarGroups? {
+        get { renderer.groups }
+        set { renderer.groups = newValue }
+    }
 
     /// What a flight's frame took of the inside of a galaxy, for the log.
     public struct FlightFrame: Sendable, Equatable {
@@ -160,6 +167,8 @@ public final class CUDATakeStills: FrameStage {
             laceTexels: laceTexels, screened: screen != nil)
         if let screen { try renderer.setScreen(screen) }
         renderer.largeSplatPixels = largeSplatPixels
+        // The globular clusters the flight asks for (#591), chosen as `TakeExport` chooses them.
+        renderer.globulars = Globulars.choose(take: take, inside: file?.inside)
         if self.framing.recording !== take.recording {
             renderer.luminosityNormalisation = ParticleAttributes.luminosityNormalisation(
                 formation: self.framing.particles.formation)
@@ -358,14 +367,14 @@ public final class CUDATakeStills: FrameStage {
     /// exposure of that moment alone, a still having no moments around it to ease it over.
     /// With `interval`, the seconds between two frames of the video, the frame is averaged from
     /// the renders its shutter passes. 8-bit bytes in pinned host memory, valid until the next
-    /// call.
+    /// call. `stops` draws it at that trim in place of the one solved for the moment.
     public func flightStill(
         atSeconds seconds: Double, frame index: Int, interval: Double = 0,
-        format: CUDAPost.Format = .rgb, threads: Int = 1
+        format: CUDAPost.Format = .rgb, threads: Int = 1, stops: Double? = nil
     ) throws -> UnsafeRawBufferPointer {
         guard let flightFrames else { throw CUDAError(.invalidArgument, "these stills have no flight") }
         self.threads = threads
-        let frame = try flightFrames.still(on: self, atSeconds: seconds, interval: interval)
+        let frame = try flightFrames.still(on: self, atSeconds: seconds, interval: interval, stops: stops)
         return try draw(frame, of: flightFrames, index: index, format: format, stops: frame.stops)
     }
 

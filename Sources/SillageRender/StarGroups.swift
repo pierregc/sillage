@@ -462,3 +462,32 @@ public final class StarGroups: @unchecked Sendable {
         return Float(x >> 8) / Float(1 << 24)
     }
 }
+
+/// What a frame draws in place of the particles' own (#589, #591), the same on both engines: the
+/// moment's young groups and open clusters, then the take's globular clusters that no group draws,
+/// so that no particle has two entries, which would race in the gather pass.
+public struct DrawnParticles: Sendable {
+    public var entries: [DrawnParticle]
+    /// The young particles drawn in their groups, the open clusters, and the globular clusters.
+    public var groups: Int
+    public var clusters: Int
+    public var globulars: Int
+
+    /// For `count` particles drawn: an entry of a globular past them is left out.
+    public init(moment: StarGroups.Moment?, globulars: [DrawnParticle], count: Int) {
+        var entries = moment?.groups ?? []
+        var drawn = 0
+        if !globulars.isEmpty {
+            let grouped = Set(entries.map(\.particle))
+            for cluster in globulars
+            where Int(cluster.particle) < count && !grouped.contains(cluster.particle) {
+                entries.append(cluster)
+                drawn += 1
+            }
+        }
+        self.entries = entries
+        groups = (moment?.groups.count ?? 0) - (moment?.clusters ?? 0)
+        clusters = moment?.clusters ?? 0
+        self.globulars = drawn
+    }
+}

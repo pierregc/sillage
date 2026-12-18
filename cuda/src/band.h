@@ -3,7 +3,8 @@
 // A streak is a thin box turned in a square as wide as the streak is long, and starShare (Shaders)
 // gives nothing past the box: a row is walked only where the box crosses it, two pixels to spare
 // on each side, so every pixel that takes light is still laid and the frame keeps its bits.
-// cuda/tests/star_band.cu holds the band to starShare. A change to the box there changes it here.
+// cuda/tests/star_band.cu holds the band to starShare and starHaloShare. A change to the box
+// or to the halo's reach there changes it here.
 #ifndef SILLAGE_BAND_H
 #define SILLAGE_BAND_H
 
@@ -16,6 +17,12 @@ struct Band {
     float2 reach;
     bool whole;
 };
+
+// How far from its streak a star lays light, in its square: its own profile's half width, or the
+// reach of the halo a real field gives a star past its cap (#590), where starHaloShare stops.
+static __device__ __forceinline__ float starRadius(float radius, float halo, float haloWidth, float haloReach) {
+    return halo > 0.0f ? max(radius, haloWidth * haloReach) : radius;
+}
 
 // The star's box in its square's point coordinates, its half lengths along the streak and across
 // it. `whole`, or a box that is not a number, walks the whole square.

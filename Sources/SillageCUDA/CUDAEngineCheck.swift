@@ -66,9 +66,10 @@ public enum CUDAEngineCheck {
 
     /// What a frame whose reference Metal has not written yet says in place of its measure.
     public static let awaitingMetal = "no Metal reference yet: ./scripts/dev.sh fixtures on the Mac writes it"
-    /// The same for a frame of the Sombrero fixture.
-    public static let awaitingSombrero =
-        "no Metal reference yet: \(SombreroFixture.command) on the Mac writes it"
+    /// The same for a frame of a flight fixture (#513, #592).
+    public static func awaitingFixture(_ fixture: FlightFixture) -> String {
+        "no Metal reference yet: \(fixture.command) on the Mac writes it"
+    }
 
     /// Runs every comparison the engine can run here.
     public static func run(
@@ -109,15 +110,17 @@ public enum CUDAEngineCheck {
         } catch {
             items.append(Item(name: "inside", passed: false, detail: "\(error)"))
         }
-        // The Sombrero fixture beside it (#513); a frame Metal has not written yet says it waits.
-        let sombrero = fixtures.deletingLastPathComponent().appendingPathComponent("sombrero")
-        if let fixture = try? SombreroFixture.load(from: sombrero) {
+        // The flight fixtures beside it, the Sombrero film's (#513) and the inside of a galaxy's
+        // (#592); a frame Metal has not written yet says it waits.
+        for name in FlightFixture.names {
+            let folder = fixtures.deletingLastPathComponent().appendingPathComponent(name)
+            guard let fixture = try? FlightFixture.load(from: folder) else { continue }
             for frame in fixture.frames {
-                attempt("sombrero \(frame.file)") {
+                attempt("\(name) \(frame.file)") {
                     guard FileManager.default.fileExists(atPath: fixture.url(frame.file).path) else {
-                        return (true, awaitingSombrero)
+                        return (true, awaitingFixture(fixture))
                     }
-                    return try Self.sombrero(frame, of: fixture, context: context, threads: threads)
+                    return try Self.flightFixture(frame, of: fixture, context: context, threads: threads)
                 }
             }
         }
@@ -204,25 +207,70 @@ public enum CUDAEngineCheck {
             && measure.overEight <= tolerance.overEight && abs(measure.meanA - measure.meanB) < tolerance.mean
     }
 
-    /// A frame of the Sombrero fixture against Metal's, held as the inside frames are.
-    static func sombrero(
-        _ frame: SombreroFixture.Frame, of fixture: SombreroFixture, context: CUDAContext, threads: Int
+    /// A frame of a flight fixture against Metal's, held as the inside frames are.
+    static func flightFixture(
+        _ frame: FlightFixture.Frame, of fixture: FlightFixture, context: CUDAContext, threads: Int
     ) throws -> (Bool, String) {
         let work = FileManager.default.temporaryDirectory.appendingPathComponent(
-            "sombrero-check-\(UUID().uuidString)")
+            "\(fixture.name)-check-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: work) }
         let drawing = try CUDATakeStills(
             context: context, take: RecordingFile.read(from: fixture.url(fixture.take)),
             look: LookFile.decoded(from: Data(contentsOf: fixture.url(fixture.look))),
             capturedRate: fixture.framesPerSecond, width: fixture.width, height: fixture.height,
             flight: FlightFile.decoded(from: Data(contentsOf: fixture.flight(frame.flight, into: work))))
-        let drawn = [UInt8](
-            try drawing.flightStill(
-                atSeconds: frame.seconds, frame: fixture.index(frame),
-                interval: 1 / Double(fixture.framesPerSecond), format: .rgb, threads: threads))
+        drawing.groups = try fixture.starGroups()
         let reference = [UInt8](try Data(contentsOf: fixture.url(frame.file)))
-        let measure = CUDAStillChecks.measure(drawn, channels: 3, reference, channels: 4)
-        return (withinInside(measure), "\(measure)")
+        let held = try atReferenceExposure(
+            drawing, seconds: frame.seconds, frame: fixture.index(frame),
+            interval: 1 / Double(fixture.framesPerSecond), reference: reference, threads: threads)
+        return (withinInside(held.measure), held.detail)
+    }
+
+    /// How far apart two engines' trims of one frame may end (#592). The automatic exposure's
+    /// solve stops anywhere within `InsideExposure.tolerance` of its target, and each engine's
+    /// renders, a little apart, may stop it at another point of that band: a tenth of the mean
+    /// luminance, which the tone curve spreads over more than a seventh of a stop.
+    public static let trimSlack = 0.2
+
+    /// A flight still held to Metal's `reference` (RGBA) at Metal's exposure: drawn at the trim
+    /// solved for its moment, then, when it misses the tolerance and was trimmed, again at the
+    /// trim within `trimSlack` of it that gives the reference's mean, found by secant. The
+    /// galaxy-inside fixture's arm and globular frames end their solves 0.04 and 0.03 stops apart
+    /// on the two engines, a level of mean, and match to 61 and 52 dB at one trim.
+    public static func atReferenceExposure(
+        _ drawing: CUDATakeStills, seconds: Double, frame: Int, interval: Double, reference: [UInt8],
+        threads: Int
+    ) throws -> (drawn: [UInt8], measure: CUDAStillChecks.Measure, detail: String) {
+        func draw(_ stops: Double?) throws -> (drawn: [UInt8], measure: CUDAStillChecks.Measure) {
+            let drawn = [UInt8](
+                try drawing.flightStill(
+                    atSeconds: seconds, frame: frame, interval: interval, format: .rgb, threads: threads,
+                    stops: stops))
+            return (drawn, CUDAStillChecks.measure(drawn, channels: 3, reference, channels: 4))
+        }
+        let first = try draw(nil)
+        let solved = drawing.lastFlightFrame?.stops ?? 0
+        guard !withinInside(first.measure), solved > 0 else {
+            return (first.drawn, first.measure, "\(first.measure)")
+        }
+        func miss(_ measure: CUDAStillChecks.Measure) -> Double { measure.meanA - measure.meanB }
+        var a = (stops: solved, miss: miss(first.measure))
+        var b = (stops: solved + (a.miss > 0 ? 0.01 : -0.01), miss: 0.0)
+        var best = (stops: solved, drawn: first.drawn, measure: first.measure)
+        for _ in 0..<4 {
+            b.stops = min(max(b.stops, solved - trimSlack, 0), solved + trimSlack)
+            let next = try draw(b.stops)
+            b.miss = miss(next.measure)
+            if abs(b.miss) < abs(miss(best.measure)) { best = (b.stops, next.drawn, next.measure) }
+            if abs(b.miss) < 0.05 || b.miss == a.miss { break }
+            let stops = b.stops - b.miss * (b.stops - a.stops) / (b.miss - a.miss)
+            a = b
+            b.stops = stops
+        }
+        let detail = String(
+            format: "%@ at a trim of %.3f stops, %.3f solved", "\(best.measure)", best.stops, solved)
+        return (best.drawn, best.measure, detail)
     }
 
     /// The fixture's tree built by this engine: its order, cells, masses, moments, frame and

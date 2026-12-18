@@ -92,6 +92,39 @@ public final class CUDARenderer: FrameStyling {
     /// Where the time of each pass goes when the drawing is profiled: each pass then waits for
     /// the device, which changes nothing of what is drawn.
     public var phases: PhaseTimes?
+    /// The take's young stars' groups (#589), which a frame from inside whose flight asks for
+    /// `starGroups` draws its young particles in, as `Renderer.groups`. Such a frame without
+    /// them, or at a moment they do not hold, is refused.
+    public var groups: StarGroups? {
+        didSet { drawnHeld = nil }
+    }
+    /// The take's globular clusters (#591), which a frame from inside whose flight asks for
+    /// `globulars` draws, as `Renderer.globulars` (`Globulars.choose`).
+    public var globulars: [DrawnParticle] = [] {
+        didSet {
+            drawnHeld = nil
+            standing = nil
+        }
+    }
+    /// The young particles in their groups, the open clusters and the globular clusters the last
+    /// frame drew, 0 without them.
+    public private(set) var groupsDrawn = 0
+    public private(set) var clustersDrawn = 0
+    public private(set) var globularsDrawn = 0
+    /// What the gather pass moves of the last moment drawn, on the device.
+    private var drawnHeld: (moment: Int?, globulars: Bool, drawn: DrawnParticles, buffer: CUDABuffer)?
+    /// How many particles each stands for in the point stars, for the globulars it was made from.
+    private var standing: CUDABuffer?
+    /// The copies the gather pass writes, kept from frame to frame.
+    private var copies: (positions: CUDABuffer?, smoothing: CUDABuffer?, luminosity: CUDABuffer?)
+    /// What the frame being drawn reads in place of the particles' own (#589, #591).
+    private var gathered: Gathered?
+    private struct Gathered {
+        var positions: CUDABuffer
+        var smoothing: CUDABuffer
+        var luminosity: CUDABuffer?
+        var many: CUDABuffer?
+    }
 
     private let handle: OpaquePointer
     private let largeCapacity: Int
@@ -327,7 +360,6 @@ public final class CUDARenderer: FrameStyling {
         next: Camera? = nil, beforeStars: (() throws -> Void)? = nil, beforeSky: (() throws -> Void)? = nil
     ) throws {
         if plan.web != nil { try bakeLace() }
-        try bind()
         if plan.clears {
             try timed("clear") { try check(sc_render_clear(handle), "emptying the light and the dust") }
             starsDrawn = 0
@@ -346,22 +378,19 @@ public final class CUDARenderer: FrameStyling {
                 "dustClouds: the dust clouds are drawn on the Mac for now (#586); leave them out for the grains' dust"
             )
         }
-        if !settings.plain, inside?.settings.starGroups == true {
-            throw CUDAError(
-                .invalidArgument,
-                "starGroups: the young stars' groups are drawn on the Mac for now (#592); leave them out for the stars round their particles"
-            )
-        }
-        if !settings.plain, (inside?.settings.globulars ?? 0) > 0 {
-            throw CUDAError(
-                .invalidArgument,
-                "globulars: the globular clusters are drawn on the Mac for now (#592); leave them out for the frame without them"
-            )
-        }
         var deep: Deep?
         if let inside, let camera, !settings.plain, particles == nil {
             deep = Deep(frame: inside, camera: camera, next: next)
         }
+        // The young stars' groups (#589) and the clusters (#591): every pass draws from copies
+        // of the positions, the kernel lengths and the light with them gathered in, as
+        // `Renderer.encodeSplat` does.
+        groupsDrawn = 0
+        clustersDrawn = 0
+        globularsDrawn = 0
+        gathered = try deep.flatMap { try gather($0.frame.settings) }
+        defer { gathered = nil }
+        try bind()
         try setScreen(for: plan, deep: deep != nil)
         // The dust's glow, after each pass that lays dust, as Metal draws it.
         let glows = settings.dustGlow > 0 && !settings.plain
@@ -699,11 +728,13 @@ public final class CUDARenderer: FrameStyling {
     /// Hands the frame's buffers and tables to the renderer.
     private func bind() throws {
         var massive = sc_render_massive(
-            positions: (drawnPositions ?? positions).handle, positions_offset: positionOffset,
+            positions: (gathered?.positions ?? drawnPositions ?? positions).handle,
+            positions_offset: positionOffset,
             population: population.handle, formation: formation.handle,
-            luminosity: luminosity.handle, component: component.handle, galaxy: galaxy.handle,
-            smoothing: smoothing.handle, traits: traits.handle, ramp_keys: rampKeys.handle,
-            count: UInt32(drawnCount))
+            luminosity: (gathered?.luminosity ?? luminosity).handle, component: component.handle,
+            galaxy: galaxy.handle, smoothing: (gathered?.smoothing ?? smoothing).handle,
+            traits: traits.handle,
+            ramp_keys: rampKeys.handle, count: UInt32(drawnCount), many: gathered?.many?.handle)
         if let tracers {
             var traced = sc_render_tracers()
             traced.states = tracers.states.handle
@@ -742,6 +773,72 @@ public final class CUDARenderer: FrameStyling {
         ]
         try check(sc_render_set_nebulae(handle, nebula), "the HII regions")
         try check(sc_render_set_whole_squares(handle, wholeSquares ? 1 : 0), "the point stars' walk")
+    }
+
+    /// The copies of the positions, the kernel lengths and the light that a frame from inside
+    /// draws from, its moment's young groups and open clusters and the take's globular clusters
+    /// gathered in them (`DrawnParticles`), as `Renderer.encodeSplat` gathers them; nil when it
+    /// draws none of them. A flight that asks for the groups without them, or at a moment they
+    /// do not hold, is refused, as `TakeExport` refuses it on the Mac (`Renderer.checkGroups`).
+    private func gather(_ settings: InsideSettings) throws -> Gathered? {
+        var moment: StarGroups.Moment?
+        if settings.starGroups {
+            guard let groups else {
+                throw CUDAError(
+                    .invalidArgument,
+                    "starGroups: the flight asks for the young stars' groups and none were given for the take"
+                )
+            }
+            moment = try groups.moment(time: time, count: drawnCount, laws: StarGroups.Laws(settings))
+        }
+        let globular = settings.globulars > 0 && !globulars.isEmpty
+        guard moment != nil || globular else { return nil }
+        let held: (drawn: DrawnParticles, buffer: CUDABuffer)
+        if let kept = drawnHeld, kept.moment == moment?.serial, kept.globulars == globular {
+            held = (kept.drawn, kept.buffer)
+        } else {
+            let drawn = DrawnParticles(
+                moment: moment, globulars: globular ? globulars : [], count: drawnCount)
+            // The kernel writes where an entry says: one past the particles drawn would write
+            // past the copies.
+            if let wrong = drawn.entries.first(where: { Int($0.particle) >= drawnCount }) {
+                throw CUDAError(
+                    .invalidArgument,
+                    "the particle \(wrong.particle) drawn in place of its own, of \(drawnCount) drawn")
+            }
+            held = (drawn, try context.makeBuffer(drawn.entries))
+            drawnHeld = (moment?.serial, globular, held.drawn, held.buffer)
+        }
+        let drawn = held.drawn
+        func store(_ kept: CUDABuffer?, _ length: Int) throws -> CUDABuffer {
+            if let kept, kept.length >= length { return kept }
+            return try context.makeBuffer(length: max(length, 16))
+        }
+        let source = drawnPositions ?? positions
+        let span = positionOffset + drawnCount * MemoryLayout<SIMD3<Float>>.stride
+        let moved = try store(copies.positions, span)
+        let tightened = try store(copies.smoothing, smoothing.length)
+        let lit = drawn.globulars > 0 ? try store(copies.luminosity, luminosity.length) : nil
+        copies = (moved, tightened, lit ?? copies.luminosity)
+        try timed("gather") {
+            try moved.copy(span, from: source)
+            try tightened.copy(smoothing.length, from: smoothing)
+            if let lit { try lit.copy(luminosity.length, from: luminosity) }
+            try check(
+                sc_gather_drawn(
+                    moved.handle, positionOffset, tightened.handle, lit?.handle, held.buffer.handle,
+                    UInt32(drawn.entries.count), UInt32(drawnCount)),
+                "the particles drawn in place of their own")
+        }
+        var many: CUDABuffer?
+        if drawn.globulars > 0 {
+            many = try standing ?? context.makeBuffer(Globulars.standing(globulars, count: drawnCount))
+            standing = many
+        }
+        groupsDrawn = drawn.groups
+        clustersDrawn = drawn.clusters
+        globularsDrawn = drawn.globulars
+        return Gathered(positions: moved, smoothing: tightened, luminosity: lit, many: many)
     }
 
     /// What a frame drawn from inside a galaxy hands every pass behind its uniforms.
@@ -790,6 +887,8 @@ public final class CUDARenderer: FrameStyling {
         inside.webOnly = Float(only)
         // Metal alone counts the grains apart and keeps the count's pyramid: pending #459.
         inside.neighbours = 0
+        // A globular cluster's stars stand for as many particles as its light holds (#591).
+        inside.manyStars = gathered?.many != nil ? Globulars.manyStars : 0
         let uniforms = InsideSplatUniforms(splat: splat, inside: inside)
         var web = plan.web
         // Near a disk the lace is carried through its dust layer's depth, within the radii the
