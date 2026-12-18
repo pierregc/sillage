@@ -144,6 +144,19 @@ public struct InsideSettings: Codable, Sendable, Equatable {
     public var groupLoosen: Float = 30
     /// The megayears over which a young particle, by e, leaves its groups' place for its own.
     public var groupRide: Float = 60
+    /// Open clusters (#591, docs/notes/star-clusters.md): the share of the associations of
+    /// `starGroups` whose founder is drawn as a bound cluster, its kernel `openClusterSize` parsecs
+    /// long at its groups' place until its groups let go of it. 0, the default, for none.
+    public var openClusters: Float = 0
+    public var openClusterSize: Float = 4
+    /// Globular clusters (#591): how many of the old particles of the bulge and the thick disk
+    /// the galaxy with the most light draws as globular clusters, the others as many for their
+    /// light, chosen once with the spread in radius the Milky Way's have, each a ball
+    /// `globularSize` parsecs long round its particle; together they carry `globularShare` of
+    /// their galaxy's light, a thousandth as the Milky Way's do. 0, the default, for none.
+    public var globulars = 0
+    public var globularSize: Float = 6
+    public var globularShare: Float = 0.001
     /// The near field, in kiloparsecs from the eye: stars and the capped kernels' law apply
     /// wholly nearer than the first, not at all past the second.
     public var field: [Float] = [3, 8]
@@ -248,6 +261,11 @@ public struct InsideSettings: Codable, Sendable, Equatable {
         groupTight = try c.value(.groupTight, or: groupTight)
         groupLoosen = try c.value(.groupLoosen, or: groupLoosen)
         groupRide = try c.value(.groupRide, or: groupRide)
+        openClusters = try c.value(.openClusters, or: openClusters)
+        openClusterSize = try c.value(.openClusterSize, or: openClusterSize)
+        globulars = try c.value(.globulars, or: globulars)
+        globularSize = try c.value(.globularSize, or: globularSize)
+        globularShare = try c.value(.globularShare, or: globularShare)
         field = try c.value(.field, or: field)
         fade = try c.value(.fade, or: fade)
         slabs = try c.value(.slabs, or: slabs)
@@ -337,6 +355,22 @@ public struct InsideSettings: Codable, Sendable, Equatable {
             return "groupLoosen \(groupLoosen) Myr: above 0, to 1000"
         }
         if !(groupRide > 0 && groupRide <= 1000) { return "groupRide \(groupRide) Myr: above 0, to 1000" }
+        if !(openClusters >= 0 && openClusters <= 1) {
+            return "openClusters \(openClusters): a share, 0 to 1"
+        }
+        if !(openClusterSize > 0 && openClusterSize <= 100) {
+            return "openClusterSize \(openClusterSize) pc: above 0, to 100"
+        }
+        if openClusters > 0 && !starGroups {
+            return "openClusters \(openClusters): the associations are those of starGroups, which is off"
+        }
+        if !(globulars >= 0 && globulars <= 2000) { return "globulars \(globulars): 0 to 2000 a galaxy" }
+        if !(globularSize > 0 && globularSize <= 100) {
+            return "globularSize \(globularSize) pc: above 0, to 100"
+        }
+        if !(globularShare > 0 && globularShare <= 0.05) {
+            return "globularShare \(globularShare): above 0, to 0.05 of the galaxy's light"
+        }
         if !rising(field, 2) { return "field \(field): two distances in kpc, the first nearer" }
         if !(fade >= 0 && fade <= 32) { return "fade \(fade): 0 to 32 kernel lengths" }
         if !rising(slabs, 3) { return "slabs \(slabs): three distances in kpc, each past the one before" }
@@ -504,6 +538,9 @@ public struct InsideUniforms: Sendable {
     public var starHaloFrom: Float = 0
     public var starGlow: Float = 0
     public var starHue: Float = 1
+    /// The most point stars a particle that stands for many draws (#591), 0 when none does: the
+    /// renderer sets it for a frame with globular clusters.
+    public var manyStars: Float = 0
     /// The dust's volume along the view (#582): its layers, 0 for none; the logarithm of the view
     /// depth its first layer starts at and the layers a unit of that logarithm spans; and the
     /// share of the dust in front of it that dims the dust's glow.

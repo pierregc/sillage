@@ -5,21 +5,29 @@ import SillageCore
     import simd
 #endif
 
-/// Where the engine draws a young particle at a moment: what the gather pass reads, mirrors
-/// `YoungGroup` in `StarGroupsMetal`.
-public struct YoungGroup: Sendable, Equatable {
-    /// Its groups' place, and in `w` how much it is drawn there rather than at its own.
+/// How the engine draws a particle in place of its own at a moment: a young one in its groups
+/// (#589), an open cluster or a globular one (#591). What the gather pass reads; mirrors
+/// `DrawnParticle` in `StarGroupsShaders`.
+public struct DrawnParticle: Sendable, Equatable {
+    /// The place it is drawn towards, and in `w` how much it is drawn there rather than at its own.
     public var centre: SIMD4<Float>
-    /// What its kernel is drawn at against its own: its light and its stars as tight.
+    /// Its kernel is drawn `kernel` times its own plus `kernelAdd` kiloparsecs: its light and its
+    /// stars as tight.
     public var kernel: Float
     /// The particle's index.
     public var particle: UInt32
-    var pad: SIMD2<Float> = .zero
+    public var kernelAdd: Float
+    /// Its light against its own.
+    public var light: Float
 
-    public init(centre: SIMD4<Float>, kernel: Float, particle: UInt32) {
+    public init(
+        centre: SIMD4<Float>, kernel: Float, particle: UInt32, kernelAdd: Float = 0, light: Float = 1
+    ) {
         self.centre = centre
         self.kernel = kernel
         self.particle = particle
+        self.kernelAdd = kernelAdd
+        self.light = light
     }
 }
 
@@ -46,6 +54,13 @@ public final class StarGroups: @unchecked Sendable {
         public var loosen: Float = 30
         /// The megayears over which its stars, by e, leave their place for their particle.
         public var ride: Float = 60
+        /// The share of the associations drawn as open clusters, and their kernels' length
+        /// then, in kiloparsecs: the association's stars gathered at its founder's place, bound,
+        /// until its founder's groups let go of it. Only an association its young stars crowd is
+        /// held so: one of a single star not at all, one of five or more wholly, and as its
+        /// members are born between two stored frames it becomes one by degrees.
+        public var openClusters: Float = 0
+        public var openClusterSize: Float = 0.004
 
         public init() {}
 
@@ -55,6 +70,8 @@ public final class StarGroups: @unchecked Sendable {
             tight = settings.groupTight
             loosen = settings.groupLoosen
             ride = settings.groupRide
+            openClusters = settings.openClusters
+            openClusterSize = settings.openClusterSize / 1000
         }
     }
 
@@ -91,6 +108,8 @@ public final class StarGroups: @unchecked Sendable {
     public let folder: URL
     private let stored: [Stored]
     private var loaded: [Int: Data] = [:]
+    /// The members each association founder of a loaded frame has, itself counted.
+    private var counted: [Int: [UInt32: Int32]] = [:]
     private var held: (time: Float, count: Int, laws: Laws, moment: Moment)?
     private let megayears: Float
     private var serial = 0
@@ -166,15 +185,34 @@ public final class StarGroups: @unchecked Sendable {
             data.count >= Self.header + file.count * Self.record
         else { throw Failure.unreadable(file.url.path) }
         // The two frames a moment lies between, and the two before them while a film crosses.
-        if loaded.count >= 4 { loaded.removeAll() }
+        if loaded.count >= 4 {
+            loaded.removeAll()
+            counted.removeAll()
+        }
         loaded[file.frame] = data
         return data
+    }
+
+    private func members(_ file: Stored, _ data: Data) -> [UInt32: Int32] {
+        if let held = counted[file.frame] { return held }
+        var members: [UInt32: Int32] = [:]
+        data.withUnsafeBytes { bytes in
+            for index in 0..<file.count {
+                let founder = bytes.loadUnaligned(
+                    fromByteOffset: Self.header + index * Self.record + 66, as: UInt32.self)
+                members[founder, default: 0] += 1
+            }
+        }
+        counted[file.frame] = members
+        return members
     }
 
     /// The groups of a moment: one for each young particle drawn that its groups still hold.
     public struct Moment: Sendable {
         public var time: Float
-        public var groups: [YoungGroup]
+        public var groups: [DrawnParticle]
+        /// How many open clusters it draws: associations gathered at their founders' places.
+        public var clusters = 0
         /// Another for each moment worked out, so that what is uploaded of one is known again.
         public var serial: Int
     }
@@ -205,16 +243,48 @@ public final class StarGroups: @unchecked Sendable {
         let second = try pair.1.map { try bytes(of: $0) }
         let records = Self.blended(
             time: time, first: (pair.0, first), second: second.map { (pair.1!, $0) })
-        var groups: [YoungGroup] = []
+        // How many members an association founder has at this moment: between the counts of the
+        // two frames, as its stars' places are.
+        var crowd: (UInt32) -> Float = { _ in 0 }
+        if laws.openClusters > 0 {
+            let a = members(pair.0, first)
+            let b = pair.1.flatMap { file in second.map { members(file, $0) } }
+            let s =
+                pair.1.map { min(max((time - pair.0.time) / max($0.time - pair.0.time, 1e-9), 0), 1) } ?? 0
+            crowd = { particle in
+                switch (a[particle], b?[particle]) {
+                case (let x?, let y?): Float(x) + (Float(y) - Float(x)) * s
+                case (let x?, nil): Float(x)
+                case (nil, let y?): Float(y)
+                case (nil, nil): 0
+                }
+            }
+        }
+        // The open clusters (#591): each picked founder's place and how bound its association is.
+        var bound: [UInt32: Cluster] = [:]
+        if laws.openClusters > 0 {
+            for r in records where r.founder && Int(r.particle) < count {
+                if let cluster = Self.cluster(
+                    r, members: crowd(r.particle), time: time, megayears: megayears, oldest: pair.0.oldest,
+                    laws: laws)
+                {
+                    bound[r.particle] = cluster
+                }
+            }
+        }
+        var groups: [DrawnParticle] = []
         groups.reserveCapacity(records.count)
         for r in records where Int(r.particle) < count {
-            if let group = Self.group(r, time: time, megayears: megayears, oldest: pair.0.oldest, laws: laws)
+            if let group = Self.group(
+                r, time: time, megayears: megayears, oldest: pair.0.oldest, laws: laws,
+                cluster: bound[r.founder ? r.particle : r.associationFounder])
             {
                 groups.append(group)
             }
         }
+        let clusters = bound.count
         serial += 1
-        let moment = Moment(time: time, groups: groups, serial: serial)
+        let moment = Moment(time: time, groups: groups, clusters: clusters, serial: serial)
         held = (time, count, laws, moment)
         return moment
     }
@@ -231,6 +301,9 @@ public final class StarGroups: @unchecked Sendable {
         var association: SIMD3<Float>
         var formed: Float
         var particle: UInt32
+        /// Whether it founded its association, and which particle did.
+        var founder = false
+        var associationFounder: UInt32 = 0
     }
 
     static func record(_ bytes: UnsafeRawBufferPointer, _ index: Int) -> Record {
@@ -245,7 +318,9 @@ public final class StarGroups: @unchecked Sendable {
                 SIMD3(h(24), h(26), h(28)), SIMD3(h(30), h(32), h(34)), SIMD3(h(36), h(38), h(40))
             ),
             complex: SIMD3(h(42), h(44), h(46)), association: SIMD3(h(48), h(50), h(52)), formed: f(54),
-            particle: bytes.loadUnaligned(fromByteOffset: at + 58, as: UInt32.self))
+            particle: bytes.loadUnaligned(fromByteOffset: at + 58, as: UInt32.self),
+            founder: bytes.load(fromByteOffset: at + 71, as: UInt8.self) & 2 != 0,
+            associationFounder: bytes.loadUnaligned(fromByteOffset: at + 66, as: UInt32.self))
     }
 
     static func particle(_ bytes: UnsafeRawBufferPointer, _ index: Int) -> UInt32 {
@@ -314,24 +389,76 @@ public final class StarGroups: @unchecked Sendable {
         return t * t * (3 - 2 * t)
     }
 
+    /// An open cluster (#591): where its stars are gathered, its founder's groups' place, and
+    /// how bound they are there, 0 to 1.
+    struct Cluster {
+        var centre: SIMD3<Float>
+        var hold: Float
+    }
+
+    /// The cluster of an association's founder: nil unless the share picks it, its young stars
+    /// crowd it and its groups still hold it. Bound wholly from five members, and let go of with
+    /// the founder's groups over the last quarter of the ages written.
+    static func cluster(
+        _ r: Record, members: Float, time: Float, megayears: Float, oldest: Float, laws: Laws
+    ) -> Cluster? {
+        guard r.founder, unit(r.particle) < laws.openClusters else { return nil }
+        let age = (time - r.formed) * megayears
+        guard age >= 0, age < oldest else { return nil }
+        let window = 1 - smoothstep(0.75 * oldest, oldest, age)
+        let hold = smoothstep(1.5, 4.5, members) * window
+        guard hold > 0 else { return nil }
+        return Cluster(centre: place(r, age: age, laws: laws, window: window), hold: hold)
+    }
+
+    /// Its groups' place: from its anchor towards its complex's founder, then from there towards
+    /// its association's, each as far as its age leaves of the pull.
+    static func place(_ r: Record, age: Float, laws: Laws, window: Float) -> SIMD3<Float> {
+        let complexPull = laws.pull.x * exp(-age / laws.life.x) * window
+        let associationPull = laws.pull.y * exp(-age / laws.life.y) * window
+        var towards = r.complex * complexPull
+        towards += (r.association - towards) * associationPull
+        let f = r.deformation
+        return r.anchor + SIMD3((f.0 * towards).sum(), (f.1 * towards).sum(), (f.2 * towards).sum())
+    }
+
     /// Where the engine draws a young particle at `time` and how tight: nil once its age has let
     /// go of its groups, or before its birth.
-    static func group(_ r: Record, time: Float, megayears: Float, oldest: Float, laws: Laws) -> YoungGroup? {
+    static func group(
+        _ r: Record, time: Float, megayears: Float, oldest: Float, laws: Laws, cluster: Cluster? = nil
+    ) -> DrawnParticle? {
         let age = (time - r.formed) * megayears
         guard age >= 0, age < oldest else { return nil }
         // Let go of over the last quarter of the ages written, so that nothing jumps when the
         // file no longer holds it.
         let window = 1 - smoothstep(0.75 * oldest, oldest, age)
-        let complexPull = laws.pull.x * exp(-age / laws.life.x) * window
-        let associationPull = laws.pull.y * exp(-age / laws.life.y) * window
-        // Towards its complex's founder, then from there towards its association's.
-        var towards = r.complex * complexPull
-        towards += (r.association - towards) * associationPull
-        let f = r.deformation
-        let centre = r.anchor + SIMD3((f.0 * towards).sum(), (f.1 * towards).sum(), (f.2 * towards).sum())
-        let kernel = 1 - (1 - laws.tight) * exp(-age / laws.loosen) * window
+        let centre = place(r, age: age, laws: laws, window: window)
         let ride = exp(-age / laws.ride) * window
+        let kernel = 1 - (1 - laws.tight) * exp(-age / laws.loosen) * window
+        // An open cluster (#591): its association's stars gathered at its founder's place, all
+        // of the particle there and its kernel the cluster's, as far as the cluster holds; a
+        // member joins it over its first few megayears, so that one born away from it glides
+        // in, and it is let go of with its founder's groups.
+        if let cluster {
+            let held = cluster.hold * (r.founder ? 1 : smoothstep(0, 4, age))
+            if held > 0 {
+                return DrawnParticle(
+                    centre: SIMD4(centre + (cluster.centre - centre) * held, ride + (1 - ride) * held),
+                    kernel: kernel * (1 - held), particle: r.particle, kernelAdd: laws.openClusterSize * held)
+            }
+        }
         guard ride > 1e-4 || kernel < 1 - 1e-4 else { return nil }
-        return YoungGroup(centre: SIMD4(centre, ride), kernel: kernel, particle: r.particle)
+        return DrawnParticle(centre: SIMD4(centre, ride), kernel: kernel, particle: r.particle)
+    }
+
+    /// A number in [0, 1) of a particle's index alone, the same on every frame.
+    static func unit(_ particle: UInt32) -> Float {
+        var x = (particle &* 0x9E37_79B9) ^ 0x5BD1_E995
+        x ^= x >> 16
+        x = x &* 0x7FEB_352D
+        x ^= x >> 15
+        x = x &* 0x846C_A68B
+        x ^= x >> 16
+        return Float(x >> 8) / Float(1 << 24)
     }
 }

@@ -1,42 +1,49 @@
-/// The young stars' groups (#589) in Metal Shading Language: what moves a young particle to its
-/// groups' place and tightens its kernel, in copies of the positions and the kernel lengths that a
-/// frame's passes then read (docs/notes/star-groups.md).
+/// Particles drawn in place of their own, in Metal Shading Language: the young stars' groups
+/// (#589), the open and the globular clusters (#591). What moves a particle, tightens its kernel
+/// and changes its light, in copies of the positions, the kernel lengths and the light that a
+/// frame's passes then read (docs/notes/star-groups.md, docs/notes/star-clusters.md).
 enum StarGroupsShaders {
     static let source = """
         #include <metal_stdlib>
         using namespace metal;
 
-        // Where a young particle is drawn at a moment; mirrors `YoungGroup` in StarGroups.swift.
-        struct YoungGroup {
-            float4 centre;      // its groups' place, and in w how much it is drawn there
-            float kernelScale;  // its kernel against its own
+        // How a particle is drawn at a moment; mirrors `DrawnParticle` in StarGroups.swift.
+        struct DrawnParticle {
+            float4 centre;      // the place it is drawn towards, and in w how much it is drawn there
+            float kernelScale;  // its kernel, times its own
             uint particle;
-            float2 pad;
+            float kernelAdd;    // plus this, in kpc
+            float light;        // its light against its own
         };
 
-        // One young particle moved and tightened: `smoothing` is null for a frame drawn without
-        // kernel lengths.
-        static inline void youngGatherOne(
-            device float3 *positions, device float *smoothing, device const YoungGroup *groups, uint id
+        // One particle moved, its kernel and its light changed: `smoothing` and `luminosity` are
+        // null for a frame drawn without them.
+        static inline void gatherOne(
+            device float3 *positions, device float *smoothing, device float *luminosity,
+            device const DrawnParticle *drawn, uint id
         ) {
-            YoungGroup group = groups[id];
-            float3 at = positions[group.particle];
-            positions[group.particle] = at + (group.centre.xyz - at) * group.centre.w;
-            if (smoothing) { smoothing[group.particle] *= group.kernelScale; }
+            DrawnParticle entry = drawn[id];
+            float3 at = positions[entry.particle];
+            positions[entry.particle] = at + (entry.centre.xyz - at) * entry.centre.w;
+            if (smoothing) {
+                smoothing[entry.particle] = smoothing[entry.particle] * entry.kernelScale + entry.kernelAdd;
+            }
+            if (luminosity) { luminosity[entry.particle] *= entry.light; }
         }
 
         #if defined(__METAL_VERSION__)
 
-        kernel void youngGather(
+        kernel void gatherDrawn(
             device float3 *positions [[buffer(0)]],
             device float *smoothing [[buffer(1)]],
-            constant uint &count [[buffer(2)]],
-            device const YoungGroup *groups [[buffer(3)]],
-            constant uint &smoothed [[buffer(4)]],
+            device float *luminosity [[buffer(2)]],
+            device const DrawnParticle *drawn [[buffer(3)]],
+            constant uint4 &counts [[buffer(4)]],
             uint id [[thread_position_in_grid]])
         {
-            if (id >= count) { return; }
-            youngGatherOne(positions, smoothed != 0 ? smoothing : nullptr, groups, id);
+            if (id >= counts.x) { return; }
+            gatherOne(
+                positions, counts.y != 0 ? smoothing : nullptr, counts.z != 0 ? luminosity : nullptr, drawn, id);
         }
 
         #endif
