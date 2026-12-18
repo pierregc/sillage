@@ -96,6 +96,12 @@ func exportStage(_ folder: SceneFolder, options: [String], reporter: StageReport
         export.clouds = try DustClouds(
             folder: DustClouds.folder(ofScene: takeURL.deletingLastPathComponent()))
     }
+    // A flight that gathers its young stars in their groups (#589) draws those written beside the
+    // take.
+    if flight?.inside?.starGroups == true {
+        export.groups = try StarGroups(
+            folder: StarGroups.folder(ofScene: takeURL.deletingLastPathComponent()))
+    }
     let flightName = flightURL.map {
         $0.lastPathComponent.replacingOccurrences(of: ".\(FlightFile.fileExtension)", with: "")
     }
@@ -141,6 +147,9 @@ func exportStage(_ folder: SceneFolder, options: [String], reporter: StageReport
         if let inside = export.inside { print("inside     \(inside.summary)") }
         if export.mostClumps > 0 {
             print(String(format: "clouds     up to %.1f M clumps a render", Double(export.mostClumps) / 1e6))
+        }
+        if export.mostGathered > 0 {
+            print("groups     up to \(export.mostGathered) young stars gathered in their groups a render")
         }
         if let exposure = export.exposure { print("exposure   \(exposure.summary)") }
         print(String(format: "flight     keys drawn in %.1f s", Date().timeIntervalSince(started)))

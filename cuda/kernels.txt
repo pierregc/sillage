@@ -126,3 +126,5 @@ Shaders diffractionSpikes cuda
 Shaders composite cuda
 
 SolverShaders integrate metal-only: the restricted solver
+
+StarGroupsShaders youngGather pending #592

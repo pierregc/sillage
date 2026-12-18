@@ -27,6 +27,7 @@ RunVideos+Metal.swift            # AVFoundation, CoreGraphics, Metal
 ShaderCache.swift                # Metal
 SmoothingField.swift             # Metal
 SnapshotStream.swift             # Metal
+StarGroupsMetal.swift            # Metal
 StyleAuto+Sheet.swift            # LookSheet, which draws on Metal
 TakeExport.swift                 # CoreGraphics, Metal
 TakePassMetal.swift              # Metal

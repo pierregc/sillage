@@ -31,6 +31,7 @@ SombreroFixtureTests.swift    # EngineFixtures.insideFrame, which draws on Metal
 StageJobsTests+Mac.swift      # ExportedFile, which reads videos with AVFoundation
 StarClusterTests.swift        # Metal
 StarFieldTests.swift          # Metal
+StarGroupsTests+Mac.swift     # Metal
 StepScheduleRunTests.swift    # Metal
 StickyGasTests.swift         # Metal
 TakePassCheckpointTests.swift # AVFoundation, Metal
