@@ -9,3 +9,4 @@ Frames and sheets of `docs/notes/dust-clouds.md`. NGC 2207's 8 M take at 400.75 
 - `stills/sheet/`, `stills/later/`: the frames of both, as drawn.
 - `pictures/clouds-583/`: the two frames measured as `engine-583-*` in `references/dust/targets.json`
   (looks `lanes-clouds` and `visible-clouds` at the cloud spike's near views).
+- `sheets/film-corrige.jpg`, `sheets/visible-corrige.jpg`: after the correction, four columns (before, the first frames, corrected, a real picture), under the film look and the visible one (`sheets/sheet4.py`); frames in `stills/fix/`.
