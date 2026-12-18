@@ -224,6 +224,14 @@ adds nothing: on the photograph's framing a flight's frame is the export's withi
   `groups` folder, which `scripts/star-groups.py` writes; an export refuses a moment it does not hold. Every
   frame of the flight draws the young particles there, from far as from near, so nothing moves as the camera
   comes in. Off, every frame is drawn as before, to the bit.
+- **Globular and open clusters** (#591, Metal only, [star-clusters.md](star-clusters.md)): `"globulars": 300`
+  draws 300 globular clusters round the galaxy with the most light and as many for their light round the others,
+  on old bulge and outskirt particles chosen once so that they stand from the centre as the Milky Way's do, scaled
+  by the disk, each a ball of `globularSize` parsecs (6, spread by a quarter of a dex) holding its part of
+  `globularShare` (0.001) of its galaxy's light, and near, the stars of as many particles as its light holds.
+  `"openClusters": 0.5`, with `starGroups`, draws that share of the associations its young stars crowd as open
+  clusters: all their stars gathered at their founder's place in a ball of `openClusterSize` parsecs (4), until
+  the founder's groups let it go. Off, every frame is drawn as before, to the bit.
 - **Held kernel lengths** (#510): each frame's kernel lengths are eased between the trees of the
   captured frames either side, and a tree built again gives a particle another length; the
   stars scattered over it drift one way across a captured frame and turn at the next, a

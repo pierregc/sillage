@@ -121,6 +121,10 @@ enum Shaders {
             float starGlow;
             /// How strongly a star shows its own temperature against the camera's white, in log.
             float starHue;
+            /// The most point stars a particle that stands for many draws (#591): a globular
+            /// cluster draws the stars of as many particles as its light holds; 0 when no
+            /// particle stands for more than itself.
+            float manyStars;
             #if defined(SILLAGE_DUST_VOLUME) || !defined(__METAL_VERSION__)
             /// The dust's volume along the view (#582): its layers, 0 for none; the logarithm of
             /// the view depth its first layer starts at, and the layers a unit of that logarithm
@@ -1535,6 +1539,27 @@ enum Shaders {
             return total * starred;
         }
 
+        // How many stars each of the particles one stands for draws (#591): as many as a
+        // particle of its size on the screen, held so that all of them together stay under
+        // `manyStars`.
+        SHARED float insideManyTotal(float raw, float many, constant InsideUniforms &i) {
+            return min(insideStarTotal(raw, i), i.manyStars / many);
+        }
+
+        // Where a star stands against its particle, in kernel lengths, for three numbers of 0 to 1:
+        // a direction and a Plummer sphere's radius, half of them within 0.8 and the last tenth
+        // out to 2.2. A particle that stands for many (#591) draws them at random, as a
+        // cluster's stars are, and not along `insideScatter`'s sequence, whose rows its
+        // thousands of stars would show.
+        SHARED float3 insideScatterAt(float3 u) {
+            float z = 2.0f * u.x - 1.0f;
+            float phi = 6.2831853f * u.y;
+            float ring = sqrt(max(1.0f - z * z, 0.0f));
+            float c = pow(max(0.9f * u.z, 1e-9f), 1.0f / 3.0f);
+            float radius = 0.6f * c / sqrt(1.0f - c * c);
+            return float3(ring * cos(phi), ring * sin(phi), z) * radius;
+        }
+
         // The share of a particle's light its drawn stars carry, which its splat gives up.
         SHARED float insideStarLight(float starred, float raw, constant InsideUniforms &i) {
             // The CUDA engine reads this on every frame, most of them with no near field at all.
@@ -1569,13 +1594,7 @@ enum Shaders {
             uint2 start = insideHashBits(uint2(index, 0x51ed270bu));
             uint3 at = uint3(start.x, start.y, start.x ^ start.y)
                 + rank * uint3(0xd1b54a33u, 0xabc98389u, 0x8cb92ba7u);
-            float3 u = float3(at) * (1.0f / 4294967296.0f);
-            float z = 2.0f * u.x - 1.0f;
-            float phi = 6.2831853f * u.y;
-            float ring = sqrt(max(1.0f - z * z, 0.0f));
-            float c = pow(max(0.9f * u.z, 1e-9f), 1.0f / 3.0f);
-            float radius = 0.6f * c / sqrt(1.0f - c * c);
-            return float3(ring * cos(phi), ring * sin(phi), z) * radius;
+            return insideScatterAt(float3(at) * (1.0f / 4294967296.0f));
         }
 
         // Where star `rank` of a particle stands, in lengths of its stars' spread, its young
@@ -2456,7 +2475,8 @@ enum Shaders {
                                  device const float *luminosity, device const uint *component,
                                  device const uint *galaxy, device const float *formation,
                                  device const float *smoothing, device const float2 *traits,
-                                 constant SplatUniforms &u, ColumnDensity column) {
+                                 device const float *many, constant SplatUniforms &u,
+                                 ColumnDensity column) {
             if (splatSkips(component[index], formation[index], u)) { return 0u; }
             float4 clip = u.viewProjection * float4(positions[index], 1.0f);
             float reach = insideLength(smoothing[index], traits[index].y, u) * u.inside.starSpread;
@@ -2469,9 +2489,16 @@ enum Shaders {
             float raw = insideRaw(p, clip, u, column);
             float starred = insideStarred(raw, clip.w, u.inside);
             if (starred <= 0.0f) { return 0u; }
-            float drawn = insideStarsDrawn(starred, insideStarTotal(raw, u.inside));
+            float stands = u.inside.manyStars > 0.0f ? many[index] : 1.0f;
+            float drawn = stands > 1.0f
+                ? insideStarsDrawn(starred, insideManyTotal(raw, stands, u.inside)) * stands
+                : insideStarsDrawn(starred, insideStarTotal(raw, u.inside));
             return (uint(ceil(drawn)) + insideGroup - 1u) / insideGroup;
         }
+
+        // A list entry of a particle that stands for many particles (#591) carries how many above
+        // this bit, its eights of stars below.
+        SHARED_CONSTANT uint insideManyShift = 20u;
 
         // The stars to draw, listed in the order of their particles' indices so that two
         // drawings of a frame lay them in the same order (#297): each block of particles counts
@@ -2483,15 +2510,15 @@ enum Shaders {
                                   device const float *luminosity, device const uint *component,
                                   constant SplatUniforms &u, device const uint *galaxy,
                                   device const float *smoothing, device const float *formation,
-                                  device const float2 *traits, device uint *counts, uint3 span,
-                                  ColumnDensity column) {
+                                  device const float2 *traits, device const float *many,
+                                  device uint *counts, uint3 span, ColumnDensity column) {
             uint from = block * span.y;
             if (from >= span.x) { return; }
             uint to = min(from + span.y, span.x);
             uint count = 0u;
             for (uint index = from; index < to; ++index) {
                 count += insideGroups(index, positions, luminosity, component, galaxy, formation,
-                                      smoothing, traits, u, column);
+                                      smoothing, traits, many, u, column);
             }
             counts[block] = count;
         }
@@ -2515,17 +2542,20 @@ enum Shaders {
                                  device const float *luminosity, device const uint *component,
                                  constant SplatUniforms &u, device const uint *galaxy,
                                  device const float *smoothing, device const float *formation,
-                                 device const float2 *traits, device const uint *offsets,
-                                 uint3 span, device uint2 *list, ColumnDensity column) {
+                                 device const float2 *traits, device const float *many,
+                                 device const uint *offsets, uint3 span, device uint2 *list,
+                                 ColumnDensity column) {
             uint from = block * span.y;
             if (from >= span.x) { return; }
             uint to = min(from + span.y, span.x);
             uint at = offsets[block];
             for (uint index = from; index < to; ++index) {
                 uint groups = insideGroups(index, positions, luminosity, component, galaxy,
-                                           formation, smoothing, traits, u, column);
+                                           formation, smoothing, traits, many, u, column);
+                uint stands = u.inside.manyStars > 0.0f ? uint(many[index]) : 1u;
+                uint tag = stands > 1u ? stands << insideManyShift : 0u;
                 for (uint group = 0u; group < groups && at < span.z; ++group) {
-                    list[at] = uint2(index, group);
+                    list[at] = uint2(index, group | tag);
                     at += 1u;
                 }
             }
@@ -2580,7 +2610,8 @@ enum Shaders {
                               device const float *rampKeys, constant GalaxyRamp *ramps,
                               device const uint2 *list, ColumnDensity column) {
             uint index = list[vid].x;
-            uint rank = list[vid].y * insideGroup + iid;
+            uint many = list[vid].y >> insideManyShift;
+            uint rank = (list[vid].y & ((1u << insideManyShift) - 1u)) * insideGroup + iid;
             Drawn p = massiveDrawn(index, positions, formation, luminosity, component, galaxy,
                                    smoothing, traits);
             p.warming = traits[index].x;
@@ -2590,8 +2621,21 @@ enum Shaders {
             float raw = insideRaw(p, clip, u, column);
             float starred = insideStarred(raw, clip.w, u.inside);
             float total = insideStarTotal(raw, u.inside);
+            // A particle that stands for many (#591) draws their stars in turn: star `rank` is
+            // the `own`th of the `sub`th, so that their brightest come first, as each particle's.
+            uint sub = 0u;
+            uint own = rank;
+            float drawnStars;
+            if (many > 1u) {
+                total = insideManyTotal(raw, float(many), u.inside);
+                sub = rank % many;
+                own = rank / many;
+                drawnStars = insideStarsDrawn(starred, total) * float(many);
+            } else {
+                drawnStars = insideStarsDrawn(starred, total);
+            }
             // The last star a particle draws comes in as the particle turns.
-            float present = saturate(insideStarsDrawn(starred, total) - float(rank));
+            float present = saturate(drawnStars - float(rank));
             if (present <= 0.0f) { return culledStar(); }
             float2 b = insideHash(uint2(index ^ 0x9e3779b9u, rank * 2u + 2u));
             float spread = insideLength(p.spacing, p.kernelScale, u) * u.inside.starSpread;
@@ -2599,17 +2643,29 @@ enum Shaders {
             float ageMyr = (nursery || p.born >= 0.0f)
                 ? (u.time - p.born) * u.megayearsPerUnit : -p.born * u.megayearsPerUnit;
             bool aged = p.born > -1e8f && p.born < 1e8f && ageMyr >= 0.0f;
-            p.position += insideClustered(index, rank, ageMyr, aged, spread, u.inside)
-                * insideLength(p.spacing, p.kernelScale, u) * u.inside.starSpread;
-            p.starShare = pow(float(rank + 1u), -u.inside.starShareExponent)
-                * insideShareNorm(total, u.inside) * present * starred;
+            float3 scattered = insideClustered(index, rank, ageMyr, aged, spread, u.inside);
+            if (many > 1u) {
+                scattered = insideScatterAt(float3(insideHash(uint2(index ^ 0x6a09e667u, rank)),
+                                                   insideHash(uint2(index ^ 0xbb67ae85u, rank)).x));
+            }
+            p.position += scattered * insideLength(p.spacing, p.kernelScale, u) * u.inside.starSpread;
+            if (many > 1u) {
+                float norm = total < float(u.inside.starCount)
+                    ? 1.0f / insideShareSum(total, u.inside.starShareExponent)
+                    : insideShareNorm(total, u.inside);
+                p.starShare = pow(float(own + 1u), -u.inside.starShareExponent) * norm
+                    / float(many) * present * starred;
+            } else {
+                p.starShare = pow(float(rank + 1u), -u.inside.starShareExponent)
+                    * insideShareNorm(total, u.inside) * present * starred;
+            }
             #if defined(SILLAGE_STAR_FIELD) || !defined(__METAL_VERSION__)
             // A real field (#590): the particle's brightest stars drawn as a population's are.
             bool field = u.inside.starField > 0.0f;
             float young = field ? fieldYoung(ageMyr, aged) : 0.0f;
-            if (field) { p.starShare *= fieldFactor(index, rank, young, u.inside); }
-            bool tailed = !field || rank >= 8u;
-            if (field && rank >= 8u) { p.starShare *= 1.0f - u.inside.starGlow; }
+            if (field) { p.starShare *= fieldFactor(index ^ (sub * 0x9e3779b9u), own, young, u.inside); }
+            bool tailed = !field || own >= 8u;
+            if (field && own >= 8u) { p.starShare *= 1.0f - u.inside.starGlow; }
             #else
             bool tailed = true;
             #endif
@@ -2716,12 +2772,13 @@ enum Shaders {
                                 device const float *smoothing [[buffer(7)]],
                                 device const float *formation [[buffer(8)]],
                                 device const float2 *traits [[buffer(10)]],
+                                device const float *many [[buffer(13)]],
                                 device uint *counts [[buffer(20)]],
                                 constant uint3 &span [[buffer(21)]],
                                 texture2d<float, access::sample> column [[texture(0)]],
                                 uint block [[thread_position_in_grid]]) {
             insideCounted(block, positions, luminosity, component, u, galaxy, smoothing, formation,
-                          traits, counts, span, column);
+                          traits, many, counts, span, column);
         }
 
         kernel void insideOffsets(device uint *counts [[buffer(20)]],
@@ -2740,13 +2797,14 @@ enum Shaders {
                                device const float *smoothing [[buffer(7)]],
                                device const float *formation [[buffer(8)]],
                                device const float2 *traits [[buffer(10)]],
+                               device const float *many [[buffer(13)]],
                                device const uint *offsets [[buffer(20)]],
                                constant uint3 &span [[buffer(21)]],
                                device uint2 *list [[buffer(23)]],
                                texture2d<float, access::sample> column [[texture(0)]],
                                uint block [[thread_position_in_grid]]) {
             insideFilled(block, positions, luminosity, component, u, galaxy, smoothing, formation,
-                         traits, offsets, span, list, column);
+                         traits, many, offsets, span, list, column);
         }
 
         struct StarOut {

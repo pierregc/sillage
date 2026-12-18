@@ -11,24 +11,25 @@ import Testing
 @Suite("The young stars' groups, drawn")
 struct StarGroupsDrawnTests {
     /// Old stars of one galaxy round the origin, drawn from 1 kpc as point stars only.
-    private struct Stage {
+    struct Stage {
         let renderer: Renderer
         let positions: [SIMD3<Float>]
         let lengths: MTLBuffer
         let width = 160
         let height = 90
 
-        init() throws {
+        /// `light` gives some particles a light of their own, against 1 for the others.
+        init(light: [Int: Float] = [:]) throws {
             var generator = SeededGenerator(seed: 5)
             positions = (0..<400).map { _ in
                 SIMD3<Float>(generator.uniform() - 0.5, generator.uniform() - 0.5, generator.uniform() - 0.5)
                     * 0.4
             }
             var system = ParticleSystem()
-            for position in positions {
+            for (index, position) in positions.enumerated() {
                 system.append(
                     position: position, velocity: .zero, galaxy: 0, radius: 1, population: 0.5,
-                    luminosity: 1, component: .star)
+                    luminosity: light[index] ?? 1, component: .star)
             }
             let scene = SceneConfig.isolatedDisk(particleCount: positions.count)
             let settings = RenderSettings(
@@ -48,7 +49,9 @@ struct StarGroupsDrawnTests {
         static let camera = Camera(eye: SIMD3(0, -1, 0), target: SIMD3(0, 100, 0), near: 0.001)
 
         /// Every particle's light in its stars.
-        static func inside(groups: Bool, stars: Int = 128) -> InsideFrame {
+        static func inside(
+            groups: Bool, stars: Int = 128, _ change: (inout InsideSettings) -> Void = { _ in }
+        ) -> InsideFrame {
             var settings = InsideSettings()
             settings.stars = stars
             settings.starFrom = 0.001
@@ -58,12 +61,15 @@ struct StarGroupsDrawnTests {
             settings.starPeak = 1000
             settings.starTail = 0
             settings.starGroups = groups
+            change(&settings)
             return InsideFrame(settings: settings, nearness: 0.8)
         }
 
         /// The light as RGB, pixel by pixel.
-        func light(groups: Bool, stars: Int = 128) throws -> [SIMD3<Float>] {
-            renderer.inside = Self.inside(groups: groups, stars: stars)
+        func light(
+            groups: Bool, stars: Int = 128, _ change: (inout InsideSettings) -> Void = { _ in }
+        ) throws -> [SIMD3<Float>] {
+            renderer.inside = Self.inside(groups: groups, stars: stars, change)
             _ = renderer.render(camera: Self.camera)
             #expect(renderer.insideFailure == nil)
             let file = try #require(renderer.particleTargets()?.target.first { $0.name == "light.f16" })
@@ -85,13 +91,10 @@ struct StarGroupsDrawnTests {
             return sum / max(weight, 1e-30)
         }
 
-        /// How much of the light stands on pixels brighter than a quarter of the brightest: a
-        /// tighter kernel puts more of it there.
-        func peaked(_ light: [SIMD3<Float>]) -> Double {
-            let sums = light.map { Double($0.x + $0.y + $0.z) }
-            let top = sums.max() ?? 0
-            let total = sums.reduce(0, +)
-            return sums.filter { $0 > top / 4 }.reduce(0, +) / max(total, 1e-30)
+        /// How far apart two frames are, against the first one's brightest pixel.
+        static func apart(_ a: [SIMD3<Float>], _ b: [SIMD3<Float>]) -> Float {
+            let top = a.map { $0.x + $0.y + $0.z }.max() ?? 1
+            return zip(a, b).map { abs(($0 - $1).sum()) }.max().map { $0 / max(top, 1e-30) } ?? 0
         }
     }
 
@@ -151,10 +154,7 @@ struct StarGroupsDrawnTests {
                 StarGroupsTests.Written(anchor: position, formed: -age / myr, particle: UInt32(index))
             }
         }
-        func apart(_ a: [SIMD3<Float>], _ b: [SIMD3<Float>]) -> Float {
-            let top = a.map { $0.x + $0.y + $0.z }.max() ?? 1
-            return zip(a, b).map { abs(($0 - $1).sum()) }.max().map { $0 / max(top, 1e-30) } ?? 0
-        }
+        let apart = Stage.apart
         let held = stage.lengths.contents().bindMemory(to: Float.self, capacity: stage.positions.count)
         for stars in [0, 128] {
             for index in 0..<stage.positions.count { held[index] = 0.03 * InsideSettings().groupTight }

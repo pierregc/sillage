@@ -1,6 +1,7 @@
 # Test files that need an Apple framework or a type defined in one. A suite with portable tests
 # keeps them in X.swift, which Linux runs, and the rest in X+Mac.swift, listed here.
 BarnesHutTests+Mac.swift      # Metal
+BoundClustersTests+Mac.swift  # Metal
 CheckpointTests+Mac.swift     # AVFoundation, Metal
 DiskProbeTests+Mac.swift      # DiskProbe.run, in DiskProbeRun, which draws on Metal
 DustGlowTests.swift           # Metal
