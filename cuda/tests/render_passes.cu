@@ -1,7 +1,8 @@
 // The renderer's particle passes on the CPU target (#276), through the C API alone: a star lays
 // its whole kernel, a frame drawn twice is the same to the bit, both ways for large splats lay
 // the same bits, the deep sky (#513) adds light through the dust, a dust screen's colour law
-// colours it, and a call the renderer cannot answer is refused. The Swift tests draw whole
+// colours it, the gather moves the particles drawn in place of their own (#592), and a call the
+// renderer cannot answer is refused. The Swift tests draw whole
 // scenes with the frame plan (Tests/SillageCUDATests/CUDARenderTests.swift); this one runs
 // where there is no Swift, with g++ and with clang++.
 #include "cuda_cpu.h"
@@ -14,6 +15,7 @@
 
 #include "sillage_cuda.h"
 #include "Shaders.h"
+#include "StarGroupsShaders.h"
 
 #if defined(SILLAGE_CPU)
 
@@ -121,7 +123,8 @@ static Scene scene(sc_context *context, uint count) {
                                      held(context, smoothing),
                                      held(context, traits),
                                      held(context, rampKeys),
-                                     count};
+                                     count,
+                                     nullptr};
     made.buffers = {const_cast<sc_buffer *>(made.massive.positions),  const_cast<sc_buffer *>(made.massive.population),
                     const_cast<sc_buffer *>(made.massive.formation),  const_cast<sc_buffer *>(made.massive.luminosity),
                     const_cast<sc_buffer *>(made.massive.component),  const_cast<sc_buffer *>(made.massive.galaxy),
@@ -454,6 +457,53 @@ static int run() {
         expect(mean > 0.1f && std::fabs(total / double(lace.size()) / double(mean) - 1.0) < 1e-5,
                "the lace's last level is not its mean");
         sc_renderer_destroy(renderer);
+    }
+
+    // The particles drawn in place of their own (#592): an entry moves its particle towards its
+    // centre as far as its weight, scales its kernel and adds to it, and scales its light; the
+    // others are left as they were, and a copy not given is not touched.
+    {
+        using metal::StarGroupsShaders::DrawnParticle;
+        std::vector<float4> places = {float4(0.0f), float4(1.0f, 0.0f, 0.0f, 0.0f), float4(2.0f, 2.0f, 2.0f, 0.0f),
+                                      float4(-1.0f, 0.5f, 0.25f, 0.0f)};
+        std::vector<float> lengths = {0.1f, 0.2f, 0.4f, 0.8f};
+        std::vector<float> lights = {1.0f, 2.0f, 3.0f, 4.0f};
+        DrawnParticle entry;
+        std::memset(&entry, 0, sizeof entry);
+        entry.centre = float4(4.0f, 0.0f, 2.0f, 0.5f);
+        entry.kernelScale = 0.5f;
+        entry.particle = 2u;
+        entry.kernelAdd = 0.01f;
+        entry.light = 3.0f;
+        std::vector<DrawnParticle> entries = {entry};
+        sc_buffer *positions = held(context, places);
+        sc_buffer *smoothing = held(context, lengths);
+        sc_buffer *luminosity = held(context, lights);
+        sc_buffer *drawn = held(context, entries);
+        ok(sc_gather_drawn(positions, 0u, smoothing, luminosity, drawn, 1u, 4u), "the gather");
+        std::vector<float4> moved(4);
+        std::vector<float> tightened(4), lit(4);
+        ok(sc_buffer_download(positions, 0, moved.data(), 64u), "the gathered positions");
+        ok(sc_buffer_download(smoothing, 0, tightened.data(), 16u), "the gathered lengths");
+        ok(sc_buffer_download(luminosity, 0, lit.data(), 16u), "the gathered light");
+        expect(moved[2].x == 3.0f && moved[2].y == 1.0f && moved[2].z == 2.0f, "the entry's particle is not halfway");
+        expect(tightened[2] == 0.4f * 0.5f + 0.01f && lit[2] == 9.0f, "the entry's kernel or light is wrong");
+        bool others = true;
+        for (uint i : {0u, 1u, 3u}) {
+            others = others && moved[i].x == places[i].x && moved[i].y == places[i].y && moved[i].z == places[i].z
+                     && tightened[i] == lengths[i] && lit[i] == lights[i];
+        }
+        expect(others, "the gather changes a particle no entry names");
+        ok(sc_gather_drawn(positions, 0u, nullptr, nullptr, drawn, 1u, 4u), "the gather without copies");
+        ok(sc_buffer_download(smoothing, 0, tightened.data(), 16u), "the lengths left alone");
+        ok(sc_buffer_download(positions, 0, moved.data(), 64u), "the positions gathered twice");
+        expect(tightened[2] == 0.4f * 0.5f + 0.01f, "a copy not given was touched");
+        expect(moved[2].x == 3.5f && moved[2].z == 2.0f, "the second gather did not start from the first");
+        expect(sc_gather_drawn(positions, 0u, smoothing, luminosity, drawn, 2u, 4u) == SC_INVALID_ARGUMENT,
+               "more entries than the buffer holds");
+        expect(sc_gather_drawn(positions, 16u, smoothing, luminosity, drawn, 1u, 4u) == SC_INVALID_ARGUMENT,
+               "positions past the buffer");
+        for (sc_buffer *buffer : {positions, smoothing, luminosity, drawn}) { sc_buffer_destroy(buffer); }
     }
 
     sc_context_destroy(context);

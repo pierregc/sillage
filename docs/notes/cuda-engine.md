@@ -2132,7 +2132,54 @@ tile from `make_tile.py`). The look's sky is the
 film's at six times its brightness: at 128 by 72 the film's own changes a few pixels by a level or
 two, which would hide an error in its port. `CUDASombreroTests`
 draws them on the CPU target and holds them to Metal's at the inside tolerance once the Mac has
-written them (`SombreroFixture.command`); until then it says it waits.
+written them (`FlightFixture.command("sombrero")`); until then it says it waits.
+
+## The inside of a galaxy (#592)
+
+What #589, #590 and #591 add to a flight inside a disk, drawn by the CUDA engine on the same text:
+
+- **The young stars' groups and the open clusters (#589, #591).** Metal draws them from copies of
+  the particles' positions, kernel lengths and light, each young or clustered particle moved to its
+  groups' place and its kernel tightened by the shared `gatherOne`. On CUDA `gatherDrawn`
+  (`cuda/src/groups.cu`, `sc_gather_drawn`) runs it over the same entries, which `DrawnParticles`
+  (portable, in `StarGroups.swift`) makes for both engines from the moment's groups and the
+  globulars not grouped. `CUDARenderer` copies the three buffers once a frame that asks, gathers
+  into them and draws from them; a frame without changes nothing. The entries are kept a moment.
+- **The globulars' stars (#591).** `Globulars.choose` picks the clusters' particles for both
+  engines and `Globulars.standing` writes how many particles each stands for, which
+  `sc_render_massive.many` takes and `insideCount` / `insideFill` read when
+  `InsideUniforms.manyStars` is set. A frame that asks for them without that buffer is refused.
+- **The real field (#590).** Its arithmetic was shared already; the halo of a star past its cap is
+  laid now too: `layStar` adds `starHaloShare` as `pointStarFragment` does, and the band a star is
+  walked along reaches as far as the halo (`starRadius`, `band.h`), which
+  `cuda/tests/star_band.cu` holds to `starHaloShare` over a third of its stars.
+- **The take's groups.** `sillage-cuda export` and `still` load the scene's `groups` folder when the
+  flight's `inside.starGroups` asks (`CUDATakeStills.groups`), and refuse a flight that asks
+  without them, as the Mac's export does.
+
+`Tests/Fixtures/galaxy-inside/recipe.json` lists three frames of a flight over the engines' small
+take, at 128 by 72: from inside galaxy 0's disk looking at a young cluster of six (the groups and
+an open cluster), across the disk (the field's bright stars and their halos), and 40 pc from a
+globular that stands for 42 particles. The take has no groups of its own: `make_groups.py` groups
+its 81 young particles by `scripts/star-groups.py`'s rules, each joining the nearest star born before
+it, into 34 complexes and 55 associations, the radii grown to the small take's spacing (5 and
+2.5 kpc where the script's are 0.4 and 0.1). `FlightFixture` holds this fixture and the
+Sombrero's; `SILLAGE_WRITE_FIXTURE=galaxy-inside ./scripts/dev.sh test --filter
+FlightFixtureTests` writes Metal's frames, and `sillage-cuda check` holds the CUDA engine's to
+them at the inside tolerance, as `CUDAGalaxyInsideTests` does on the CPU target:
+
+| test | what |
+|---|---|
+| `theFramesAreDrawn` | each of the three frames neither black nor white |
+| `theGroupsAndTheOpenClustersMoveTheYoungParticles` | groups and open clusters drawn, the frame another without the groups, and another without the clusters |
+| `aGlobularsStarsStandForItsParticles` | close to a globular, more than twice the point stars listed without the globulars, and the frame another |
+| `theFieldsBrightStarsChangeTheFrame` | the field off changes the frame |
+| `withThemOffTheFrameIsAsBefore` | the three switched off draw the frame of a flight that does not name them, to the bit |
+| `aFlightThatAsksForGroupsWithoutThemIsRefused` | `starGroups` with no groups for the take is refused by name |
+| `theFramesAreMetalsWithinTheTolerance` | the three frames against Metal's, at the inside tolerance |
+
+Still Metal only: a particle's `neighbours` (#459), which the CUDA engine ignores. Not timed on a
+GPU (none was rented for #592): the gather is up to three copies and a thread an entry.
 
 ## A take's video (#429)
 

@@ -161,6 +161,25 @@ public enum Globulars {
     /// a cluster seen close resolves into thousands of faint stars and a few bright ones, as
     /// the field round it does, and not into a few hundred stars each as bright as many.
     /// The list of stars to draw holds the count in twelve bits.
+    /// How many particles each of `count` particles stands for in the point stars: a globular
+    /// cluster as many as `standsFor` says, every other particle itself.
+    public static func standing(_ globulars: [DrawnParticle], count: Int) -> [Float] {
+        var many = [Float](repeating: 1, count: max(count, 1))
+        for cluster in globulars where Int(cluster.particle) < count {
+            many[Int(cluster.particle)] = standsFor(cluster)
+        }
+        return many
+    }
+
+    /// The globular clusters a flight's `inside` block asks of a take, chosen where the take
+    /// starts: none when it asks for none.
+    public static func choose(take: RecordingFile.Loaded, inside: InsideSettings?) -> [DrawnParticle] {
+        guard let inside, inside.globulars > 0 else { return [] }
+        return choose(
+            scene: take.scene, particles: take.particles, count: inside.globulars, size: inside.globularSize,
+            share: inside.globularShare, time: take.recording.frames.first?.time ?? 0)
+    }
+
     public static func standsFor(_ cluster: DrawnParticle) -> Float {
         min(max(cluster.light.rounded(), 1), 4095)
     }

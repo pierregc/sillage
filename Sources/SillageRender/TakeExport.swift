@@ -179,14 +179,7 @@ public final class TakeExport {
         }
         let frames = (held != nil ? framing ?? take : take).recording.capturedFrames
         self.flight = flight
-        if let inside = flight?.inside, inside.globulars > 0 {
-            globulars = Globulars.choose(
-                scene: take.scene, particles: take.particles, count: inside.globulars,
-                size: inside.globularSize, share: inside.globularShare,
-                time: take.recording.frames.first?.time ?? 0)
-        } else {
-            globulars = []
-        }
+        globulars = Globulars.choose(take: take, inside: flight?.inside)
         if flight != nil, track != nil { throw Failure.flightAndTrack }
         if flight?.isBlackHole == true { throw Failure.holeFlight }
         if let held, flight == nil { throw Failure.heldWithoutFlight(held.description) }

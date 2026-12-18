@@ -57,9 +57,10 @@ scripts/gpu-box.sh list                # every instance on the account, and the 
 
 The first test of a card is short: the engine check, then one 4K frame of a few scenes beside the
 Mac's, and no video. `engine-check` builds the tool the frames are drawn with. The check needs nothing but the checkout: it draws `Tests/Fixtures/engines`
-and the Sombrero fixture's frames (the sky, the bloom's shares, the dust layer, the dust screen)
-and holds them to Metal's references, once the Mac has written the Sombrero ones
-(`SILLAGE_WRITE_SOMBRERO=1 ./scripts/dev.sh test --filter SombreroFixtureTests`).
+and the flight fixtures' frames (the Sombrero's sky, bloom shares, dust layer and dust screen; the
+inside of a galaxy's groups, field and globular) and holds them to Metal's references, once the
+Mac has written them (`SILLAGE_WRITE_FIXTURE=sombrero ./scripts/dev.sh test --filter
+FlightFixtureTests`, and `galaxy-inside`).
 
 On the Mac, Metal's frame of each scene at the second chosen, under the names `sillage-cuda` gives
 them (`<preset>-flight-<seconds>s.png`):

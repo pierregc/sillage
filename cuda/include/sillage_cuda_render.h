@@ -78,7 +78,9 @@ typedef enum sc_render_target {
 } sc_render_target;
 
 /* The massive particles, as Metal binds them: 16 bytes a position from positions_offset, a
- * float2 a trait, 4 bytes a value elsewhere. The renderer keeps the pointers, not the buffers. */
+ * float2 a trait, 4 bytes a value elsewhere. The renderer keeps the pointers, not the buffers.
+ * `many` is how many particles each stands for in the point stars (#591), a float a particle,
+ * which the InsideUniforms' manyStars reads; NULL when every particle stands for itself. */
 typedef struct sc_render_massive {
     const sc_buffer *positions;
     size_t positions_offset;
@@ -91,6 +93,7 @@ typedef struct sc_render_massive {
     const sc_buffer *traits;
     const sc_buffer *ramp_keys;
     uint32_t count;
+    const sc_buffer *many;
 } sc_render_massive;
 
 /* The light tracers (#238): a float4 a state, four 32-bit words a motion of which the last is
@@ -185,6 +188,15 @@ uint64_t sc_render_fixed_unit(void);
 uint32_t sc_render_large_count(const sc_renderer *renderer);
 /* The point stars the last SC_RENDER_POINT_STARS listed, to the eight. */
 uint32_t sc_render_stars_listed(const sc_renderer *renderer);
+
+/* The particles drawn in place of their own (#589, #591), as Metal's gatherDrawn moves them:
+ * `entries` DrawnParticle of StarGroupsShaders, 32 bytes each, each naming a particle below
+ * `particles` that no other entry names, change that particle's position in `positions` (16
+ * bytes a particle from positions_offset), its kernel length in `smoothing` and its light in
+ * `luminosity` (a float a particle each, NULL to leave them out). The buffers are the frame's
+ * copies, which the passes then draw from. */
+sc_status sc_gather_drawn(sc_buffer *positions, size_t positions_offset, sc_buffer *smoothing,
+                          sc_buffer *luminosity, const sc_buffer *drawn, uint32_t entries, uint32_t particles);
 
 #ifdef __cplusplus
 }

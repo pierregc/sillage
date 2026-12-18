@@ -33,6 +33,9 @@ SILLAGE_STRUCT(Shaders, ScreenUniforms, 208);
 SILLAGE_STRUCT(Shaders, ScreenLaw, 144);
 SILLAGE_STRUCT(Shaders, BackgroundGalaxy, 48);
 
+// The particles drawn in place of their own (#589, #591).
+SILLAGE_STRUCT(StarGroupsShaders, DrawnParticle, 32);
+
 // The post-processing's parameters (#277).
 SILLAGE_STRUCT(Shaders, BloomParams, 16);
 SILLAGE_STRUCT(Shaders, CompositeParams, 48);

@@ -1,0 +1,22 @@
+{
+ "version": 1,
+ "near": 0.001,
+ "inside": {
+  "stars": 128,
+  "exposure": 0.16,
+  "subframes": 4,
+  "clusters": 0,
+  "starField": true,
+  "starGroups": true,
+  "groupLife": [300, 200],
+  "groupRide": 300,
+  "groupLoosen": 200,
+  "openClusters": 1,
+  "globulars": 12
+ },
+ "keys": [
+  {"at": 0, "myr": 12.388, "eye": {"galaxy": 0, "offset": [-4.3, 0.6, -0.1], "disk": true}, "aim": {"galaxy": 0, "offset": [-4.92, 0.125, -0.23], "disk": true}},
+  {"at": 2, "myr": 12.388, "eye": {"galaxy": 0, "offset": [1.5, 0.5, 0.05], "disk": true}, "aim": {"galaxy": 0, "offset": [-2, 3, 0], "disk": true}},
+  {"at": 4, "myr": 12.388, "eye": {"galaxy": 0, "offset": [-2.790, 34.744, -7.807]}, "aim": {"galaxy": 0, "offset": [-2.787, 34.705, -7.798]}}
+ ]
+}
