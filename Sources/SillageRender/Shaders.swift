@@ -1264,11 +1264,16 @@ enum Shaders {
         // each colour. `nebula` is the HII regions' colour and strength, `lit` how much the
         // young stars round the clump light it: the same dust, where stars have just formed,
         // shines in that colour too.
-        SHARED half4 cloudGlowPixel(float4 glow, float4 nebula, float column, float lit, half4 dust,
-                                    float behind, float3 veil) {
+        // `heat` turns the glow from its colour towards pink and brightens it; a clump lit whole
+        // shines blue-white, the stars' own light in the bubble they cleared, through less of
+        // the dust in front.
+        SHARED half4 cloudGlowPixel(float4 glow, float4 nebula, float column, float lit, float heat,
+                                    half4 dust, float behind, float3 veil) {
             float3 x = (dot(float4(dust), float4(1.0f)) * behind) * veil;
-            float3 light = glow.rgb * glow.w + nebula.rgb * (nebula.w * lit);
-            return half4(half3(light * column * exp(-x)), half(0.0f));
+            float3 warm = mix(glow.rgb, float3(1.0f, 0.62f, 0.66f), 0.7f * heat) * (0.7f + 1.1f * heat);
+            float3 young = mix(nebula.rgb, float3(0.72f, 0.84f, 1.0f), lit);
+            float3 light = warm * glow.w * exp(-x) + young * (nebula.w * lit) * exp(-x * (1.0f - 0.8f * lit));
+            return half4(half3(light * column), half(0.0f));
         }
 
         // A clump in the volume: a round point at its centre's depth, as wide as its spread
@@ -5183,7 +5188,9 @@ enum Shaders {
             if (s.box.x < s.box.z && s.depth > c.forward.w) {
                 behind = float(volumeBehind(u.viewProjection * float4(g.centre, 1.0f), u.inside, volume).x);
             }
-            return cloudOut(s, vid, channel, behind, lit, c);
+            CloudOut out = cloudOut(s, vid, channel, behind, lit, c);
+            out.f3.w = points[entry & 0xFFFFFFu].more.z;
+            return out;
         }
 
         fragment DustTarget cloudDustFragment(CloudOut in [[stage_in]]) {
@@ -5199,7 +5206,7 @@ enum Shaders {
                                                constant float4 &nebula [[buffer(1)]]) {
             LightTarget out;
             out.light = cloudGlowPixel(glow, nebula, cloudColumn(in.tangent, in.f0, in.f1, in.f2, in.f3),
-                                       in.f2.w, prior.dust, in.f3.z, veil.xyz);
+                                       in.f2.w, in.f3.w, prior.dust, in.f3.z, veil.xyz);
             return out;
         }
 

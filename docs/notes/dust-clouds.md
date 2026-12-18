@@ -88,6 +88,29 @@ on: 0.82 and 1.12. The complexes cost: under the film's look a 4K frame takes 0.
 outside, 3.6 s over an arm at 0.3 kpc and 14.8 s inside IC 2163 (4.0 s at 1080p). The tables
 below are the first frames'.
 
+## A last pass: lace, hue, bubbles, lighter cores
+
+The corrected frames were dark and of one red, with two black bands round each core.
+
+- **A lace carried by the matter.** `dust-clouds.py` draws a lace (the zero sheets of a smooth
+  random field at 2.4, 1.0 and 0.4 kpc) where each cloud's particle stood at one earlier stored
+  frame (`--lace-from`, 8 frames before the first by default) and stores it with the cloud; the
+  shear winds it since. 85 % of a cloud's dust follows it (`lace`). The arms are mottled and
+  broken where they were even; they are still bands. One reference frame serves a few stored
+  frames only: a film needs two references cross-faded, which is not built.
+- **Hue.** A clump's glow goes from the look's red towards pink and brightens with its gas's
+  density and a draw of its own. `dustGlow` is back to 0.14.
+- **Bubbles.** A cloud wholly lit by young stars loses 70 % of its dust and shines blue-white
+  through less of the dust in front. In this take the young stars are almost all in the two inner
+  arms and the cores, so the bubbles are there and not strewn along the arms as in the picture.
+- **Cores.** A cloud's dust stops rising with density at 1.5 times the median (`denseMost`): the
+  black bands round the cores are gone.
+- The complexes are off (`giants` 0): they cost three times the frame from inside for little.
+
+Measures after it: above 1.68, 1.96, 2.95 (references to 2.69), edge on 1.21, 2.33 (to 2.15): one
+box of each a little past the range. Cost under the film's look: 4K 0.6 to 0.8 s from outside,
+1.1 s over an arm, 11 s inside IC 2163 (5 s under the visible look); 1080p 0.25 to 0.4 s and 5 s.
+
 ## Amounts
 
 `dustClouds` is the dust the clouds carry for the same gas as the web's `dustStrength` scales:

@@ -28,7 +28,8 @@ A record, one a cloud alive at the frame (72 bytes, little endian), sorted by pa
                             last 25 Myr, less with its age (5 Myr) and with its distance (80 pc)
     rise        float16     kpc along the normal that settling took from it: its gas's own height, less its own
     galaxy      uint8
-    pad         uint8
+    lace        uint8       1 to 255: a lace drawn where its particle stood at the stored frame --lace-from and
+                            carried by the matter since, which the shear winds into filaments; 0 for none
 
 after a header of 32 bytes: "SILLAGEC", version 1 (uint32), the count (uint32), the stored frame (uint32), its
 time (float32, time units of the take), megayears to a time unit (float32), and how many gas particles there
@@ -56,7 +57,7 @@ VERSION = 1
 RECORD = np.dtype([("centre", "<f4", 3), ("velocity", "<f4", 3), ("deformation", "<f2", 9), ("normal", "<f2", 3),
                    ("gather", "<f2"), ("density", "<f2"), ("birth", "<f4"), ("life", "<f4"),
                    ("particle", "<u4"), ("cycle", "<u2"), ("lit", "<f2"), ("rise", "<f2"), ("galaxy", "u1"),
-                   ("pad", "u1")])
+                   ("lace", "u1")])
 assert RECORD.itemsize == 72
 
 EVERY = 3                    # one gas particle in three bears a cloud
@@ -235,7 +236,26 @@ def tame(F, limit=STRETCH):
     return (u * np.clip(s, 1.0 / limit, limit)[:, None, :]) @ vt
 
 
-def prepare(take, frame, gas, bearers, work, out, log):
+LACE = ((2.4, 1.0), (1.0, 0.7), (0.4, 0.5))   # kpc and weight of each scale of the lace
+LACE_BACK = 8                                 # stored frames before the first asked for, by default
+
+
+def lace(x):
+    """A lace over the places `x` (kpc), 0 to 1: at each scale the thin sheets where a smooth random field
+    crosses zero, which a disk cuts along a net of curves."""
+    rng = np.random.default_rng(583)
+    total = np.zeros(len(x))
+    for wavelength, weight in LACE:
+        n = np.zeros(len(x))
+        for _ in range(12):
+            d = rng.normal(size=3)
+            k = 2.0 * np.pi / wavelength * rng.uniform(0.7, 1.4) / np.linalg.norm(d)
+            n += np.cos(x @ d * k + rng.uniform(0.0, 2.0 * np.pi))
+        total += weight * np.exp(-0.5 * (n / np.sqrt(6.0) / 0.45) ** 2)
+    return total / sum(w for _, w in LACE)
+
+
+def prepare(take, frame, gas, bearers, work, out, log, lace_from=None):
     t0 = time.time()
     t = take.times[frame]
     step = float(np.median(np.diff(take.times)))
@@ -315,6 +335,8 @@ def prepare(take, frame, gas, bearers, work, out, log):
     records["gather"], records["density"] = gather, density[at]
     records["birth"], records["life"] = birth, life
     records["particle"], records["cycle"], records["galaxy"] = mine, cycle & 0xFFFF, which
+    if lace_from is not None:
+        records["lace"] = 1 + np.round(254.0 * lace(take.positions(lace_from, mine))).astype(np.uint8)
     records["lit"], records["rise"] = np.minimum(lit, 1000.0), np.clip((1.0 - keep) * height, -30.0, 30.0)
     with open(out + ".part", "wb") as f:
         f.write(b"SILLAGEC" + struct.pack("<IIIffI", VERSION, len(records), frame, t, MYR, EVERY))
@@ -332,6 +354,8 @@ def main():
     p.add_argument("--frames", help="stored frames, a,b,...")
     p.add_argument("--all", action="store_true")
     p.add_argument("--work")
+    p.add_argument("--lace-from", type=int, help="the stored frame the lace is drawn at; the same for every frame "
+                   f"of one film. Default: {LACE_BACK} before the first frame asked for")
     a = p.parse_args()
     scene = os.path.expanduser(a.scene)
     take = Take(scene)
@@ -356,8 +380,9 @@ def main():
     gas = np.nonzero(take.component == GAS)[0]
     bearers = gas[h64(gas.astype(np.uint64) + np.uint64(977)) % np.uint64(EVERY) == 0]
     log(f"{take.path}: {take.frames} stored frames, {len(gas)} gas particles, {len(bearers)} bear a cloud")
+    lace_from = a.lace_from if a.lace_from is not None else max(min(frames) - LACE_BACK, 0)
     for frame in frames:
-        prepare(take, frame, gas, bearers, work, os.path.join(out, f"frame-{frame:04d}.clouds"), log)
+        prepare(take, frame, gas, bearers, work, os.path.join(out, f"frame-{frame:04d}.clouds"), log, lace_from)
     print(json.dumps({"clouds": out, "frames": frames}))
 
 
