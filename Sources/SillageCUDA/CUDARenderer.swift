@@ -346,6 +346,12 @@ public final class CUDARenderer: FrameStyling {
                 "dustClouds: the dust clouds are drawn on the Mac for now (#586); leave them out for the grains' dust"
             )
         }
+        if !settings.plain, inside?.settings.starGroups == true {
+            throw CUDAError(
+                .invalidArgument,
+                "starGroups: the young stars' groups are drawn on the Mac for now (#592); leave them out for the stars round their particles"
+            )
+        }
         var deep: Deep?
         if let inside, let camera, !settings.plain, particles == nil {
             deep = Deep(frame: inside, camera: camera, next: next)

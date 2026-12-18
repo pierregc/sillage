@@ -95,6 +95,20 @@ public final class Renderer {
     /// The clumps the last frame drew, 0 without clouds.
     public private(set) var cloudsDrawn = 0
     private var cloudPoints: (serial: Int, buffer: MTLBuffer)?
+    /// The take's young stars' groups (#589), which a flight with `starGroups` draws its young
+    /// particles in; set by whoever knows the scene's folder.
+    public var groups: StarGroups? {
+        didSet {
+            groupBuffer = nil
+            groupsFailure = nil
+        }
+    }
+    /// Why a frame that asked for the groups was drawn without them, when it was.
+    public private(set) var groupsFailure: String?
+    /// The young particles the last frame drew in their groups, 0 without them.
+    public private(set) var groupsDrawn = 0
+    private var groupBuffer: (serial: Int, groups: MTLBuffer, count: Int)?
+    private var youngGather: YoungGather?
     /// Why a frame asked for from inside was drawn without it, when it was.
     public private(set) var insideFailure: String?
     /// The point stars the last frame drew, to the eight, once it has run.
@@ -147,7 +161,11 @@ public final class Renderer {
     private let componentBuffer: MTLBuffer
     private let galaxyBuffer: MTLBuffer
     private var frameBuffer: MTLBuffer?
-    private var smoothingBuffer: MTLBuffer?
+    private var smoothingSource: MTLBuffer?
+    /// The kernel lengths the frame's passes read: the young groups' copy while a frame that
+    /// has them is encoded.
+    private var smoothingBuffer: MTLBuffer? { gatheredSmoothing ?? smoothingSource }
+    private var gatheredSmoothing: MTLBuffer?
     private var frameCount = 1
     private let starBuffer: MTLBuffer?
     private let backgroundGalaxyBuffer: MTLBuffer?
@@ -187,7 +205,9 @@ public final class Renderer {
     /// Positions laid out as `positions`, light tracers included, that the next frames are
     /// drawn from in its place: a full pass's copy drifted between two steps (#310).
     public var drawnPositions: MTLBuffer?
-    private var drawnBuffer: MTLBuffer { drawnPositions ?? positionBuffer }
+    private var drawnBuffer: MTLBuffer { gatheredPositions ?? drawnPositions ?? positionBuffer }
+    /// The positions a frame with the young stars' groups draws from while it is encoded (#589).
+    private var gatheredPositions: MTLBuffer?
 
     /// `externalPositions` lets a GPU solver own the position buffer, so particle state
     /// never crosses the bus between the integrator and the rasteriser.
@@ -456,7 +476,7 @@ public final class Renderer {
 
     /// Binds the per-particle smoothing lengths. Without them every particle covers the same
     /// fixed number of pixels and the image resolves the sampling rather than the galaxy.
-    public func setSmoothing(_ buffer: MTLBuffer?) { smoothingBuffer = buffer }
+    public func setSmoothing(_ buffer: MTLBuffer?) { smoothingSource = buffer }
 
     /// Moves the grain on as `count` frames drawn would, for a run that resumes (#240).
     public func skipFrames(_ count: Int) {
@@ -816,6 +836,48 @@ public final class Renderer {
         }
     }
 
+    /// Throws when the flight asks for the young stars' groups and the frame's moment has none.
+    public func checkGroups() throws {
+        guard let frame = inside, frame.settings.starGroups else { return }
+        guard let groups else {
+            throw StarGroups.Failure.missing("the scene's groups folder, which was not given")
+        }
+        _ = try groups.moment(time: time, count: drawnCount, laws: StarGroups.Laws(frame.settings))
+    }
+
+    /// The groups of the frame's moment on the GPU; nil, with `groupsFailure` saying why, when
+    /// they cannot be drawn.
+    private func groupResources() -> (groups: MTLBuffer, count: Int)? {
+        guard groupsFailure == nil, let frame = inside, frame.settings.starGroups else { return nil }
+        func fail(_ reason: String) {
+            groupsFailure = reason
+            FileHandle.standardError.write(Data("star groups: not drawn, \(reason)\n".utf8))
+        }
+        guard let groups else {
+            fail("the flight asks for starGroups and no groups were given for the take")
+            return nil
+        }
+        do {
+            let moment = try groups.moment(
+                time: time, count: drawnCount, laws: StarGroups.Laws(frame.settings))
+            if let held = groupBuffer, held.serial == moment.serial { return (held.groups, held.count) }
+            let length = max(moment.groups.count, 1) * MemoryLayout<YoungGroup>.stride
+            // A new buffer for each moment: a frame still being drawn may read the last one.
+            guard let held = device.makeBuffer(length: length, options: .storageModeShared) else {
+                throw RenderError.textureAllocation
+            }
+            moment.groups.withUnsafeBytes {
+                guard let base = $0.baseAddress else { return }
+                held.contents().copyMemory(from: base, byteCount: $0.count)
+            }
+            groupBuffer = (moment.serial, held, moment.groups.count)
+            return (held, moment.groups.count)
+        } catch {
+            fail("\(error)")
+            return nil
+        }
+    }
+
     private func noteVolumeFailure(_ reason: String) {
         guard volumeFailure == nil else { return }
         volumeFailure = reason
@@ -857,6 +919,29 @@ public final class Renderer {
         // The dust clouds (#583): the moment's, and those this camera sees.
         let clouded = volume != nil && settings.dustClouds > 0 ? cloudResources(camera: camera) : nil
         cloudsDrawn = clouded?.view.clumps ?? 0
+        // The young stars' groups (#589): every pass draws the young particles at their groups'
+        // place and with their kernels as tight, from copies of the positions and of the kernel
+        // lengths read in place of the particles' own.
+        groupsDrawn = 0
+        if within?.settings.starGroups == true, let grouped = groupResources() {
+            do {
+                if youngGather == nil { youngGather = try YoungGather(device: device) }
+                let copies = try youngGather?.encode(
+                    positions: drawnPositions ?? positionBuffer, offset: positionOffset,
+                    smoothing: smoothingSource, count: drawnCount, groups: grouped.groups,
+                    groupCount: grouped.count, into: buffer)
+                gatheredPositions = copies?.positions
+                gatheredSmoothing = copies?.smoothing
+                groupsDrawn = grouped.count
+            } catch {
+                groupsFailure = "\(error)"
+                FileHandle.standardError.write(Data("star groups: not drawn, \(error)\n".utf8))
+            }
+        }
+        defer {
+            gatheredPositions = nil
+            gatheredSmoothing = nil
+        }
         let counted = deep != nil && (within?.settings.neighbours ?? 0) > 0 ? kindCounts() : nil
         let column = counted ?? columnDensity
         // Its own pipelines, so a look without the web draws what it always drew.
