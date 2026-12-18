@@ -151,6 +151,11 @@ func exportStage(_ folder: SceneFolder, options: [String], reporter: StageReport
         if export.mostGathered > 0 {
             print("groups     up to \(export.mostGathered) young stars gathered in their groups a render")
         }
+        if export.mostClusters > 0 || export.mostGlobulars > 0 {
+            print(
+                "clusters   up to \(export.mostClusters) open and \(export.mostGlobulars) globular "
+                    + "of \(export.globulars.count) a render")
+        }
         if let exposure = export.exposure { print("exposure   \(exposure.summary)") }
         print(String(format: "flight     keys drawn in %.1f s", Date().timeIntervalSince(started)))
         return 0

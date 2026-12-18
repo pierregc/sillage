@@ -397,7 +397,7 @@ __global__ void galaxyFieldVertex(const BackgroundGalaxy *galaxies, Frame f, Ran
 __global__ void insideCount(Massive m, Frame f, uint *counts, uint3 span) {
     uint block = blockIdx.x * blockDim.x + threadIdx.x;
     insideCounted(block, m.positions, m.luminosity, m.component, f.u, m.galaxy, m.smoothing, m.formation, m.traits,
-                  counts, span, f.column);
+                  nullptr, counts, span, f.column);
 }
 
 __global__ void insideOffsets(uint *counts, uint3 span, uint *draw) {
@@ -408,7 +408,7 @@ __global__ void insideOffsets(uint *counts, uint3 span, uint *draw) {
 __global__ void insideFill(Massive m, Frame f, const uint *offsets, uint3 span, uint2 *list) {
     uint block = blockIdx.x * blockDim.x + threadIdx.x;
     insideFilled(block, m.positions, m.luminosity, m.component, f.u, m.galaxy, m.smoothing, m.formation, m.traits,
-                 offsets, span, list, f.column);
+                 nullptr, offsets, span, list, f.column);
 }
 
 // A pixel of a star's point: Metal's pointStarFragment, which discards past the star's box.

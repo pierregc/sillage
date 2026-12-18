@@ -352,6 +352,12 @@ public final class CUDARenderer: FrameStyling {
                 "starGroups: the young stars' groups are drawn on the Mac for now (#592); leave them out for the stars round their particles"
             )
         }
+        if !settings.plain, (inside?.settings.globulars ?? 0) > 0 {
+            throw CUDAError(
+                .invalidArgument,
+                "globulars: the globular clusters are drawn on the Mac for now (#592); leave them out for the frame without them"
+            )
+        }
         var deep: Deep?
         if let inside, let camera, !settings.plain, particles == nil {
             deep = Deep(frame: inside, camera: camera, next: next)

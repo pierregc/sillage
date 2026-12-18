@@ -99,15 +99,43 @@ public final class Renderer {
     /// particles in; set by whoever knows the scene's folder.
     public var groups: StarGroups? {
         didSet {
-            groupBuffer = nil
+            drawnParticles = nil
             groupsFailure = nil
         }
     }
+    /// The take's globular clusters (#591), which a flight with `globulars` draws; set by
+    /// whoever chose them for the take (`Globulars.choose`).
+    public var globulars: [DrawnParticle] = [] {
+        didSet {
+            drawnParticles = nil
+            globularSerial &+= 1
+        }
+    }
+    private var globularSerial = 0
+    /// How many particles each particle stands for, for the point stars (#591): a globular
+    /// cluster as many as its light holds, every other one itself. Made for the globulars it
+    /// was made from, which do not change over a take.
+    private var standing: (globulars: Int, count: Int, buffer: MTLBuffer)?
     /// Why a frame that asked for the groups was drawn without them, when it was.
     public private(set) var groupsFailure: String?
     /// The young particles the last frame drew in their groups, 0 without them.
     public private(set) var groupsDrawn = 0
-    private var groupBuffer: (serial: Int, groups: MTLBuffer, count: Int)?
+    /// The open clusters the last frame drew, 0 without them (#591).
+    public private(set) var clustersDrawn = 0
+    /// The globular clusters the last frame drew, 0 without them (#591).
+    public private(set) var globularsDrawn = 0
+    /// What the gather pass draws in place of the particles' own, for the moment and the
+    /// globulars they were made for.
+    private var drawnParticles: DrawnParticles?
+    private struct DrawnParticles {
+        let moment: Int?
+        let globulars: Int?
+        let buffer: MTLBuffer
+        let count: Int
+        let groups: Int
+        let clusters: Int
+        let globularCount: Int
+    }
     private var youngGather: YoungGather?
     /// Why a frame asked for from inside was drawn without it, when it was.
     public private(set) var insideFailure: String?
@@ -157,7 +185,11 @@ public final class Renderer {
     private let rampBuffer: MTLBuffer
     private let galaxySlots: Int
     private var palette: GalaxyPalette
-    private let luminosityBuffer: MTLBuffer
+    private let luminositySource: MTLBuffer
+    /// The light the frame's passes read: the globular clusters' copy while a frame that has
+    /// them is encoded (#591).
+    private var luminosityBuffer: MTLBuffer { gatheredLuminosity ?? luminositySource }
+    private var gatheredLuminosity: MTLBuffer?
     private let componentBuffer: MTLBuffer
     private let galaxyBuffer: MTLBuffer
     private var frameBuffer: MTLBuffer?
@@ -367,7 +399,7 @@ public final class Renderer {
                 ?? device.makeBuffer(
                     bytes: attributes.formation,
                     length: count * 4, options: .storageModeShared),
-            let luminosityBuffer = other?.luminosityBuffer
+            let luminosityBuffer = other?.luminositySource
                 ?? device.makeBuffer(
                     bytes: attributes.luminosity,
                     length: count * 4, options: .storageModeShared),
@@ -401,7 +433,7 @@ public final class Renderer {
         self.positionBuffer = positionBuffer
         self.populationBuffer = populationBuffer
         self.formationBuffer = formationBuffer
-        self.luminosityBuffer = luminosityBuffer
+        self.luminositySource = luminosityBuffer
         self.componentBuffer = componentBuffer
         self.stellarBuffer = stellarBuffer
         self.traitBuffer = traitBuffer
@@ -845,37 +877,83 @@ public final class Renderer {
         _ = try groups.moment(time: time, count: drawnCount, laws: StarGroups.Laws(frame.settings))
     }
 
-    /// The groups of the frame's moment on the GPU; nil, with `groupsFailure` saying why, when
-    /// they cannot be drawn.
-    private func groupResources() -> (groups: MTLBuffer, count: Int)? {
-        guard groupsFailure == nil, let frame = inside, frame.settings.starGroups else { return nil }
-        func fail(_ reason: String) {
-            groupsFailure = reason
-            FileHandle.standardError.write(Data("star groups: not drawn, \(reason)\n".utf8))
+    /// What the frame draws in place of the particles' own, on the GPU: its moment's young groups
+    /// and open clusters, and the take's globular clusters; nil when it draws none of them.
+    /// A moment that cannot be had leaves the groups out, with `groupsFailure` saying why.
+    private func drawnResources() -> DrawnParticles? {
+        guard let frame = inside else { return nil }
+        let settings = frame.settings
+        var moment: StarGroups.Moment?
+        if settings.starGroups, groupsFailure == nil {
+            func fail(_ reason: String) {
+                groupsFailure = reason
+                FileHandle.standardError.write(Data("star groups: not drawn, \(reason)\n".utf8))
+            }
+            if let groups {
+                do {
+                    moment = try groups.moment(time: time, count: drawnCount, laws: StarGroups.Laws(settings))
+                } catch {
+                    fail("\(error)")
+                }
+            } else {
+                fail("the flight asks for starGroups and no groups were given for the take")
+            }
         }
-        guard let groups else {
-            fail("the flight asks for starGroups and no groups were given for the take")
+        let globular = settings.globulars > 0 && !globulars.isEmpty
+        guard moment != nil || globular else { return nil }
+        if let held = drawnParticles, held.moment == moment?.serial,
+            held.globulars == (globular ? globularSerial : nil)
+        {
+            return held
+        }
+        var entries = moment?.groups ?? []
+        var globularCount = 0
+        if globular {
+            // A particle drawn in its groups is drawn there and not as a cluster too: two
+            // entries for one particle would race in the gather pass.
+            let grouped = Set(entries.map(\.particle))
+            for cluster in globulars
+            where Int(cluster.particle) < drawnCount && !grouped.contains(cluster.particle) {
+                entries.append(cluster)
+                globularCount += 1
+            }
+        }
+        let length = max(entries.count, 1) * MemoryLayout<DrawnParticle>.stride
+        // A new buffer for each moment: a frame still being drawn may read the last one.
+        guard let buffer = device.makeBuffer(length: length, options: .storageModeShared) else {
+            groupsFailure = "\(RenderError.textureAllocation)"
             return nil
         }
-        do {
-            let moment = try groups.moment(
-                time: time, count: drawnCount, laws: StarGroups.Laws(frame.settings))
-            if let held = groupBuffer, held.serial == moment.serial { return (held.groups, held.count) }
-            let length = max(moment.groups.count, 1) * MemoryLayout<YoungGroup>.stride
-            // A new buffer for each moment: a frame still being drawn may read the last one.
-            guard let held = device.makeBuffer(length: length, options: .storageModeShared) else {
-                throw RenderError.textureAllocation
-            }
-            moment.groups.withUnsafeBytes {
-                guard let base = $0.baseAddress else { return }
-                held.contents().copyMemory(from: base, byteCount: $0.count)
-            }
-            groupBuffer = (moment.serial, held, moment.groups.count)
-            return (held, moment.groups.count)
-        } catch {
-            fail("\(error)")
-            return nil
+        entries.withUnsafeBytes {
+            guard let base = $0.baseAddress else { return }
+            buffer.contents().copyMemory(from: base, byteCount: $0.count)
         }
+        let held = DrawnParticles(
+            moment: moment?.serial, globulars: globular ? globularSerial : nil, buffer: buffer,
+            count: entries.count, groups: (moment?.groups.count ?? 0) - (moment?.clusters ?? 0),
+            clusters: moment?.clusters ?? 0, globularCount: globularCount)
+        drawnParticles = held
+        return held
+    }
+
+    /// The buffer of how many particles each particle stands for, the globular clusters' light
+    /// in particles' (#591); nil when the frame draws none.
+    private func standingResources(_ drawn: DrawnParticles) -> MTLBuffer? {
+        guard drawn.globularCount > 0 else { return nil }
+        if let held = standing, held.globulars == globularSerial, held.count == drawnCount {
+            return held.buffer
+        }
+        var many = [Float](repeating: 1, count: max(drawnCount, 1))
+        for cluster in globulars where Int(cluster.particle) < drawnCount {
+            many[Int(cluster.particle)] = Globulars.standsFor(cluster)
+        }
+        guard
+            let buffer = many.withUnsafeBytes({
+                device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared)
+            })
+        else { return nil }
+        standing = (globularSerial, drawnCount, buffer)
+        return buffer
     }
 
     private func noteVolumeFailure(_ reason: String) {
@@ -919,20 +997,28 @@ public final class Renderer {
         // The dust clouds (#583): the moment's, and those this camera sees.
         let clouded = volume != nil && settings.dustClouds > 0 ? cloudResources(camera: camera) : nil
         cloudsDrawn = clouded?.view.clumps ?? 0
-        // The young stars' groups (#589): every pass draws the young particles at their groups'
-        // place and with their kernels as tight, from copies of the positions and of the kernel
-        // lengths read in place of the particles' own.
+        // The young stars' groups (#589) and the clusters (#591): every pass draws the young
+        // particles at their groups' place and with their kernels as tight, the clusters' a few
+        // parsecs long and the globulars' as bright as several, from copies of the positions,
+        // the kernel lengths and the light read in place of the particles' own.
         groupsDrawn = 0
-        if within?.settings.starGroups == true, let grouped = groupResources() {
+        clustersDrawn = 0
+        globularsDrawn = 0
+        var many: MTLBuffer?
+        if within != nil, let drawn = drawnResources() {
             do {
                 if youngGather == nil { youngGather = try YoungGather(device: device) }
                 let copies = try youngGather?.encode(
                     positions: drawnPositions ?? positionBuffer, offset: positionOffset,
-                    smoothing: smoothingSource, count: drawnCount, groups: grouped.groups,
-                    groupCount: grouped.count, into: buffer)
+                    smoothing: smoothingSource, luminosity: drawn.globularCount > 0 ? luminositySource : nil,
+                    count: drawnCount, drawn: drawn.buffer, drawnCount: drawn.count, into: buffer)
                 gatheredPositions = copies?.positions
                 gatheredSmoothing = copies?.smoothing
-                groupsDrawn = grouped.count
+                gatheredLuminosity = copies?.luminosity
+                groupsDrawn = drawn.groups
+                clustersDrawn = drawn.clusters
+                globularsDrawn = drawn.globularCount
+                many = standingResources(drawn)
             } catch {
                 groupsFailure = "\(error)"
                 FileHandle.standardError.write(Data("star groups: not drawn, \(error)\n".utf8))
@@ -941,6 +1027,7 @@ public final class Renderer {
         defer {
             gatheredPositions = nil
             gatheredSmoothing = nil
+            gatheredLuminosity = nil
         }
         let counted = deep != nil && (within?.settings.neighbours ?? 0) > 0 ? kindCounts() : nil
         let column = counted ?? columnDensity
@@ -1018,8 +1105,10 @@ public final class Renderer {
 
         // What a pass reads of the inside of a galaxy behind its own uniforms.
         func insideUniforms(_ within: InsideFrame, _ uniforms: SplatUniforms) -> InsideUniforms {
-            InsideUniforms(
+            var inside = InsideUniforms(
                 within, camera: camera, next: next, settings: settings, splat: uniforms, volume: layers)
+            if many != nil { inside.manyStars = Globulars.manyStars }
+            return inside
         }
 
         // The uniforms of a pass that reads the inside of a galaxy behind them.
@@ -1053,6 +1142,8 @@ public final class Renderer {
                 encoder.setBuffer(smoothingBuffer, offset: 0, index: 7)
                 encoder.setBuffer(formationBuffer, offset: 0, index: 8)
                 encoder.setBuffer(traitBuffer, offset: 0, index: 10)
+                // Read only when the uniforms say a particle stands for many.
+                encoder.setBuffer(many ?? traitBuffer, offset: 0, index: 13)
                 encoder.setTexture(column, index: 0)
             }
         }

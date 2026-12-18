@@ -28,7 +28,7 @@ struct StarGroupsTests {
         faulty.groupTight = 0
         #expect(faulty.fault?.contains("groupTight") == true)
 
-        #expect(MemoryLayout<YoungGroup>.stride == 32)
+        #expect(MemoryLayout<DrawnParticle>.stride == 32)
     }
 
     /// One record as scripts/star-groups.py writes it.
@@ -40,6 +40,10 @@ struct StarGroupsTests {
         var association: SIMD3<Float> = .zero
         var formed: Float
         var particle: UInt32
+        /// 1 when it founded its complex, 2 its association.
+        var founder: UInt8 = 0
+        /// The particle that founded its association.
+        var associationFounder: UInt32 = 0
     }
 
     /// A half float of a value it holds exactly: what these records carry.
@@ -76,9 +80,9 @@ struct StarGroupsTests {
             put(r.formed)
             put(r.particle)
             put(UInt32(0))
-            put(UInt32(0))
+            put(r.associationFounder)
             put(UInt8(0))
-            put(UInt8(0))
+            put(r.founder)
         }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try data.write(to: folder.appendingPathComponent(String(format: "frame-%04d.groups", frame)))
@@ -140,7 +144,7 @@ struct StarGroupsTests {
         let groups = try StarGroups(folder: folder)
         var laws = StarGroups.Laws()
         laws.pull = .zero
-        func of(_ moment: StarGroups.Moment, _ particle: UInt32) -> YoungGroup? {
+        func of(_ moment: StarGroups.Moment, _ particle: UInt32) -> DrawnParticle? {
             moment.groups.first { $0.particle == particle }
         }
         let quarter = try groups.moment(time: 0.25, count: 4, laws: laws)

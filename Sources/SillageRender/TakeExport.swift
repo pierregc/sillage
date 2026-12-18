@@ -117,6 +117,11 @@ public final class TakeExport {
     public var groups: StarGroups?
     /// The most young stars a render gathered in their groups.
     public private(set) var mostGathered = 0
+    /// The take's globular clusters (#591), chosen once for a flight with `globulars`.
+    public let globulars: [DrawnParticle]
+    /// The most open clusters, and globular ones, a render drew.
+    public private(set) var mostClusters = 0
+    public private(set) var mostGlobulars = 0
     /// The frame of a video drawn before this one, for the speeds the report gives.
     private var before: (played: Double, captured: Double, eye: SIMD3<Float>)?
     /// When the knots that light HII regions formed, in megayears, sorted; and the take's usual
@@ -174,6 +179,14 @@ public final class TakeExport {
         }
         let frames = (held != nil ? framing ?? take : take).recording.capturedFrames
         self.flight = flight
+        if let inside = flight?.inside, inside.globulars > 0 {
+            globulars = Globulars.choose(
+                scene: take.scene, particles: take.particles, count: inside.globulars,
+                size: inside.globularSize, share: inside.globularShare,
+                time: take.recording.frames.first?.time ?? 0)
+        } else {
+            globulars = []
+        }
         if flight != nil, track != nil { throw Failure.flightAndTrack }
         if flight?.isBlackHole == true { throw Failure.holeFlight }
         if let held, flight == nil { throw Failure.heldWithoutFlight(held.description) }
@@ -662,6 +675,8 @@ public final class TakeExport {
     private func noteInside(_ renderer: Renderer, stops: Double? = nil) throws {
         mostClumps = max(mostClumps, renderer.cloudsDrawn)
         mostGathered = max(mostGathered, renderer.groupsDrawn)
+        mostClusters = max(mostClusters, renderer.clustersDrawn)
+        mostGlobulars = max(mostGlobulars, renderer.globularsDrawn)
         guard let frame = renderer.inside else { return }
         if let failure = renderer.insideFailure {
             throw RenderError.unsupported("the inside of a galaxy: \(failure)")
@@ -681,6 +696,7 @@ public final class TakeExport {
         renderer.setSmoothing(eased?.buffer ?? smoothing.buffer)
         renderer.clouds = clouds
         renderer.groups = groups
+        renderer.globulars = globulars
         if framing.recording !== take.recording {
             renderer.luminosityNormalisation = Renderer.luminosityNormalisation(
                 formation: framing.particles.formation)
