@@ -215,6 +215,15 @@ adds nothing: on the photograph's framing a flight's frame is the export's withi
   with red giants among the old (`starGiants`), through a camera balanced at `starWhiteK` (6000 K) at `starHue`
   (0.35) of a blackbody's strength, the look's palette tinting at `starTint` (0.1); the near particles' glow
   takes its population's colour too. Off, every frame is drawn as before, to the bit.
+- **Young stars in their groups** (#589, Metal only, [star-groups.md](star-groups.md)): `"starGroups": true` draws
+  each young particle, its light and its point stars together, where the complex and the association it was born
+  in stood, carried by the gas's mean flow, and its kernel `groupTight` (0.15) as long at birth: the run's warm gas
+  scatters stars born together hundreds of parsecs apart in a few megayears, real ones stay in groups for tens.
+  The pulls (`groupPull`, 0.85 then 0.8) fall by e over `groupLife` (60 and 25 Myr), the kernel loosens back over
+  `groupLoosen` (30 Myr) and the particle returns to its own place over `groupRide` (60 Myr). Needs the take's
+  `groups` folder, which `scripts/star-groups.py` writes; an export refuses a moment it does not hold. Every
+  frame of the flight draws the young particles there, from far as from near, so nothing moves as the camera
+  comes in. Off, every frame is drawn as before, to the bit.
 - **Held kernel lengths** (#510): each frame's kernel lengths are eased between the trees of the
   captured frames either side, and a tree built again gives a particle another length; the
   stars scattered over it drift one way across a captured frame and turn at the next, a

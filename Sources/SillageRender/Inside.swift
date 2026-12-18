@@ -123,6 +123,27 @@ public struct InsideSettings: Codable, Sendable, Equatable {
     /// its glow: the faint end of a field melts into the milky light no camera resolves, and the
     /// few bright stars stand over it.
     public var starGlow: Float = 0.8
+    /// The groups young stars are born in (#589, docs/notes/star-groups.md): a young particle
+    /// drawn, its light and its point stars together, where its complex and its association were
+    /// born, that place carried by the gas's mean flow, as real young stars stand in associations
+    /// and complexes a few hundred parsecs across that come apart over tens of megayears. The
+    /// particles cannot show it: the run's warm gas scatters two born together hundreds of
+    /// parsecs apart in a few megayears. Needs the take's `groups` folder, which
+    /// scripts/star-groups.py writes. Every frame of the flight draws its young particles there,
+    /// from far as from near, so nothing moves as the camera comes in. Off, the default, every
+    /// frame is drawn as before, to the bit.
+    public var starGroups = false
+    /// Under it: how far a young particle is pulled at birth towards its complex's place, and
+    /// then towards its association's, 0 to 1; and the megayears over which each pull falls by e.
+    public var groupPull: [Float] = [0.85, 0.8]
+    public var groupLife: [Float] = [60, 25]
+    /// How small a young particle's kernel is drawn at birth against the tree's, its stars
+    /// spread as tight: a group gathered from a few hundred parsecs to a few tens is that much
+    /// denser; and the megayears over which it loosens by e.
+    public var groupTight: Float = 0.15
+    public var groupLoosen: Float = 30
+    /// The megayears over which a young particle, by e, leaves its groups' place for its own.
+    public var groupRide: Float = 60
     /// The near field, in kiloparsecs from the eye: stars and the capped kernels' law apply
     /// wholly nearer than the first, not at all past the second.
     public var field: [Float] = [3, 8]
@@ -221,6 +242,12 @@ public struct InsideSettings: Codable, Sendable, Equatable {
         starHaloSize = try c.value(.starHaloSize, or: starHaloSize)
         starHaloFrom = try c.value(.starHaloFrom, or: starHaloFrom)
         starGlow = try c.value(.starGlow, or: starGlow)
+        starGroups = try c.value(.starGroups, or: starGroups)
+        groupPull = try c.value(.groupPull, or: groupPull)
+        groupLife = try c.value(.groupLife, or: groupLife)
+        groupTight = try c.value(.groupTight, or: groupTight)
+        groupLoosen = try c.value(.groupLoosen, or: groupLoosen)
+        groupRide = try c.value(.groupRide, or: groupRide)
         field = try c.value(.field, or: field)
         fade = try c.value(.fade, or: fade)
         slabs = try c.value(.slabs, or: slabs)
@@ -299,6 +326,17 @@ public struct InsideSettings: Codable, Sendable, Equatable {
         if !(starHaloFrom >= 0 && starHaloFrom <= 1000) { return "starHaloFrom \(starHaloFrom): 0 to 1000" }
         if !(starGlow >= 0 && starGlow <= 1) { return "starGlow \(starGlow): 0 to 1" }
         if !(starHue >= 0 && starHue <= 2) { return "starHue \(starHue): 0 to 2" }
+        if !(groupPull.count == 2 && groupPull.allSatisfy { $0 >= 0 && $0 <= 1 }) {
+            return "groupPull \(groupPull): a complex's and an association's, each 0 to 1"
+        }
+        if !(groupLife.count == 2 && groupLife.allSatisfy { $0 > 0 && $0 <= 1000 }) {
+            return "groupLife \(groupLife) Myr: a complex's and an association's, each above 0, to 1000"
+        }
+        if !(groupTight > 0 && groupTight <= 1) { return "groupTight \(groupTight): above 0, to 1" }
+        if !(groupLoosen > 0 && groupLoosen <= 1000) {
+            return "groupLoosen \(groupLoosen) Myr: above 0, to 1000"
+        }
+        if !(groupRide > 0 && groupRide <= 1000) { return "groupRide \(groupRide) Myr: above 0, to 1000" }
         if !rising(field, 2) { return "field \(field): two distances in kpc, the first nearer" }
         if !(fade >= 0 && fade <= 32) { return "fade \(fade): 0 to 32 kernel lengths" }
         if !rising(slabs, 3) { return "slabs \(slabs): three distances in kpc, each past the one before" }

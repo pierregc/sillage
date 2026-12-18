@@ -112,6 +112,11 @@ public final class TakeExport {
     public var clouds: DustClouds?
     /// The most clumps of them a render drew.
     public private(set) var mostClumps = 0
+    /// The take's young stars' groups (#589), for a flight with `starGroups`: given by whoever
+    /// knows where the take's `groups` folder is. Such a flight without them is refused.
+    public var groups: StarGroups?
+    /// The most young stars a render gathered in their groups.
+    public private(set) var mostGathered = 0
     /// The frame of a video drawn before this one, for the speeds the report gives.
     private var before: (played: Double, captured: Double, eye: SIMD3<Float>)?
     /// When the knots that light HII regions formed, in megayears, sorted; and the take's usual
@@ -656,6 +661,7 @@ public final class TakeExport {
     /// refuses a flight this machine cannot draw it for.
     private func noteInside(_ renderer: Renderer, stops: Double? = nil) throws {
         mostClumps = max(mostClumps, renderer.cloudsDrawn)
+        mostGathered = max(mostGathered, renderer.groupsDrawn)
         guard let frame = renderer.inside else { return }
         if let failure = renderer.insideFailure {
             throw RenderError.unsupported("the inside of a galaxy: \(failure)")
@@ -674,6 +680,7 @@ public final class TakeExport {
             externalPositions: positions)
         renderer.setSmoothing(eased?.buffer ?? smoothing.buffer)
         renderer.clouds = clouds
+        renderer.groups = groups
         if framing.recording !== take.recording {
             renderer.luminosityNormalisation = Renderer.luminosityNormalisation(
                 formation: framing.particles.formation)
@@ -788,6 +795,8 @@ public final class TakeExport {
                         points: points, count: drawn, components: take.particles.component) ?? []
             }
             renderer.inside = within
+            // The groups of this moment, or the reason there are none, before anything is drawn.
+            try renderer.checkGroups()
             if interval > 0 {
                 views = flight.cameras(
                     atSeconds: seconds, interval: interval, frame: within, height: renderer.settings.height)
