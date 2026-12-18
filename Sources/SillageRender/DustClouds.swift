@@ -129,13 +129,14 @@ public final class DustClouds: @unchecked Sendable {
         public var litWhole: Float = 3
         /// The light a lit clump gives off in the HII regions' colour for a unit of its dust, at
         /// `nebulaWeb` 1.
-        public var nebula: Float = 0.12
+        public var nebula: Float = 0.05
         /// How much of the dust follows the lace its matter carries, and the power of the lace it
         /// goes as: the pattern seen from far, wound by the shear.
         public var lace: Float = 0.85
         public var laceSharp: Float = 2
         /// The share of its dust a cloud wholly lit by young stars has lost: they clear a bubble.
-        public var cleared: Float = 0.7
+        /// Off: the bubbles are #585's, which places them where #589 gathers the young stars.
+        public var cleared: Float = 0
         /// The complexes: the share of the clouds that are one, how many times a cloud's size
         /// and dust each has, how much of the flow's stretch it takes and how flat it lies. They
         /// are the pattern seen from far, the spurs and feathers the shear draws out of an arm;

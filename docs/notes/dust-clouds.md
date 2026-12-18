@@ -103,6 +103,8 @@ The corrected frames were dark and of one red, with two black bands round each c
 - **Bubbles.** A cloud wholly lit by young stars loses 70 % of its dust and shines blue-white
   through less of the dust in front. In this take the young stars are almost all in the two inner
   arms and the cores, so the bubbles are there and not strewn along the arms as in the picture.
+  Taken out again before merging (`cleared` 0, no blue-white): the bubbles are #585's, after #589
+  has gathered the young stars where the picture has them.
 - **Cores.** A cloud's dust stops rising with density at 1.5 times the median (`denseMost`): the
   black bands round the cores are gone.
 - The complexes are off (`giants` 0): they cost three times the frame from inside for little.

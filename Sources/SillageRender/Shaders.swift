@@ -1264,15 +1264,12 @@ enum Shaders {
         // each colour. `nebula` is the HII regions' colour and strength, `lit` how much the
         // young stars round the clump light it: the same dust, where stars have just formed,
         // shines in that colour too.
-        // `heat` turns the glow from its colour towards pink and brightens it; a clump lit whole
-        // shines blue-white, the stars' own light in the bubble they cleared, through less of
-        // the dust in front.
+        // `heat` turns the glow from its colour towards pink and brightens it.
         SHARED half4 cloudGlowPixel(float4 glow, float4 nebula, float column, float lit, float heat,
                                     half4 dust, float behind, float3 veil) {
             float3 x = (dot(float4(dust), float4(1.0f)) * behind) * veil;
             float3 warm = mix(glow.rgb, float3(1.0f, 0.62f, 0.66f), 0.7f * heat) * (0.7f + 1.1f * heat);
-            float3 young = mix(nebula.rgb, float3(0.72f, 0.84f, 1.0f), lit);
-            float3 light = warm * glow.w * exp(-x) + young * (nebula.w * lit) * exp(-x * (1.0f - 0.8f * lit));
+            float3 light = (warm * glow.w + nebula.rgb * (nebula.w * lit)) * exp(-x);
             return half4(half3(light * column), half(0.0f));
         }
 
