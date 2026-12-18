@@ -47,7 +47,7 @@ public struct CloudUniforms: Sendable {
         strew = SIMD4(laws.across, laws.jitter, laws.hazeSize, laws.hazeFlat)
         thin = SIMD4(laws.thin.none, laws.thin.whole, laws.cut * laws.cut, laws.flat)
         pass = .zero
-        frame = SIMD4(half * Float(width) / Float(max(height, 1)), half, laws.hazeGlow, 0)
+        frame = SIMD4(half * Float(width) / Float(max(height, 1)), half, laws.hazeGlow, laws.glowFar)
         clump = SIMD4(
             laws.wide.least, laws.wide.most - laws.wide.least, laws.high.least,
             laws.high.most - laws.high.least)
@@ -106,9 +106,9 @@ public final class DustClouds: @unchecked Sendable {
         public var hazeGlow: Float = 0.25
         /// The power of the gas density, over its median, a cloud's dust goes as, and its
         /// bounds: thin gas, in the outer disk and in the tails, bears less dust for its mass.
-        public var dense: Float = 0.35
+        public var dense: Float = 0.6
         public var denseLeast: Float = 0.05
-        public var denseMost: Float = 3
+        public var denseMost: Float = 6
         /// The distances from the eye, in a clump's own spreads, between which it thins from
         /// nothing to whole; and the spreads its column is cut at.
         public var thin: (none: Float, whole: Float) = (1.5, 3.0)
@@ -130,6 +130,25 @@ public final class DustClouds: @unchecked Sendable {
         /// The light a lit clump gives off in the HII regions' colour for a unit of its dust, at
         /// `nebulaWeb` 1.
         public var nebula: Float = 0.05
+        /// The complexes: the share of the clouds that are one, how many times a cloud's size
+        /// and dust each has, how much of the flow's stretch it takes and how flat it lies. They
+        /// are the pattern seen from far, the spurs and feathers the shear draws out of an arm;
+        /// their sub-clumps are the detail that shows nearer.
+        public var giants: Float = 0.03
+        public var giantSize: Float = 6
+        public var giantDust: Float = 50
+        public var giantStrain: Float = 0.3
+        public var giantFlat: Float = 0.5
+        /// A complex's length against its size, along a direction of its own in the layer, and
+        /// its width: a filament that crosses an arm or juts out of it, not one more band along it.
+        public var giantLong: Float = 2.2
+        public var giantWide: Float = 0.5
+        /// The power of the gas density, over its median and up to it, a cloud's glow goes as
+        /// for its dust: dust glows where stars heat it, not in a tidal tail.
+        public var glowDense: Float = 1
+        /// The distance from the eye, in kiloparsecs, from which a clump glows whole; it glows
+        /// nothing within an eighth of it. From inside a disk the dark dust is what shows.
+        public var glowFar: Float = 6
         /// The most clumps a frame draws: past it every cloud is drawn a level less deep.
         public var most = 48_000_000
 
@@ -148,6 +167,9 @@ public final class DustClouds: @unchecked Sendable {
             ("lifted", \.lifted), ("lift", \.lift), ("litFrom", \.litFrom), ("litWhole", \.litWhole),
             ("nebula", \.nebula), ("strain", \.strain), ("wideLeast", \.wide.least),
             ("wideMost", \.wide.most), ("highLeast", \.high.least), ("highMost", \.high.most),
+            ("giants", \.giants), ("giantSize", \.giantSize), ("giantDust", \.giantDust),
+            ("giantStrain", \.giantStrain), ("giantFlat", \.giantFlat), ("glowDense", \.glowDense),
+            ("glowFar", \.glowFar), ("giantLong", \.giantLong), ("giantWide", \.giantWide),
         ]
 
         /// These laws with those `data` names changed: a JSON object of numbers, `levels` and
@@ -188,6 +210,10 @@ public final class DustClouds: @unchecked Sendable {
                 && a.litFrom == b.litFrom && a.litWhole == b.litWhole && a.hazeGlow == b.hazeGlow
                 && a.dense == b.dense && a.denseLeast == b.denseLeast && a.denseMost == b.denseMost
                 && a.nebula == b.nebula && a.strain == b.strain && a.wide == b.wide && a.high == b.high
+                && a.giants == b.giants && a.giantSize == b.giantSize && a.giantDust == b.giantDust
+                && a.giantStrain == b.giantStrain && a.giantFlat == b.giantFlat
+                && a.glowDense == b.glowDense && a.glowFar == b.glowFar
+                && a.giantLong == b.giantLong && a.giantWide == b.giantWide
         }
     }
 
@@ -483,14 +509,19 @@ public final class DustClouds: @unchecked Sendable {
     {
         let seed = seed(particle: r.particle, cycle: r.cycle)
         let (m, overMean) = mass(seed: seed, laws: laws)
+        let giant = unit(hash(seed ^ 0x2545_f491)) < laws.giants
         // Less dust for its mass where the gas is thin.
         let dense = min(max(exp(laws.dense * r.density), laws.denseLeast), laws.denseMost)
         let total =
             amount * laws.dust * Float(every) * overMean * lived(age: time - r.birth, life: r.life)
-            * max(r.gather, 0) * weight * dense
+            * max(r.gather, 0) * weight * dense * (giant ? laws.giantDust : 1)
         guard total > 0, total.isFinite else { return nil }
-        let share = min(max(laws.clouds + laws.cloudsGas * r.density, laws.cloudsLeast), laws.cloudsMost)
-        let f = strained(r.deformation, by: laws.strain)
+        let share =
+            giant
+            ? laws.cloudsMost
+            : min(max(laws.clouds + laws.cloudsGas * r.density, laws.cloudsLeast), laws.cloudsMost)
+        let f = strained(r.deformation, by: giant ? laws.giantStrain : laws.strain)
+        let warm = min(exp(laws.glowDense * r.density), 1)
         // The layer's normal taken back to the cloud's birth: the axis it was born flat along.
         let back = f.0 * r.normal.x + f.1 * r.normal.y + f.2 * r.normal.z
         let nz = unit(back, or: SIMD3(0, 0, 1))
@@ -513,11 +544,11 @@ public final class DustClouds: @unchecked Sendable {
         let span = max(laws.litWhole - laws.litFrom, 1e-6)
         let lit = min(max((r.lit - laws.litFrom) / span, 0), 1)
         return CloudPoint(
-            centre: SIMD4(centre, laws.size * pow(m, laws.sizePower)),
-            along: SIMD4(carried(t), total * share),
-            across: SIMD4(carried(b), total * (1 - share)),
-            normal: SIMD4(carried(nz), Float(seed)),
-            more: SIMD4(lit * lit * (3 - 2 * lit), 0, 0, 0))
+            centre: SIMD4(centre, laws.size * pow(m, laws.sizePower) * (giant ? laws.giantSize : 1)),
+            along: SIMD4(carried(t) * (giant ? laws.giantLong : 1), total * share),
+            across: SIMD4(carried(b) * (giant ? laws.giantWide : 1), total * (1 - share)),
+            normal: SIMD4(carried(nz) * (giant ? laws.giantFlat : 1), Float(seed)),
+            more: SIMD4(lit * lit * (3 - 2 * lit), warm, 0, 0))
     }
 
     static func points(

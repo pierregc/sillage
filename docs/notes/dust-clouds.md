@@ -23,7 +23,8 @@ frames and writes `<scene>/clouds/frame-NNNN.clouds`, one record a cloud a store
 | its velocity | the mean flow there, which carries it between two stored frames |
 | its shape | the flow's deformation since its birth (stretch tamed to 4), so a cloud in an arm is sheared along it |
 | its plane | the normal of the gas's mid-plane there |
-| its amount | the gas density over the median, to the power `dense` (0.35), and how much the flow gathered it (at most 4) |
+| its amount | the gas density over the median, to the power `dense` (0.6), and how much the flow gathered it (at most 4) |
+| how much it glows for its dust | the same density, up to the median: dust glows where stars heat it, not in a tidal tail |
 | its age | born at a moment drawn from its particle, for 25 to 50 Myr, weight sin² of its age: no cloud pops in or out |
 | whether it glows as an HII region | the young stars (under 25 Myr) within 80 pc of it |
 | how high it stands | one cloud in 5 keeps a share of its gas's own height: the dust above a lane |
@@ -59,6 +60,33 @@ The clumps go where the web went:
 `clouds/laws.json` in the scene, if present, changes laws by name for a trial (`keep`, `dense`,
 `strain`, `most`...); a name that is no law is refused. The defaults are the ones the frames
 below were drawn with.
+
+## A correction after the first frames
+
+Under the film's look (`lanes-clouds`) the first frames showed three faults.
+
+- **A straight red line across the edge-on view.** It is the tidal tail of IC 2163, which is
+  straight and seen along its sheet from there. Its gas is thin (a twentieth of the median
+  density) but each of its clouds bore a third of a disk cloud's dust (`dense` 0.35) and glowed
+  as much for it, and settling drew them onto one sheet. No cloud was stretched or misplaced.
+  `dense` is 0.6 now and the glow follows the density too (`glowDense` 1, up to the median): the
+  tail is as faint as the web drew it.
+- **Too much glow, and a red wall from inside a disk.** `dustGlow` 0.14 to 0.10, `dustVolumeGlow`
+  back to 0.3, and a clump glows nothing within 0.75 kpc of the eye and whole from 6 kpc
+  (`glowFar`): from inside, the dark dust is what shows and the glow is the far side's.
+- **Arms as smooth concentric bands.** Not solved. One cloud in 33 is now a complex (`giants`
+  0.03): six times the size, fifty times the dust, 2.2 times longer than wide along a direction
+  of its own, with the usual hierarchy of sub-clumps inside. They fringe the arms with short
+  spurs and bring the first box of the measure from above back near the range, but the arms still
+  read as bands: the take's gas itself lies in smooth narrow ridges, and clouds that hold to the
+  matter inherit them. The web's lace was a procedural pattern. Laying that pattern over the
+  clouds as a modulation, held to the matter, is the next thing to try.
+
+After it, at `dustGlow` 0.10 the measures from above are 2.34, 2.81, 2.89 (two boxes just past
+the references' 2.69); at 0.14 they are 1.95, 2.10, 2.62, all inside, with a redder frame. Edge
+on: 0.82 and 1.12. The complexes cost: under the film's look a 4K frame takes 0.8 to 1.0 s from
+outside, 3.6 s over an arm at 0.3 kpc and 14.8 s inside IC 2163 (4.0 s at 1080p). The tables
+below are the first frames'.
 
 ## Amounts
 

@@ -5174,6 +5174,11 @@ enum Shaders {
             CloudClump g = cloudDrawn(iid, false, c, points, order, channel, lit);
             CloudSplat s = cloudSplat(g, c);
             if (c.pass.y > 0.5f) { s.f3.x *= c.frame.z; }
+            // Dust glows where stars heat it, by its gas's density, and what stands round the eye
+            // glows less: from inside a disk the dark dust is what shows.
+            uint entry = order[iid >> (2u * uint(c.pass.x))];
+            s.f3.x *= points[entry & 0xFFFFFFu].more.y
+                * smoothstep(0.125f * c.frame.w, c.frame.w, s.depth);
             float behind = 0.0f;
             if (s.box.x < s.box.z && s.depth > c.forward.w) {
                 behind = float(volumeBehind(u.viewProjection * float4(g.centre, 1.0f), u.inside, volume).x);
