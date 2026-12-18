@@ -11,19 +11,16 @@ import Testing
 /// and colour law (#506, #508, #511). The fixture's frames are held to Metal's once the Mac has
 /// written them.
 /// Whether the Mac has written Metal's frames of the fixture.
-private let metalWritten =
-    (try? SombreroFixture.load(from: CUDASombreroTests.folder)).map { fixture in
-        fixture.frames.allSatisfy { FileManager.default.fileExists(atPath: fixture.url($0.file).path) }
-    } ?? false
+private let metalWritten = (try? FlightFixture.load(from: CUDASombreroTests.folder))?.written ?? false
 private let waitingForMetal = Comment(
-    rawValue: "waiting for Metal's frames: \(SombreroFixture.command) on the Mac writes them")
+    rawValue: "waiting for Metal's frames: \(FlightFixture.command("sombrero")) on the Mac writes them")
 
 @Suite("CUDA engine, the Sombrero film")
 struct CUDASombreroTests {
     static let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .deletingLastPathComponent().appendingPathComponent("Fixtures/sombrero")
 
-    static func fixture() throws -> SombreroFixture { try SombreroFixture.load(from: folder) }
+    static func fixture() throws -> FlightFixture { try FlightFixture.load(from: folder) }
 
     static func look(_ change: (inout LookFile) -> Void = { _ in }) throws -> LookFile {
         let fixture = try fixture()
@@ -51,7 +48,7 @@ struct CUDASombreroTests {
         }
     }
 
-    static func flightStill(_ stills: CUDATakeStills, _ frame: SombreroFixture.Frame, rate: Int) throws
+    static func flightStill(_ stills: CUDATakeStills, _ frame: FlightFixture.Frame, rate: Int) throws
         -> [UInt8]
     {
         try withExtendedLifetime(stills) {
@@ -173,7 +170,7 @@ struct CUDASombreroTests {
         func picture(_ url: URL, at seconds: Double) throws -> [UInt8] {
             let stills = try Self.stills(try Self.look { $0.sky = nil }, flight: url, take: take)
             return try Self.flightStill(
-                stills, SombreroFixture.Frame(flight: "", seconds: seconds, file: "", what: ""), rate: 30)
+                stills, FlightFixture.Frame(flight: "", seconds: seconds, file: "", what: ""), rate: 30)
         }
         let eased = try flight(held: nil)
         let held = try flight(held: megayears[0])
@@ -257,7 +254,7 @@ struct CUDASombreroTests {
         #expect(abs(measure.meanA - measure.meanB) < tolerance.mean, "the exposure moved")
     }
 
-    static func frame(_ frame: SombreroFixture.Frame, of fixture: SombreroFixture) throws -> [UInt8] {
+    static func frame(_ frame: FlightFixture.Frame, of fixture: FlightFixture) throws -> [UInt8] {
         let work = Self.work()
         defer { try? FileManager.default.removeItem(at: work) }
         let stills = try Self.stills(try Self.look(), flight: fixture.flight(frame.flight, into: work))

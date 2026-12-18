@@ -126,15 +126,12 @@ public final class Renderer {
     public private(set) var globularsDrawn = 0
     /// What the gather pass draws in place of the particles' own, for the moment and the
     /// globulars they were made for.
-    private var drawnParticles: DrawnParticles?
-    private struct DrawnParticles {
+    private var drawnParticles: HeldDrawn?
+    private struct HeldDrawn {
         let moment: Int?
         let globulars: Int?
         let buffer: MTLBuffer
-        let count: Int
-        let groups: Int
-        let clusters: Int
-        let globularCount: Int
+        let drawn: DrawnParticles
     }
     private var youngGather: YoungGather?
     /// Why a frame asked for from inside was drawn without it, when it was.
@@ -880,7 +877,7 @@ public final class Renderer {
     /// What the frame draws in place of the particles' own, on the GPU: its moment's young groups
     /// and open clusters, and the take's globular clusters; nil when it draws none of them.
     /// A moment that cannot be had leaves the groups out, with `groupsFailure` saying why.
-    private func drawnResources() -> DrawnParticles? {
+    private func drawnResources() -> HeldDrawn? {
         guard let frame = inside else { return nil }
         let settings = frame.settings
         var moment: StarGroups.Moment?
@@ -906,18 +903,8 @@ public final class Renderer {
         {
             return held
         }
-        var entries = moment?.groups ?? []
-        var globularCount = 0
-        if globular {
-            // A particle drawn in its groups is drawn there and not as a cluster too: two
-            // entries for one particle would race in the gather pass.
-            let grouped = Set(entries.map(\.particle))
-            for cluster in globulars
-            where Int(cluster.particle) < drawnCount && !grouped.contains(cluster.particle) {
-                entries.append(cluster)
-                globularCount += 1
-            }
-        }
+        let drawn = DrawnParticles(moment: moment, globulars: globular ? globulars : [], count: drawnCount)
+        let entries = drawn.entries
         let length = max(entries.count, 1) * MemoryLayout<DrawnParticle>.stride
         // A new buffer for each moment: a frame still being drawn may read the last one.
         guard let buffer = device.makeBuffer(length: length, options: .storageModeShared) else {
@@ -928,10 +915,8 @@ public final class Renderer {
             guard let base = $0.baseAddress else { return }
             buffer.contents().copyMemory(from: base, byteCount: $0.count)
         }
-        let held = DrawnParticles(
-            moment: moment?.serial, globulars: globular ? globularSerial : nil, buffer: buffer,
-            count: entries.count, groups: (moment?.groups.count ?? 0) - (moment?.clusters ?? 0),
-            clusters: moment?.clusters ?? 0, globularCount: globularCount)
+        let held = HeldDrawn(
+            moment: moment?.serial, globulars: globular ? globularSerial : nil, buffer: buffer, drawn: drawn)
         drawnParticles = held
         return held
     }
@@ -939,14 +924,11 @@ public final class Renderer {
     /// The buffer of how many particles each particle stands for, the globular clusters' light
     /// in particles' (#591); nil when the frame draws none.
     private func standingResources(_ drawn: DrawnParticles) -> MTLBuffer? {
-        guard drawn.globularCount > 0 else { return nil }
+        guard drawn.globulars > 0 else { return nil }
         if let held = standing, held.globulars == globularSerial, held.count == drawnCount {
             return held.buffer
         }
-        var many = [Float](repeating: 1, count: max(drawnCount, 1))
-        for cluster in globulars where Int(cluster.particle) < drawnCount {
-            many[Int(cluster.particle)] = Globulars.standsFor(cluster)
-        }
+        let many = Globulars.standing(globulars, count: drawnCount)
         guard
             let buffer = many.withUnsafeBytes({
                 device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared)
@@ -1005,19 +987,20 @@ public final class Renderer {
         clustersDrawn = 0
         globularsDrawn = 0
         var many: MTLBuffer?
-        if within != nil, let drawn = drawnResources() {
+        if within != nil, let held = drawnResources() {
+            let drawn = held.drawn
             do {
                 if youngGather == nil { youngGather = try YoungGather(device: device) }
                 let copies = try youngGather?.encode(
                     positions: drawnPositions ?? positionBuffer, offset: positionOffset,
-                    smoothing: smoothingSource, luminosity: drawn.globularCount > 0 ? luminositySource : nil,
-                    count: drawnCount, drawn: drawn.buffer, drawnCount: drawn.count, into: buffer)
+                    smoothing: smoothingSource, luminosity: drawn.globulars > 0 ? luminositySource : nil,
+                    count: drawnCount, drawn: held.buffer, drawnCount: drawn.entries.count, into: buffer)
                 gatheredPositions = copies?.positions
                 gatheredSmoothing = copies?.smoothing
                 gatheredLuminosity = copies?.luminosity
                 groupsDrawn = drawn.groups
                 clustersDrawn = drawn.clusters
-                globularsDrawn = drawn.globularCount
+                globularsDrawn = drawn.globulars
                 many = standingResources(drawn)
             } catch {
                 groupsFailure = "\(error)"

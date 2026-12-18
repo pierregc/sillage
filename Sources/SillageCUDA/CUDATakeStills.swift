@@ -106,6 +106,13 @@ public final class CUDATakeStills: FrameStage {
     private let lengthsHeld: Double?
     /// What the last flight frame drawn took of the inside of a galaxy.
     public private(set) var lastFlightFrame: FlightFrame?
+    /// The take's young stars' groups (#589), for a flight with `starGroups`: given by whoever
+    /// knows where the take's `groups` folder is, as `TakeExport.groups`. Such a flight without
+    /// them is refused at its first frame.
+    public var groups: StarGroups? {
+        get { renderer.groups }
+        set { renderer.groups = newValue }
+    }
 
     /// What a flight's frame took of the inside of a galaxy, for the log.
     public struct FlightFrame: Sendable, Equatable {
@@ -160,6 +167,8 @@ public final class CUDATakeStills: FrameStage {
             laceTexels: laceTexels, screened: screen != nil)
         if let screen { try renderer.setScreen(screen) }
         renderer.largeSplatPixels = largeSplatPixels
+        // The globular clusters the flight asks for (#591), chosen as `TakeExport` chooses them.
+        renderer.globulars = Globulars.choose(take: take, inside: file?.inside)
         if self.framing.recording !== take.recording {
             renderer.luminosityNormalisation = ParticleAttributes.luminosityNormalisation(
                 formation: self.framing.particles.formation)

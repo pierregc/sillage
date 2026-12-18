@@ -66,9 +66,10 @@ public enum CUDAEngineCheck {
 
     /// What a frame whose reference Metal has not written yet says in place of its measure.
     public static let awaitingMetal = "no Metal reference yet: ./scripts/dev.sh fixtures on the Mac writes it"
-    /// The same for a frame of the Sombrero fixture.
-    public static let awaitingSombrero =
-        "no Metal reference yet: \(SombreroFixture.command) on the Mac writes it"
+    /// The same for a frame of a flight fixture (#513, #592).
+    public static func awaitingFixture(_ fixture: FlightFixture) -> String {
+        "no Metal reference yet: \(fixture.command) on the Mac writes it"
+    }
 
     /// Runs every comparison the engine can run here.
     public static func run(
@@ -109,15 +110,17 @@ public enum CUDAEngineCheck {
         } catch {
             items.append(Item(name: "inside", passed: false, detail: "\(error)"))
         }
-        // The Sombrero fixture beside it (#513); a frame Metal has not written yet says it waits.
-        let sombrero = fixtures.deletingLastPathComponent().appendingPathComponent("sombrero")
-        if let fixture = try? SombreroFixture.load(from: sombrero) {
+        // The flight fixtures beside it, the Sombrero film's (#513) and the inside of a galaxy's
+        // (#592); a frame Metal has not written yet says it waits.
+        for name in FlightFixture.names {
+            let folder = fixtures.deletingLastPathComponent().appendingPathComponent(name)
+            guard let fixture = try? FlightFixture.load(from: folder) else { continue }
             for frame in fixture.frames {
-                attempt("sombrero \(frame.file)") {
+                attempt("\(name) \(frame.file)") {
                     guard FileManager.default.fileExists(atPath: fixture.url(frame.file).path) else {
-                        return (true, awaitingSombrero)
+                        return (true, awaitingFixture(fixture))
                     }
-                    return try Self.sombrero(frame, of: fixture, context: context, threads: threads)
+                    return try Self.flightFixture(frame, of: fixture, context: context, threads: threads)
                 }
             }
         }
@@ -204,18 +207,19 @@ public enum CUDAEngineCheck {
             && measure.overEight <= tolerance.overEight && abs(measure.meanA - measure.meanB) < tolerance.mean
     }
 
-    /// A frame of the Sombrero fixture against Metal's, held as the inside frames are.
-    static func sombrero(
-        _ frame: SombreroFixture.Frame, of fixture: SombreroFixture, context: CUDAContext, threads: Int
+    /// A frame of a flight fixture against Metal's, held as the inside frames are.
+    static func flightFixture(
+        _ frame: FlightFixture.Frame, of fixture: FlightFixture, context: CUDAContext, threads: Int
     ) throws -> (Bool, String) {
         let work = FileManager.default.temporaryDirectory.appendingPathComponent(
-            "sombrero-check-\(UUID().uuidString)")
+            "\(fixture.name)-check-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: work) }
         let drawing = try CUDATakeStills(
             context: context, take: RecordingFile.read(from: fixture.url(fixture.take)),
             look: LookFile.decoded(from: Data(contentsOf: fixture.url(fixture.look))),
             capturedRate: fixture.framesPerSecond, width: fixture.width, height: fixture.height,
             flight: FlightFile.decoded(from: Data(contentsOf: fixture.flight(frame.flight, into: work))))
+        drawing.groups = try fixture.starGroups()
         let drawn = [UInt8](
             try drawing.flightStill(
                 atSeconds: frame.seconds, frame: fixture.index(frame),

@@ -383,6 +383,11 @@ do {
     let drawing = try CUDATakeStills(
         context: context, take: take, look: look, capturedRate: rate, width: width,
         height: height, framing: framing, flight: flight)
+    // The young stars' groups written beside the take (#589), for a flight that asks for them.
+    if flight?.inside?.starGroups == true {
+        drawing.groups = try StarGroups(
+            folder: StarGroups.folder(ofScene: takeURL.deletingLastPathComponent()))
+    }
     let framesPerSecond = integer("fps") ?? rate
     let threads = integer("threads") ?? ProcessInfo.processInfo.activeProcessorCount
     let out = URL(fileURLWithPath: outPath, isDirectory: true)

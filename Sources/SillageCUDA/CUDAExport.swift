@@ -256,6 +256,11 @@ public enum CUDAExport {
 
         let loaded = try RecordingFile.read(from: takeURL)
         let look = try look(option("look"), folder: folder, take: loaded)
+        // A flight that gathers its young stars in their groups (#589) draws those written beside
+        // the take, as the Mac's export does.
+        let groups =
+            flightFile?.inside?.starGroups == true
+            ? try StarGroups(folder: StarGroups.folder(ofScene: takeURL.deletingLastPathComponent())) : nil
         let asksOverlay =
             option("overlay") != nil || manager.fileExists(atPath: folder.overlay.path)
             || !(look.overlay?.isEmpty ?? true)
@@ -324,6 +329,7 @@ public enum CUDAExport {
                     height: height, framing: framing, laceTexels: laceTexels, flight: flightFile,
                     largeSplatPixels: largeSplats)
                 made.threads = threads
+                made.groups = groups
                 made.renderer.wholeSquares = flag("whole-squares")
                 made.phases = phases
                 stills = made

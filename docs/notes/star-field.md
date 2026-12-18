@@ -13,7 +13,8 @@ what it gives on the film's dive and on #588's skies beside Gaia's figures, and 
 - **One switch in a flight's `inside` block, off by default.** Metal draws it from a third library of the same
   text with `SILLAGE_STAR_FIELD` defined, only for a flight that asks for it; without it the film's eight dive
   views under both looks and two 4K stills of NGC 2207's look from outside are the same to the bit, and the
-  engine fixtures give what they gave before.
+  engine fixtures give what they gave before. The CUDA engine draws it too, halos included, since #592
+  ([the CUDA engine](cuda-engine.md)).
 - **Brightness**: each particle's brightest eight stars are drawn as the brightest of a population are, far apart
   from one particle to the next (the brightest of one particle a third of its share at the median and twelve
   times it in one in a hundred, a young particle's wider still); its fainter stars give most of their light back
@@ -164,9 +165,6 @@ The halo enlarges only the points of the stars past three times the cap, and the
 ## What stays open
 
 - **Pierre's eye** on the dive's views and the skies: the done-when's first line is his.
-- **CUDA (#592)**: the field's arithmetic is shared text and the CUDA engine compiles it (`kernel-check.sh`
-  passes, `InsideUniforms` is 304 bytes and `SplatUniforms` 496 on both sides, the volume's fields of #582 after the field's), but its rasteriser does not draw
-  the halo and nothing of it is checked against Metal on the CPU target. #592 ports the halo and adds a fixture.
 - **The dust** is still an orange stripe along the plane and a dark mask over IC 2163's bulge, the look's; #577.
 - **The faint grain** at 1:1 from inside an arm: finer and fainter but present; more stars a particle, or a
   coarser `starGlow`, trade it against the stars' crispness and the cost.

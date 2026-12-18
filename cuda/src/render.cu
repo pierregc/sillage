@@ -137,6 +137,8 @@ struct Massive {
     const float *smoothing;
     const float2 *traits;
     const float *rampKeys;
+    // How many particles each stands for in the point stars (#591); null for one each.
+    const float *many;
 };
 
 struct Tracers {
@@ -397,7 +399,7 @@ __global__ void galaxyFieldVertex(const BackgroundGalaxy *galaxies, Frame f, Ran
 __global__ void insideCount(Massive m, Frame f, uint *counts, uint3 span) {
     uint block = blockIdx.x * blockDim.x + threadIdx.x;
     insideCounted(block, m.positions, m.luminosity, m.component, f.u, m.galaxy, m.smoothing, m.formation, m.traits,
-                  nullptr, counts, span, f.column);
+                  m.many, counts, span, f.column);
 }
 
 __global__ void insideOffsets(uint *counts, uint3 span, uint *draw) {
@@ -408,13 +410,15 @@ __global__ void insideOffsets(uint *counts, uint3 span, uint *draw) {
 __global__ void insideFill(Massive m, Frame f, const uint *offsets, uint3 span, uint2 *list) {
     uint block = blockIdx.x * blockDim.x + threadIdx.x;
     insideFilled(block, m.positions, m.luminosity, m.component, f.u, m.galaxy, m.smoothing, m.formation, m.traits,
-                 nullptr, offsets, span, list, f.column);
+                 m.many, offsets, span, list, f.column);
 }
 
-// A pixel of a star's point: Metal's pointStarFragment, which discards past the star's box.
+// A pixel of a star's point: Metal's pointStarFragment, which discards past the star's box, with
+// the halo a real field gives a star past its cap (#590).
 static __device__ __forceinline__ void layStar(const Star &star, int x, int y, float2 coord,
                                                const Targets &targets) {
     float share = starShare(coord, star.half_streak, star.radius, star.pixel);
+    share += star.halo * starHaloShare(coord, star.half_streak, star.haloWidth, star.haloReach, star.pixel);
     if (share <= 0.0f) { return; }
     size_t pixel = size_t(y) * targets.width + size_t(x);
     half4 dust = targets.finishedDust[pixel];
@@ -435,7 +439,8 @@ __global__ void pointStarVertex(Massive m, Frame f, const uint2 *list, uint star
                           m.rampKeys, f.ramps, list, f.column);
     Square square;
     if (!pointSquare(star.position, star.pointSize, targets.width, targets.height, square)) { return; }
-    Band band = starBand(star.half_streak, star.radius, star.pixel, square, whole);
+    float radius = starRadius(star.radius, star.halo, star.haloWidth, star.haloReach);
+    Band band = starBand(star.half_streak, radius, star.pixel, square, whole);
     if (large.threshold > 0u && setAside(large, bandPixels(band, square), star)) { return; }
     for (int y = square.top; y < square.bottom; ++y) {
         int left, right;
@@ -598,7 +603,8 @@ __global__ void largeStars(const Star *stars, uint count, Targets targets, bool 
     Star star = stars[blockIdx.x];
     Square square;
     if (!pointSquare(star.position, star.pointSize, targets.width, targets.height, square)) { return; }
-    Band band = starBand(star.half_streak, star.radius, star.pixel, square, whole);
+    float radius = starRadius(star.radius, star.halo, star.haloWidth, star.haloReach);
+    Band band = starBand(star.half_streak, radius, star.pixel, square, whole);
     int top = square.bottom;
     int bottom = square.top;
     int widest = 0;
@@ -791,7 +797,8 @@ static sh::Massive massive(const sc_renderer *renderer) {
                        pointer<const metal::uint>(m.galaxy),
                        pointer<const float>(m.smoothing),
                        pointer<const metal::float2>(m.traits),
-                       pointer<const float>(m.ramp_keys)};
+                       pointer<const float>(m.ramp_keys),
+                       pointer<const float>(m.many)};
 }
 
 static sh::Tracers tracers(const sc_renderer *renderer) {
@@ -960,6 +967,9 @@ static sc_status drawStars(sc_renderer *renderer, const sh::Frame &frame) {
     renderer->starsListed = 0u;
     uint32_t count = renderer->hasMassive ? renderer->massive.count : 0u;
     if (count == 0u || frame.u.inside.starCount == 0u) { return SC_OK; }
+    if (frame.u.inside.manyStars > 0.0f && !renderer->massive.many) {
+        return fail(SC_INVALID_ARGUMENT, "point stars that stand for many particles, and no counts of them");
+    }
     uint32_t blocks = (count + starBlock - 1u) / starBlock;
     uint64_t wanted = uint64_t(count) * particleStarEntries;
     uint32_t entries = wanted < mostStarEntries ? uint32_t(wanted) : mostStarEntries;
@@ -1296,6 +1306,9 @@ sc_status sc_render_set_particles(sc_renderer *renderer, const sc_render_massive
                 return fail(SC_INVALID_ARGUMENT, "the %s do not hold %zu values of %zu bytes", held.name, count,
                             held.stride);
             }
+        }
+        if (massive->many && !holds(massive->many, 0u, count * 4u)) {
+            return fail(SC_INVALID_ARGUMENT, "the counts of particles each stands for do not hold %zu values", count);
         }
         renderer->massive = *massive;
     }

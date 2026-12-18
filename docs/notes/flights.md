@@ -207,7 +207,7 @@ adds nothing: on the photograph's framing a flight's frame is the export's withi
   `starBloom` (1) is the share of the point stars' light the bloom takes: the frame is resolved
   for the bloom once before the stars are drawn and once after. Nothing else in the frame
   blooms less, and a frame with no point stars, as every view from outside, is the same.
-- **A real field** (#590, Metal only, [star-field.md](star-field.md)): `"starField": true` draws each
+- **A real field** (#590, [star-field.md](star-field.md)): `"starField": true` draws each
   particle's brightest eight stars as a population's brightest are, far apart from one particle to the next
   (`starBright`), leaves `starGlow` (0.8) of its fainter stars' light in its glow, gives the light the cap takes
   from a star past `starHaloFrom` (3) times it back as a halo of at most `starHaloMost` (12) times its point
@@ -215,7 +215,7 @@ adds nothing: on the photograph's framing a flight's frame is the export's withi
   with red giants among the old (`starGiants`), through a camera balanced at `starWhiteK` (6000 K) at `starHue`
   (0.35) of a blackbody's strength, the look's palette tinting at `starTint` (0.1); the near particles' glow
   takes its population's colour too. Off, every frame is drawn as before, to the bit.
-- **Young stars in their groups** (#589, Metal only, [star-groups.md](star-groups.md)): `"starGroups": true` draws
+- **Young stars in their groups** (#589, [star-groups.md](star-groups.md)): `"starGroups": true` draws
   each young particle, its light and its point stars together, where the complex and the association it was born
   in stood, carried by the gas's mean flow, and its kernel `groupTight` (0.15) as long at birth: the run's warm gas
   scatters stars born together hundreds of parsecs apart in a few megayears, real ones stay in groups for tens.
@@ -224,7 +224,7 @@ adds nothing: on the photograph's framing a flight's frame is the export's withi
   `groups` folder, which `scripts/star-groups.py` writes; an export refuses a moment it does not hold. Every
   frame of the flight draws the young particles there, from far as from near, so nothing moves as the camera
   comes in. Off, every frame is drawn as before, to the bit.
-- **Globular and open clusters** (#591, Metal only, [star-clusters.md](star-clusters.md)): `"globulars": 300`
+- **Globular and open clusters** (#591, [star-clusters.md](star-clusters.md)): `"globulars": 300`
   draws 300 globular clusters round the galaxy with the most light and as many for their light round the others,
   on old bulge and outskirt particles chosen once so that they stand from the centre as the Milky Way's do, scaled
   by the disk, each a ball of `globularSize` parsecs (6, spread by a quarter of a dex) holding its part of
