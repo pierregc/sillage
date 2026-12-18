@@ -343,7 +343,8 @@ public final class CUDARenderer: FrameStyling {
         if !settings.plain, settings.dustClouds > 0 {
             throw CUDAError(
                 .invalidArgument,
-                "dustClouds: the dust clouds are drawn on the Mac for now (#586); leave them out for the grains' dust")
+                "dustClouds: the dust clouds are drawn on the Mac for now (#586); leave them out for the grains' dust"
+            )
         }
         var deep: Deep?
         if let inside, let camera, !settings.plain, particles == nil {

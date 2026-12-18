@@ -60,7 +60,8 @@
   "stretch": 0.23,
   "whitePoint": 3.5,
   "youngWidth": 12,
-  "dustClouds": 1
+  "dustClouds": 2.5,
+  "dustVolumeGlow": 0.12
  },
  "name": "ngc2207-visible-clouds",
  "palette": [

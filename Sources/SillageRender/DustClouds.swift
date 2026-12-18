@@ -80,12 +80,12 @@ public final class DustClouds: @unchecked Sendable {
         /// the share of a clump's dust that stays its own haze.
         public var ratio: Float = 0.5
         public var spread: Float = 0.9
-        public var uneven: Float = 0.6
-        public var turn: Float = 0.5
-        public var keep: Float = 0.5
+        public var uneven: Float = 0.9
+        public var turn: Float = 0.8
+        public var keep: Float = 0.25
         /// How far off its parent's axis a sub-clump is strewn, across it (in the parent's
         /// widths) and along it (in its lengths).
-        public var across: Float = 0.45
+        public var across: Float = 0.7
         public var jitter: Float = 0.15
         /// The deepest sub-clumps drawn, and the size in output pixels under which a clump is
         /// drawn whole.
@@ -95,9 +95,9 @@ public final class DustClouds: @unchecked Sendable {
         public var least: Float = 0.5
         /// The clumps' share of a cloud's dust at the median gas density, its rise per e-fold
         /// of density, and its bounds: thin gas is haze, dense gas is clouds.
-        public var clouds: Float = 0.6
+        public var clouds: Float = 0.7
         public var cloudsGas: Float = 0.15
-        public var cloudsLeast: Float = 0.1
+        public var cloudsLeast: Float = 0.25
         public var cloudsMost: Float = 0.9
         /// The haze's size against its cloud's, its height against its length, and how much it
         /// glows for its dust against a clump: the glow is the dense dust's.
@@ -106,7 +106,7 @@ public final class DustClouds: @unchecked Sendable {
         public var hazeGlow: Float = 0.25
         /// The power of the gas density, over its median, a cloud's dust goes as, and its
         /// bounds: thin gas, in the outer disk and in the tails, bears less dust for its mass.
-        public var dense: Float = 0.5
+        public var dense: Float = 0.35
         public var denseLeast: Float = 0.05
         public var denseMost: Float = 3
         /// The distances from the eye, in a clump's own spreads, between which it thins from
@@ -115,9 +115,9 @@ public final class DustClouds: @unchecked Sendable {
         public var cut: Float = 3
         /// How much of the flow's stretch a cloud's shape takes, its turning taken whole: at 1
         /// every cloud of an arm is combed along it.
-        public var strain: Float = 0.5
+        public var strain: Float = 0.4
         /// A sub-clump's width against its length, least and most, and its height.
-        public var wide: (least: Float, most: Float) = (0.4, 0.7)
+        public var wide: (least: Float, most: Float) = (0.25, 0.55)
         public var high: (least: Float, most: Float) = (0.3, 0.5)
         /// The share of the clouds that do not settle with the rest, and how far the highest of
         /// them stands against its gas's own height: the dust above a lane.
@@ -125,18 +125,18 @@ public final class DustClouds: @unchecked Sendable {
         public var lift: Float = 2.5
         /// The young stars round a cloud (`lit` of its record) between which its clumps go from
         /// dark to a whole HII region.
-        public var litFrom: Float = 0.6
-        public var litWhole: Float = 2.5
+        public var litFrom: Float = 0.3
+        public var litWhole: Float = 1.5
         /// The light a lit clump gives off in the HII regions' colour for a unit of its dust, at
         /// `nebulaWeb` 1.
-        public var nebula: Float = 0.15
+        public var nebula: Float = 0.05
         /// The most clumps a frame draws: past it every cloud is drawn a level less deep.
         public var most = 48_000_000
 
         public init() {}
 
         /// The laws a file may set, by name.
-        static let named: [(String, WritableKeyPath<Laws, Float>)] = [
+        nonisolated(unsafe) static let named: [(String, WritableKeyPath<Laws, Float>)] = [
             ("dust", \.dust), ("alpha", \.alpha), ("range", \.range), ("size", \.size),
             ("sizePower", \.sizePower), ("flat", \.flat), ("ratio", \.ratio), ("spread", \.spread),
             ("uneven", \.uneven), ("turn", \.turn), ("keep", \.keep), ("across", \.across),

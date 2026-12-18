@@ -11,6 +11,8 @@
 # every export, e.g. --preset 1080p for a quick check. SILLAGE_RENDER picks another binary.
 # VOLUME=1 draws the same views with the dust's volume along the view (#582): the two looks with
 # `dustVolume` beside this script.
+# CLOUDS=1 draws them with the dust clouds as well (#583): the two `-clouds` looks, and the scene's
+# `clouds/` written first by scripts/dust-clouds.py.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
@@ -23,6 +25,10 @@ VISIBLE="$HERE/visible.look.json"
 if [ -n "${VOLUME:-}" ]; then
     LANES="$HERE/lanes-volume.look.json"
     VISIBLE="$HERE/visible-volume.look.json"
+fi
+if [ -n "${CLOUDS:-}" ]; then
+    LANES="$HERE/lanes-clouds.look.json"
+    VISIBLE="$HERE/visible-clouds.look.json"
 fi
 mkdir -p "$OUT"
 

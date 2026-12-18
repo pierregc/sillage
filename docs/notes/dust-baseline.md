@@ -6,6 +6,7 @@ beside each step's result.
 
 The first step drawn again on them is the volume along the view that replaces the four slabs
 (#582, [the note](dust-volume.md)): `VOLUME=1` before `draw.sh` draws the views with it.
+`CLOUDS=1` draws them with the dust clouds born on the gas too (#583, [the note](dust-clouds.md)).
 
 ## The views, in one line
 

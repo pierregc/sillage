@@ -784,7 +784,9 @@ public final class Renderer {
             guard !moment.points.isEmpty else { return nil }
             if cloudPoints?.serial != moment.serial {
                 let length = moment.points.count * MemoryLayout<CloudPoint>.stride
-                guard let buffer = device.makeBuffer(bytes: moment.points, length: length, options: .storageModeShared)
+                guard
+                    let buffer = device.makeBuffer(
+                        bytes: moment.points, length: length, options: .storageModeShared)
                 else { throw RenderError.textureAllocation }
                 cloudPoints = (moment.serial, buffer)
             }
@@ -1219,7 +1221,8 @@ public final class Renderer {
                 // And where stars have just formed, the HII regions' colour from the same clumps.
                 if settings.dustGlow > 0 || settings.nebulaWeb > 0 {
                     var glow = SIMD4<Float>(settings.dustGlowColour, settings.dustGlow)
-                    var nebula = SIMD4<Float>(settings.nebulaColour, settings.nebulaWeb * (clouds?.laws.nebula ?? 0))
+                    var nebula = SIMD4<Float>(
+                        settings.nebulaColour, settings.nebulaWeb * (clouds?.laws.nebula ?? 0))
                     encoder.setFragmentBytes(&glow, length: MemoryLayout<SIMD4<Float>>.stride, index: 0)
                     encoder.setFragmentBytes(&nebula, length: MemoryLayout<SIMD4<Float>>.stride, index: 1)
                     bindVeil(encoder)

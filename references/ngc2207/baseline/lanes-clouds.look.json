@@ -11,7 +11,7 @@
   "brightness": 0.36,
   "bulgeWidth": 5.35,
   "dustClumps": 0.95,
-  "dustGlow": 0.27,
+  "dustGlow": 0.14,
   "dustGlowColour": [
    1,
    0.26,
@@ -60,7 +60,8 @@
   "stretch": 0.23,
   "whitePoint": 3.5,
   "youngWidth": 12,
-  "dustClouds": 1
+  "dustClouds": 2.5,
+  "dustVolumeGlow": 0.12
  },
  "name": "ngc2207-webb-lanes-clouds",
  "palette": [
