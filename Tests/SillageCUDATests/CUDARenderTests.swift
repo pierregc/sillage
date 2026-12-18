@@ -499,7 +499,7 @@ struct CUDARenderTests {
         var plain = Self.settings()
         plain.plain = true
         #expect(passes(plain) == [.plain])
-        #expect(FramePlan.Pass.allCases.count == 9)
+        #expect(FramePlan.Pass.allCases.count == 10)
         #expect(MemoryLayout<SplatUniforms>.stride == 192 && MemoryLayout<WebUniforms>.stride == 112)
     }
 

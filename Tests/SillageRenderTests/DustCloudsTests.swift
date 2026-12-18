@@ -1,7 +1,6 @@
 import Foundation
 import SillageCore
 import Testing
-import simd
 
 @testable import SillageRender
 
@@ -95,7 +94,8 @@ struct DustCloudsTests {
             #expect(first[index].normal.w == between[index].normal.w)
             #expect(first[index].normal.w == last[index].normal.w)
             let middle = (first[index].centre + last[index].centre) / 2
-            #expect(simd_length(simd_make_float3(between[index].centre - middle)) < 1e-3)
+            let gap = between[index].centre - middle
+            #expect((gap.x * gap.x + gap.y * gap.y + gap.z * gap.z).squareRoot() < 1e-3)
         }
         #expect(abs(between[0].centre.x - 1.25) < 1e-3 && abs(between[1].centre.y + 0.125) < 1e-3)
         #expect(first[0].normal.w != first[1].normal.w)
