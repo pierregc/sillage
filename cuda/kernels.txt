@@ -81,6 +81,11 @@ Shaders volumeDustVertex pending #586
 Shaders volumeWebVertex pending #586
 Shaders volumeFragment pending #586
 Shaders volumeFill pending #586
+Shaders cloudVertex pending #586
+Shaders cloudGlowVertex pending #586
+Shaders cloudDustFragment pending #586
+Shaders cloudGlowFragment pending #586
+Shaders cloudVolumeVertex pending #586
 Shaders skyVertex metal-only: the triangle that covers the frame, where CUDA launches skyFragment a pixel
 Shaders skyFragment cuda
 Shaders dustFragment cuda in splatVertex splatTracerVertex dustWebVertex dustWebTracerVertex

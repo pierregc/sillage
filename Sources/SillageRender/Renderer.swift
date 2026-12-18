@@ -87,6 +87,14 @@ public final class Renderer {
     /// Whether the last frame was drawn with the volume, and what its two images take.
     public private(set) var volumeDrawn = false
     public private(set) var volumeBytes = 0
+    /// The take's dust clouds (#583), which a look with `dustClouds` draws into the volume; set
+    /// by whoever knows the scene's folder.
+    public var clouds: DustClouds?
+    /// Why a frame that asked for the clouds was drawn without them, when it was.
+    public private(set) var cloudsFailure: String?
+    /// The clumps the last frame drew, 0 without clouds.
+    public private(set) var cloudsDrawn = 0
+    private var cloudPoints: (serial: Int, buffer: MTLBuffer)?
     /// Why a frame asked for from inside was drawn without it, when it was.
     public private(set) var insideFailure: String?
     /// The point stars the last frame drew, to the eight, once it has run.
@@ -742,6 +750,72 @@ public final class Renderer {
         return DustVolume.layers(look: settings.dustVolume, inside: frame?.settings)
     }
 
+    /// The dust a cloud is given for `dustClouds` 1: per particle drawn, as a grain's is.
+    private var cloudAmount: Float {
+        settings.dustClouds * 1_000_000 / Float(max(drawnCount + tracerCount, 1))
+    }
+
+    /// Throws when the look asks for clouds the frame's moment has none of, or for clouds with
+    /// no volume to draw them into.
+    public func checkClouds() throws {
+        guard settings.dustClouds > 0, !settings.plain, let clouds else { return }
+        guard settings.dustVolume > 0 else {
+            throw RenderError.unsupported("dustClouds without a dustVolume to draw them into")
+        }
+        _ = try clouds.moment(time: time, amount: cloudAmount)
+    }
+
+    /// The clouds of the frame's moment on the GPU and those `camera` sees; nil, with
+    /// `cloudsFailure` saying why, when the look asks for clouds that cannot be drawn.
+    private func cloudResources(camera: Camera) -> (
+        points: MTLBuffer, order: MTLBuffer, view: DustClouds.View, uniforms: CloudUniforms
+    )? {
+        guard cloudsFailure == nil else { return nil }
+        func fail(_ reason: String) {
+            cloudsFailure = reason
+            FileHandle.standardError.write(Data("dust clouds: not drawn, \(reason)\n".utf8))
+        }
+        guard let clouds else {
+            fail("the look asks for dustClouds and no clouds were given for the take")
+            return nil
+        }
+        do {
+            let moment = try clouds.moment(time: time, amount: cloudAmount)
+            guard !moment.points.isEmpty else { return nil }
+            if cloudPoints?.serial != moment.serial {
+                let length = moment.points.count * MemoryLayout<CloudPoint>.stride
+                guard
+                    let buffer = device.makeBuffer(
+                        bytes: moment.points, length: length, options: .storageModeShared)
+                else { throw RenderError.textureAllocation }
+                cloudPoints = (moment.serial, buffer)
+            }
+            let view = DustClouds.view(
+                moment.points, camera: camera, height: settings.height,
+                aspect: Float(settings.width) / Float(max(settings.height, 1)), laws: clouds.laws)
+            if ProcessInfo.processInfo.environment["SILLAGE_CLOUDS_LOG"] != nil {
+                FileHandle.standardError.write(
+                    Data(
+                        "dust clouds: \(view.order.count) of \(moment.points.count) in view, \(view.clumps) clumps, by level \(view.drawn)\n"
+                            .utf8))
+            }
+            guard !view.order.isEmpty, let points = cloudPoints?.buffer,
+                let order = device.makeBuffer(
+                    bytes: view.order, length: view.order.count * MemoryLayout<UInt32>.stride,
+                    options: .storageModeShared)
+            else { return nil }
+            return (
+                points, order, view,
+                CloudUniforms(
+                    camera: camera, width: settings.width, height: settings.height,
+                    scale: settings.supersample, laws: clouds.laws)
+            )
+        } catch {
+            fail("\(error)")
+            return nil
+        }
+    }
+
     private func noteVolumeFailure(_ reason: String) {
         guard volumeFailure == nil else { return }
         volumeFailure = reason
@@ -780,12 +854,15 @@ public final class Renderer {
             }
         }
         volumeDrawn = volume != nil
+        // The dust clouds (#583): the moment's, and those this camera sees.
+        let clouded = volume != nil && settings.dustClouds > 0 ? cloudResources(camera: camera) : nil
+        cloudsDrawn = clouded?.view.clumps ?? 0
         let counted = deep != nil && (within?.settings.neighbours ?? 0) > 0 ? kindCounts() : nil
         let column = counted ?? columnDensity
         // Its own pipelines, so a look without the web draws what it always drew.
         let wide = (settings.width * settings.supersample, settings.height * settings.supersample)
         let web =
-            FramePlan.drawsWeb(settings, stages: stages)
+            FramePlan.drawsWeb(settings, stages: stages) && clouded == nil
             ? (deep == nil
                 ? webResources()
                 : deep?.webPass(
@@ -796,7 +873,7 @@ public final class Renderer {
             settings: settings, camera: camera, time: time, drawnCount: drawnCount,
             tracerCount: tracerCount, luminosityNormalisation: luminosityNormalisation,
             mapped: palette.mapped, laceScale: web?.scale, stages: stages, first: first,
-            counted: counted != nil, volume: volume != nil)
+            counted: counted != nil, volume: volume != nil, clouds: clouded != nil)
         if first { drawn = plan }
         let parts = split(particles ?? 0..<(drawnCount + tracerCount))
         let traced =
@@ -1089,7 +1166,25 @@ public final class Renderer {
                         vertexCount: parts.massive.count, instanceCount: DustVolume.copies)
                 }
                 // The grains the frame's own passes lay in its dust target, each in its layers.
-                if web != nil, var webUniforms = webbed {
+                if let clouded {
+                    // Under the clouds the grains lay none: the clumps, a level at a time.
+                    var cloud = clouded.uniforms
+                    encoder.setRenderPipelineState(pipelines.clouds)
+                    encoder.setVertexBuffer(clouded.points, offset: 0, index: 28)
+                    encoder.setVertexBuffer(clouded.order, offset: 0, index: 29)
+                    func lay(level: Int, haze: Bool, clouds: Int) {
+                        guard clouds > 0 else { return }
+                        cloud.pass = SIMD4(Float(level), haze ? 1 : 0, grid.x, grid.y)
+                        encoder.setVertexBytes(&cloud, length: MemoryLayout<CloudUniforms>.stride, index: 27)
+                        encoder.drawPrimitives(
+                            type: .point, vertexStart: 0, vertexCount: clouds << (2 * level),
+                            instanceCount: DustVolume.copies)
+                    }
+                    lay(level: 0, haze: true, clouds: clouded.view.order.count)
+                    for (level, clouds) in clouded.view.laid.enumerated() {
+                        lay(level: level, haze: false, clouds: clouds)
+                    }
+                } else if web != nil, var webUniforms = webbed {
                     encoder.setVertexBytes(&webUniforms, length: webLength, index: 13)
                     lay(pipelines.web)
                 } else {
@@ -1097,6 +1192,45 @@ public final class Renderer {
                 }
                 encoder.endEncoding()
                 deep.encodeFill(volume, into: buffer)
+
+            case .clouds:
+                guard let volume, let pipelines = deep?.volume, let clouded, let encoder = frameEncoder()
+                else { continue }
+                var cloud = clouded.uniforms
+                encoder.setVertexBuffer(clouded.points, offset: 0, index: 28)
+                encoder.setVertexBuffer(clouded.order, offset: 0, index: 29)
+                // The haze first and the smallest clumps last: the faintest sums while the dust
+                // target's half floats are finest.
+                func drawClouds(_ pipeline: MTLRenderPipelineState) {
+                    encoder.setRenderPipelineState(pipeline)
+                    func draw(level: Int, haze: Bool, clouds: Int) {
+                        guard clouds > 0 else { return }
+                        cloud.pass = SIMD4(Float(level), haze ? 1 : 0, 0, 0)
+                        encoder.setVertexBytes(&cloud, length: MemoryLayout<CloudUniforms>.stride, index: 27)
+                        encoder.drawPrimitives(
+                            type: .triangleStrip, vertexStart: 0, vertexCount: 4,
+                            instanceCount: clouds << (2 * level))
+                    }
+                    draw(level: 0, haze: true, clouds: clouded.view.order.count)
+                    for (level, clouds) in clouded.view.drawn.enumerated() {
+                        draw(level: level, haze: false, clouds: clouds)
+                    }
+                }
+                drawClouds(pipelines.cloudDust)
+                // Their glow from the same clumps, each through the dust in front of it.
+                // And where stars have just formed, the HII regions' colour from the same clumps.
+                if settings.dustGlow > 0 || settings.nebulaWeb > 0 {
+                    var glow = SIMD4<Float>(settings.dustGlowColour, settings.dustGlow)
+                    var nebula = SIMD4<Float>(
+                        settings.nebulaColour, settings.nebulaWeb * (clouds?.laws.nebula ?? 0))
+                    encoder.setFragmentBytes(&glow, length: MemoryLayout<SIMD4<Float>>.stride, index: 0)
+                    encoder.setFragmentBytes(&nebula, length: MemoryLayout<SIMD4<Float>>.stride, index: 1)
+                    bindVeil(encoder)
+                    encoder.setVertexBytes(&uniforms, length: uniformsLength, index: 4)
+                    bindDeep(encoder, uniforms)
+                    encoder.setVertexTexture(volume.filled, index: 1)
+                    drawClouds(pipelines.cloudGlow)
+                }
 
             case .starfield:
                 if let backgroundGalaxyBuffer, let encoder = frameEncoder() {

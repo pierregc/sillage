@@ -433,6 +433,14 @@ moves through the matter, and no frame is drawn twice to cross-fade two stacks o
 `dustVolume`, 0 to keep the slabs whatever the look says. 0, the default, draws the same bytes
 as before. Metal only for now (#582, [the note](notes/dust-volume.md)).
 
+`look.dustClouds` (0, off) draws the dust as clouds born on the take's gas, in the volume and in
+place of the flat web's lace, clumps and spurs; it needs `dustVolume`. Its value scales their
+dust, 1 being the same gas's amount as the cloud spike's. The clouds are read from
+`<scene>/clouds/`, written once by `uv run --with numpy --with scipy scripts/dust-clouds.py
+<scene> --myr 380:460` (or `--frames`, `--all`) for the stored frames the export crosses; the
+export says so when they are missing. Metal only for now (#583,
+[the note](notes/dust-clouds.md)).
+
 A scene's palette can be chosen on its own: `look <scene> --palette auto` scores a fixed
 number of palettes drawn from the scene's seed and puts the best in `look.json`, promoted as
 above, so the same scene always gets the same palette. `--palette <family>` does the same inside

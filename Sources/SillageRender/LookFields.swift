@@ -78,6 +78,10 @@ public enum LookFields {
             "dustVolumeGlow",
             "under dustVolume, the share of the dust in front that dims the dust's glow, 0 to 1"
         ),
+        (
+            "dustClouds",
+            "under dustVolume, the gas's dust drawn as clouds carried by its flow, in place of the grains' dust and the web: 1 the amount they were set at, 0 none; needs scripts/dust-clouds.py (Mac only)"
+        ),
         ("glint", "light kept by the compact bright minority: 1 as sampled, 0 ordinary stars"),
         ("starSize", "size of the field and point stars"),
         ("bloomIntensity", "bloom strength"),

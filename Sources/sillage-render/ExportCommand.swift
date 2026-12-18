@@ -91,6 +91,11 @@ func exportStage(_ folder: SceneFolder, options: [String], reporter: StageReport
     let export = try TakeExport(
         take: loaded, look: look, capturedRate: capturedRate, framing: framing, track: speed?.track,
         flight: flight)
+    // A look with dust clouds (#583) draws those written beside the take.
+    if look.look.dustClouds > 0 {
+        export.clouds = try DustClouds(
+            folder: DustClouds.folder(ofScene: takeURL.deletingLastPathComponent()))
+    }
     let flightName = flightURL.map {
         $0.lastPathComponent.replacingOccurrences(of: ".\(FlightFile.fileExtension)", with: "")
     }
@@ -134,6 +139,9 @@ func exportStage(_ folder: SceneFolder, options: [String], reporter: StageReport
             print(String(format: "key        %@  %.0f ms", url.path, key.milliseconds))
         }
         if let inside = export.inside { print("inside     \(inside.summary)") }
+        if export.mostClumps > 0 {
+            print(String(format: "clouds     up to %.1f M clumps a render", Double(export.mostClumps) / 1e6))
+        }
         if let exposure = export.exposure { print("exposure   \(exposure.summary)") }
         print(String(format: "flight     keys drawn in %.1f s", Date().timeIntervalSince(started)))
         return 0

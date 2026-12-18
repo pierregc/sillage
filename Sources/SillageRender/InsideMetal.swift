@@ -79,6 +79,11 @@ struct InsidePass {
         let dust: MTLRenderPipelineState
         let web: MTLRenderPipelineState
         let fill: MTLComputePipelineState
+        /// The dust clouds (#583): their clumps laid in the layers, their columns into the
+        /// frame's dust and their glow into its light.
+        let clouds: MTLRenderPipelineState
+        let cloudDust: MTLRenderPipelineState
+        let cloudGlow: MTLRenderPipelineState
     }
 
     /// The dust the grains lay, a layer of view depth a slice, and the dust in front of each
@@ -172,7 +177,9 @@ struct InsidePass {
             }
             self.volume = VolumePipelines(
                 dust: try laying("volumeDustVertex"), web: try laying("volumeWebVertex"),
-                fill: try compute("volumeFill"))
+                fill: try compute("volumeFill"), clouds: try laying("cloudVolumeVertex"),
+                cloudDust: try additive("cloudVertex", "cloudDustFragment", writing: 1),
+                cloudGlow: try additive("cloudGlowVertex", "cloudGlowFragment", writing: 0))
         } else {
             self.volume = nil
         }

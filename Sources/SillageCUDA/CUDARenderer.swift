@@ -340,6 +340,12 @@ public final class CUDARenderer: FrameStyling {
                 "dustVolume: the dust's volume is drawn on the Mac for now (#586); leave it out for the four slabs"
             )
         }
+        if !settings.plain, settings.dustClouds > 0 {
+            throw CUDAError(
+                .invalidArgument,
+                "dustClouds: the dust clouds are drawn on the Mac for now (#586); leave them out for the grains' dust"
+            )
+        }
         var deep: Deep?
         if let inside, let camera, !settings.plain, particles == nil {
             deep = Deep(frame: inside, camera: camera, next: next)
@@ -364,8 +370,8 @@ public final class CUDARenderer: FrameStyling {
                 try draw(SC_RENDER_COLUMN, pass, plan, everything, threads, deep)
             case .webCarrier:
                 if apart == 1 { try draw(SC_RENDER_WEB_CARRIER, pass, plan, parts, threads, deep) }
-            case .volume:
-                // Metal's for now (#582): this engine's plan never asks for it (#586).
+            case .volume, .clouds:
+                // Metal's for now (#582, #583): this engine's plan never asks for them (#586).
                 break
             case .starfield:
                 try draw(SC_RENDER_STARFIELD, pass, plan, (0..<0, 0..<0), 1, deep)

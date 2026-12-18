@@ -65,6 +65,9 @@ public struct FramePlan: Sendable {
         /// The dust's volume along the view (#582): the grains the dust passes lay, each in the
         /// layers of view depth its kernel spans, summed front to back for the stars to read.
         case volume
+        /// The dust clouds (#583), in place of the grains' dust and of the web: each clump's
+        /// column into the dust, then its glow through the dust now finished.
+        case clouds
         /// The field stars, behind everything and dimmed by nothing.
         case starfield
         /// The grains' dust, each into its depth slab.
@@ -136,7 +139,7 @@ public struct FramePlan: Sendable {
         settings: RenderSettings, camera: Camera, time: Float, drawnCount: Int, tracerCount: Int,
         luminosityNormalisation: Float, mapped: Bool, laceScale: Float?,
         stages: ClosedRange<UInt32> = 0...1, first: Bool = true, counted: Bool = false,
-        volume: Bool = false
+        volume: Bool = false, clouds: Bool = false
     ) {
         let scale = settings.supersample
         let aspect = Float(settings.width) / Float(settings.height)
@@ -208,7 +211,9 @@ public struct FramePlan: Sendable {
             dustWidth: settings.dustWidth)
 
         // Its own passes, so a look without the web draws what it always drew.
-        let webbed = Self.drawsWeb(settings, stages: stages) && laceScale != nil
+        // Nor under the clouds, which stand in its place (#583).
+        let clouded = clouds && volume
+        let webbed = Self.drawsWeb(settings, stages: stages) && laceScale != nil && !clouded
         if webbed {
             let forward = simd_normalize(camera.target - camera.eye)
             let right = simd_normalize(simd_cross(forward, camera.up))
@@ -240,7 +245,9 @@ public struct FramePlan: Sendable {
         // The dust first, so that its opacity is standing in its target when the stars are
         // drawn and read it back.
         for stage in stages {
-            if stage == 0 {
+            if stage == 0, clouded {
+                passes.append(.clouds)
+            } else if stage == 0 {
                 passes.append(webbed ? .paintedDust : .dust)
                 // Once per pixel, before any star reads the dust back.
                 if webbed { passes.append(.webResolve) }
