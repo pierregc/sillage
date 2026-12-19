@@ -91,7 +91,12 @@ struct CUDAGalaxyInsideTests {
         print(
             "CUDAINSIDE \(stills.renderer.groupsDrawn) young particles in their groups,"
                 + " \(stills.renderer.clustersDrawn) in open clusters")
-        let without = try Self.picture(Self.stills(Self.flight(into: work) { $0.starGroups = false }), 0)
+        let without = try Self.picture(
+            Self.stills(
+                Self.flight(into: work) {
+                    $0.starGroups = false
+                    $0.openClusters = 0
+                }), 0)
         let unclustered = try Self.picture(Self.stills(Self.flight(into: work) { $0.openClusters = 0 }), 0)
         print("CUDAINSIDE the groups change \(Self.changed(with, without)) of \(with.count) values")
         #expect(Self.changed(with, without) > with.count / 50, "the groups change too little")
