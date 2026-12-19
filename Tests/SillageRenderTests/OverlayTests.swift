@@ -166,6 +166,29 @@ struct OverlayTests {
         #expect(cut.captions.isEmpty)
     }
 
+    /// Cues show at their seconds (#593), a subtitle under the first, and a story's caption due
+    /// during one waits for it as it would for the title.
+    @Test func cuesShowAtTheirSecondsAndACaptionGivesWay() {
+        let cues = [
+            Overlay.Cue(at: 2, text: "Simulated: gravity", subtitle: "Drawn from it: the clouds", seconds: 3),
+            Overlay.Cue(at: 13, text: "An open cluster"),
+        ]
+        let planned = plan(Overlay(captions: [:], cues: cues), events: [.passage: 75])
+        #expect(planned.frames[20].isEmpty)
+        #expect(planned.frames[30].lines.map(\.text) == ["Simulated: gravity", "Drawn from it: the clouds"])
+        #expect(planned.frames[30].lines.first?.alpha == planned.frames[45].lines.first?.alpha)
+        #expect(planned.frames[69].isEmpty)
+        #expect(planned.frames[140].lines.map(\.text) == ["An open cluster"])
+        // The pass, due at 6.5 s, waits for the first cue to end at 6.7 s and a gap.
+        #expect(planned.captions.map(\.event) == [.passage])
+        #expect(planned.captions.map(\.frame) == [72])
+        #expect(planned.notes.isEmpty)
+        let crowded = plan(Overlay(cues: [Overlay.Cue(at: 2, text: "a"), Overlay.Cue(at: 3, text: "b")]))
+        #expect(crowded.frames[40].lines.map(\.text) == ["a", "b"])
+        #expect(crowded.notes == ["the cue at 3.0 s overlaps the title or another cue"])
+        #expect(!Overlay(cues: []).isEmpty)
+    }
+
     // MARK: The clock
 
     /// Through a video whose pace changes, holds still and speeds up, the clock reads the take's
@@ -462,11 +485,13 @@ struct OverlayTests {
         look.overlay = Overlay(
             title: Overlay.Title(text: "Two galaxies"),
             clock: Overlay.Clock(origin: .passage, corner: .topRight),
-            scale: Overlay.Scale(unit: .kiloparsecs), captions: ["merger": ""], size: 1.2)
+            scale: Overlay.Scale(unit: .kiloparsecs), captions: ["merger": ""],
+            cues: [Overlay.Cue(at: 4, text: "An arm", subtitle: "from inside", seconds: 5)], size: 1.2)
         #expect(try LookFile.decoded(from: look.encoded()) == look)
         for json in [
             #"{"clock": {"form": "passage"}}"#, #"{"captions": {"collision": "Boom"}}"#,
             #"{"scale": {"corner": "middle"}}"#, #"{"subtitle": "x"}"#,
+            #"{"cues": [{"at": 2, "text": "x", "when": 3}]}"#, #"{"cues": [{"text": "x"}]}"#,
         ] {
             #expect(throws: DecodingError.self) { try Overlay.decoded(from: Data(json.utf8)) }
         }

@@ -14,6 +14,9 @@
 #
 #   SKY_LOOKS=-proof references/milky-way/inside/draw.sh <calm> <NGC 2207> <out dir> \
 #     --inside '{"starField": true, "starGroups": true, "globulars": 300, "openClusters": 0.5}'
+#
+# SKY_LOOKS=-volume takes the same looks without the clouds, which a whole sky cannot hold yet: each face
+# draws its own (docs/notes/inside-proof.md).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CALM="${1:?calm scene}"; PAIR="${2:?NGC 2207 scene}"; OUT="${3:?out dir}"; shift 3
@@ -31,6 +34,8 @@ places=(
 for place in "${places[@]}"; do
   IFS='|' read -r name scene myr galaxy radius azimuth what <<<"$place"
   for look in visible stars; do
+    # SKY_RESUME=1 keeps the skies a stopped run already finished.
+    if [ -n "${SKY_RESUME:-}" ] && [ -f "$OUT/$name-$look.png" ]; then continue; fi
     "${P[@]}" draw "$scene" --myr "$myr" --galaxy "$galaxy" --radius "$radius" --azimuth "$azimuth" \
       --look "$HERE/$look${SKY_LOOKS:-}.look.json" --label "$name, $look" --what "$what;" --out "$OUT/$name-$look.png" "$@"
   done

@@ -265,6 +265,25 @@ public struct OverlayPlan: Sendable {
                     text, subtitle: subtitle.isEmpty ? nil : subtitle, alpha: alpha)
             }
         }
+        // The cues where they are asked (#593): a story's caption gives way to them as to the
+        // title, and two that overlap are both drawn, with a line in the log.
+        for cue in overlay.cues ?? [] {
+            let hold = max(cue.seconds ?? Self.captionHold, 0)
+            let window = cue.at...(cue.at + Self.captionIn + hold + Self.captionOut)
+            if busy.contains(where: { $0.overlaps(window) }) {
+                notes.append("the cue at \(cue.at) s overlaps the title or another cue")
+            }
+            busy.append(window)
+            for index in frames.indices {
+                let alpha = fade(index, start: cue.at, in: Self.captionIn, hold: hold, out: Self.captionOut)
+                guard alpha > 0 else { continue }
+                if let subtitle = cue.subtitle {
+                    frames[index].lines += layout.title(cue.text, subtitle: subtitle, alpha: alpha)
+                } else {
+                    frames[index].lines.append(layout.caption(cue.text, alpha: alpha))
+                }
+            }
+        }
         var windows: [(event: OverlayEvent, text: String, window: ClosedRange<Double>)] = []
         for caption in wanted {
             func clashes(_ start: Double) -> [ClosedRange<Double>] {
