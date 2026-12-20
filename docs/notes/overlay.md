@@ -81,6 +81,17 @@ passage, the merger, the tails, the return, the approach), a caption that would 
 or one already placed waits for it to go if that takes 1.5 s at most, and is left out otherwise.
 The title holds for less, two seconds at the least, to let the first passage's caption in.
 
+Cues (#593) are words a flight's overlay file sets at given seconds rather than at the story's
+events: in the title's place and its size when they have a subtitle, a caption's otherwise, faded
+in and out as a caption is and held `seconds`. They are placed before the captions, which wait for
+them as for the title; two cues that overlap are both drawn, and the log says so, since a cue is
+asked where it shows and moving it would put the words off the picture they name.
+
+A flight drawn in pieces lays its words out over the whole flight's video and gives each piece its
+share, since a flight is one film whose seconds the cues name: a piece started at 16 s would
+otherwise bring the clock and the scale in again, and its speed's held step with them. A take's clip
+cut with `--start` is a video of its own and keeps its title at its start.
+
 ## The clock
 
 It reads the take's time at the captured position each frame shows, so it follows any change of

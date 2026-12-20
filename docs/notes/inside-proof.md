@@ -164,4 +164,23 @@ the clusters), each when the picture shows it.
 
 ## What gives the drawing away
 
-*(written once the 4K is drawn)*
+In the order the eye finds it, in the dive and then in the skies. Each is a ticket, or a limit Sillage
+keeps and why.
+
+| what | where | ticket |
+| --- | --- | --- |
+| The arm's dust from afar is smooth bands, not the photograph's lace | dive, 0 to 13 s | #604 |
+| Inside the arm, a pink fog of rounded puffs: the young stars sit in it rather than in the cavities they would have cleared, and its colours are a family of pinks | dive, 15 to 30 s | #585, #604 |
+| The globular is a faint ball of sand with no bright core and no giants, and it melts into the frame nearer than 300 pc | dive, 36 to 56 s | #609 |
+| The clouds differ from one view to the next: a whole sky from inside an arm shows its cube and loses its band | `calm-arm`, `ngc2207-arm` | #608 |
+| The HII regions nearest the eye are stretched into streaks along the gas's flow | the skies' nadir; the dive without `nebulaStretch` 0 | #585 |
+| Time runs for thirty million years on the stored frames written for it; through a passage or a merger the clouds are not tried | dive, 56 to 86 s | #584 |
+| The clouds are drawn on the Mac only, so the dive cannot be drawn on a rented GPU, and Linux draws no words | | #586, `docs/notes/overlay.md` |
+
+Kept as limits:
+
+- **The young stars' clustering figures go the wrong way** on every sky (`cluster_blue_4`,
+  `blue_over_glow`). #590's note found them swinging by several tolerances between settings that change
+  nothing in how stars group; by eye the groups read. They rank, they do not judge.
+- **Looking up from the disk the sky is black** but for faint stars and the globular, for ten seconds of the
+  dive (35 to 46 s). A galaxy's halo is that dark; the dive keeps it to say where the globular stands.

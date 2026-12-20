@@ -363,6 +363,24 @@ public struct OverlayPlan: Sendable {
         self.notes = notes
     }
 
+    private init(frames: [OverlayFrame], captions: [(event: OverlayEvent, frame: Int)], notes: [String]) {
+        self.frames = frames
+        self.captions = captions
+        self.notes = notes
+    }
+
+    /// The frames `range` of this plan, counted from the first of them: a piece of a video wears
+    /// the words the whole video wears there (#593).
+    public func frames(_ range: Range<Int>) -> OverlayPlan {
+        let range = range.clamped(to: frames.indices)
+        return OverlayPlan(
+            frames: Array(frames[range]),
+            captions: captions.filter { range.contains($0.frame) }.map {
+                ($0.event, $0.frame - range.lowerBound)
+            },
+            notes: notes)
+    }
+
     /// Smooth in and out between 0 and 1.
     static func ease(_ t: Double) -> Double {
         let x = min(max(t, 0), 1)

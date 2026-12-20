@@ -753,6 +753,10 @@ asks for none draws the frames it always drew:
   waits for it or goes, as for the title, and two cues that overlap are both drawn, with a line in
   the log.
 
+A flight drawn in pieces (`--start`, `--duration`) wears in each the words the whole flight's video
+wears there, its fades, cues and speed included, so the pieces join; a take's clip cut with `--start`
+keeps its own words, its title at its start.
+
 `--overlay` takes `all`, a list of elements (`speed` is the scale bar with the speed), or a file. Otherwise the scene's `overlay.json` is
 used, and otherwise the look's `overlay` field; `--no-overlay` draws none. The full pass of a
 hires draws the scene's overlay into its videos through the same code. The file:
