@@ -312,6 +312,39 @@ extension ExportTests {
         }
     }
 
+    /// A flight drawn in pieces wears in each the words the whole flight's video wears there,
+    /// cues, fades and speed held as they were, so the pieces join (#593); a take's clip keeps
+    /// its own words, its title at its start.
+    @Test func aPieceOfAFlightWearsTheWholeFlightsWords() throws {
+        let loaded = try take(frames: 12, interval: 3)
+        let megayears = TimeTrack.megayears(of: loaded.recording)
+        let flight = FlightFile(keys: [
+            .init(at: 0, myr: megayears[0], eye: .world(SIMD3(0, -60, 20)), aim: .world(.zero)),
+            .init(at: 1.1, myr: megayears[11], eye: .world(SIMD3(0, 60, 20))),
+        ])
+        let words =
+            #"{"clock": {}, "scale": {"speed": true}, "title": {"text": "Title"}, "#
+            + #""cues": [{"at": 0.5, "text": "A cue", "subtitle": "below", "seconds": 0.2}]}"#
+        let overlay = OverlayRequest(overlay: try JSONDecoder().decode(Overlay.self, from: Data(words.utf8)))
+        func plans(_ export: TakeExport) throws -> (whole: OverlayPlan, piece: OverlayPlan) {
+            export.overlay = overlay
+            let whole = export.videoFrames(framesPerSecond: 10, start: 0, duration: nil)
+            let piece = export.videoFrames(framesPerSecond: 10, start: 0.5, duration: nil)
+            return (
+                try #require(try export.overlayPlan(at: whole, framesPerSecond: 10, width: 64, height: 36)),
+                try #require(
+                    try export.overlayPlan(at: piece, framesPerSecond: 10, width: 64, height: 36, start: 0.5))
+            )
+        }
+        let flown = try plans(TakeExport(take: loaded, look: autoLook, capturedRate: 10, flight: flight))
+        #expect(flown.whole.frames.count == 12 && flown.piece.frames.count == 7)
+        #expect(flown.piece.frames == Array(flown.whole.frames[5...]))
+        #expect(flown.piece.frames[2].lines.contains { $0.text == "A cue" })
+        let clip = try plans(TakeExport(take: loaded, look: autoLook, capturedRate: 10))
+        #expect(clip.piece.frames[0] != clip.whole.frames[5])
+        #expect(clip.piece.frames[0].lines.allSatisfy { $0.text != "Title" })
+    }
+
     /// A flight that opens on look keys draws there what the export draws without one, the
     /// look's own camera moving as it does, and then leaves it.
     @Test func aFlightOnLookKeysDrawsThePlainExport() throws {

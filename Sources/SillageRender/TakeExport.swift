@@ -263,7 +263,8 @@ public final class TakeExport {
         let wanted = videoFrames(framesPerSecond: framesPerSecond, start: start, duration: duration)
         let renderer = try makeRenderer(width: width, height: height)
         let cameras = try makeCameras(width: width, height: height)
-        let plan = try overlayPlan(at: wanted, framesPerSecond: framesPerSecond, width: width, height: height)
+        let plan = try overlayPlan(
+            at: wanted, framesPerSecond: framesPerSecond, width: width, height: height, start: start)
         let painter = OverlayPainter()
         let scale = try measureExposure(wanted, width: width, height: height)
         let trims = try measureTrims(cameras, exposure: scale, width: width, height: height)
@@ -299,15 +300,25 @@ public final class TakeExport {
     }
 
     /// The overlay of a video showing `positions`, laid out for every frame before the first is
-    /// drawn; nil when none is asked.
-    public func overlayPlan(at frames: [TimeTrack.Frame], framesPerSecond: Int, width: Int, height: Int)
-        throws -> OverlayPlan?
-    {
+    /// drawn; nil when none is asked. A flight is one film: a piece of it drawn from `start`
+    /// wears the words the whole flight's video wears there, the fades, the cues and the speed
+    /// held as they were, so pieces drawn apart join (#593). A take's clip keeps its own words.
+    public func overlayPlan(
+        at frames: [TimeTrack.Frame], framesPerSecond: Int, width: Int, height: Int, start: Double = 0
+    ) throws -> OverlayPlan? {
         guard let overlay, !overlay.overlay.isEmpty else { return nil }
         let cameras = try makeCameras(width: width, height: height)
-        return OverlayPlan(
-            overlay, take: framing, positions: frames.map(\.captured), framesPerSecond: framesPerSecond,
-            cameras: frames.map { cameras.shot(at: $0).camera }, width: width, height: height)
+        var laid = frames
+        var first = 0
+        if case .flight = cameras, start > 0 {
+            let whole = videoFrames(framesPerSecond: framesPerSecond, start: 0, duration: nil)
+            let skipped = Int((start * Double(framesPerSecond)).rounded())
+            if skipped + frames.count <= whole.count { (laid, first) = (whole, skipped) }
+        }
+        let plan = OverlayPlan(
+            overlay, take: framing, positions: laid.map(\.captured), framesPerSecond: framesPerSecond,
+            cameras: laid.map { cameras.shot(at: $0).camera }, width: width, height: height)
+        return laid.count == frames.count ? plan : plan.frames(first..<(first + frames.count))
     }
 
     /// Every frame a video at `framesPerSecond` would show, drawn as the video draws them and
@@ -319,7 +330,8 @@ public final class TakeExport {
         let wanted = videoFrames(framesPerSecond: framesPerSecond, start: start, duration: duration)
         let renderer = try makeRenderer(width: width, height: height)
         let cameras = try makeCameras(width: width, height: height)
-        let plan = try overlayPlan(at: wanted, framesPerSecond: framesPerSecond, width: width, height: height)
+        let plan = try overlayPlan(
+            at: wanted, framesPerSecond: framesPerSecond, width: width, height: height, start: start)
         let painter = OverlayPainter()
         let scale = try measureExposure(wanted, width: width, height: height)
         let trims = try measureTrims(cameras, exposure: scale, width: width, height: height)

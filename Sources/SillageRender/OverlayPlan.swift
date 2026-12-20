@@ -265,6 +265,25 @@ public struct OverlayPlan: Sendable {
                     text, subtitle: subtitle.isEmpty ? nil : subtitle, alpha: alpha)
             }
         }
+        // The cues where they are asked (#593): a story's caption gives way to them as to the
+        // title, and two that overlap are both drawn, with a line in the log.
+        for cue in overlay.cues ?? [] {
+            let hold = max(cue.seconds ?? Self.captionHold, 0)
+            let window = cue.at...(cue.at + Self.captionIn + hold + Self.captionOut)
+            if busy.contains(where: { $0.overlaps(window) }) {
+                notes.append("the cue at \(cue.at) s overlaps the title or another cue")
+            }
+            busy.append(window)
+            for index in frames.indices {
+                let alpha = fade(index, start: cue.at, in: Self.captionIn, hold: hold, out: Self.captionOut)
+                guard alpha > 0 else { continue }
+                if let subtitle = cue.subtitle {
+                    frames[index].lines += layout.title(cue.text, subtitle: subtitle, alpha: alpha)
+                } else {
+                    frames[index].lines.append(layout.caption(cue.text, alpha: alpha))
+                }
+            }
+        }
         var windows: [(event: OverlayEvent, text: String, window: ClosedRange<Double>)] = []
         for caption in wanted {
             func clashes(_ start: Double) -> [ClosedRange<Double>] {
@@ -342,6 +361,24 @@ public struct OverlayPlan: Sendable {
         self.frames = frames
         captions = kept
         self.notes = notes
+    }
+
+    private init(frames: [OverlayFrame], captions: [(event: OverlayEvent, frame: Int)], notes: [String]) {
+        self.frames = frames
+        self.captions = captions
+        self.notes = notes
+    }
+
+    /// The frames `range` of this plan, counted from the first of them: a piece of a video wears
+    /// the words the whole video wears there (#593).
+    public func frames(_ range: Range<Int>) -> OverlayPlan {
+        let range = range.clamped(to: frames.indices)
+        return OverlayPlan(
+            frames: Array(frames[range]),
+            captions: captions.filter { range.contains($0.frame) }.map {
+                ($0.event, $0.frame - range.lowerBound)
+            },
+            notes: notes)
     }
 
     /// Smooth in and out between 0 and 1.

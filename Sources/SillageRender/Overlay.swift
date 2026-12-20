@@ -1,8 +1,9 @@
 import Foundation
 
 /// What is written over a video's picture (#317): a title over the first seconds, a clock in
-/// millions of years, a scale bar, and a caption at each of the story's events. Every element
-/// is off unless named, and a video that names none is drawn as it always was.
+/// millions of years, a scale bar, a caption at each of the story's events, and words at given
+/// seconds of the video (#593). Every element is off unless named, and a video that names none
+/// is drawn as it always was.
 ///
 /// A look carries it as `overlay`; a scene's `overlay.json` replaces the look's for that scene,
 /// and `export --overlay` both, for one export (`docs/reference.md`). As strict as `LookFile`:
@@ -95,12 +96,40 @@ public struct Overlay: Codable, Sendable, Equatable {
         }
     }
 
+    /// Words at a given second of the video (#593), in the title's place: a line, or a line and
+    /// a smaller one under it as the title's subtitle, fading in at `at`, holding `seconds`
+    /// (a caption's 2.8 by default) and fading out as a caption does.
+    public struct Cue: Codable, Sendable, Equatable {
+        public var at: Double
+        public var text: String
+        public var subtitle: String?
+        public var seconds: Double?
+
+        public init(at: Double, text: String, subtitle: String? = nil, seconds: Double? = nil) {
+            self.at = at
+            self.text = text
+            self.subtitle = subtitle
+            self.seconds = seconds
+        }
+
+        public init(from decoder: any Decoder) throws {
+            try rejectUnknownFields(decoder, CodingKeys.self)
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            self.init(
+                at: try c.decode(Double.self, forKey: .at), text: try c.decode(String.self, forKey: .text),
+                subtitle: try c.decodeIfPresent(String.self, forKey: .subtitle),
+                seconds: try c.decodeIfPresent(Double.self, forKey: .seconds))
+        }
+    }
+
     public var title: Title?
     public var clock: Clock?
     public var scale: Scale?
     /// On with the table's words for every event found; an event given a text says that
     /// instead, and an empty text removes its caption.
     public var captions: [String: String]?
+    /// Words at given seconds of the video, in the order given.
+    public var cues: [Cue]?
     /// Every element's size against the default, which is set on the frame's short side.
     public var size: Float?
     /// How opaque the white is at its strongest, from 0 to 1.
@@ -112,13 +141,14 @@ public struct Overlay: Codable, Sendable, Equatable {
 
     public init(
         title: Title? = nil, clock: Clock? = nil, scale: Scale? = nil,
-        captions: [String: String]? = nil, size: Float? = nil, opacity: Float? = nil,
+        captions: [String: String]? = nil, cues: [Cue]? = nil, size: Float? = nil, opacity: Float? = nil,
         font: String? = nil, texts: String? = nil
     ) {
         self.title = title
         self.clock = clock
         self.scale = scale
         self.captions = captions
+        self.cues = cues
         self.size = size
         self.opacity = opacity
         self.font = font
@@ -133,6 +163,7 @@ public struct Overlay: Codable, Sendable, Equatable {
             clock: try c.decodeIfPresent(Clock.self, forKey: .clock),
             scale: try c.decodeIfPresent(Scale.self, forKey: .scale),
             captions: try c.decodeIfPresent([String: String].self, forKey: .captions),
+            cues: try c.decodeIfPresent([Cue].self, forKey: .cues),
             size: try c.decodeIfPresent(Float.self, forKey: .size),
             opacity: try c.decodeIfPresent(Float.self, forKey: .opacity),
             font: try c.decodeIfPresent(String.self, forKey: .font),
@@ -147,7 +178,9 @@ public struct Overlay: Codable, Sendable, Equatable {
     }
 
     /// Whether it draws anything at all.
-    public var isEmpty: Bool { title == nil && clock == nil && scale == nil && captions == nil }
+    public var isEmpty: Bool {
+        title == nil && clock == nil && scale == nil && captions == nil && cues == nil
+    }
 
     public enum Failure: Error, CustomStringConvertible {
         case noSuchElement(String)

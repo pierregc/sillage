@@ -716,7 +716,7 @@ of 300 frames (10 s), one export at a time:
 ./scripts/dev.sh export library/2026-10-23/scene-0001 --overlay overlay.json --preset vertical
 ```
 
-Four elements can be written over the picture (#317), each off unless asked, so an export that
+Five elements can be written over the picture (#317), each off unless asked, so an export that
 asks for none draws the frames it always drew:
 
 - **A title** over the first five seconds, fading in and out at the bottom left: the scene's
@@ -746,6 +746,16 @@ asks for none draws the frames it always drew:
   little before its moment for a passage. One that would overlap the title or another waits for
   it to go, 1.5 s at most, or is left out: the passage, then the merger, the tails, the return and
   the approach keep their place.
+- **Cues** at given seconds of the video (#593), only from a file: `{"at": 12, "text": "An open
+  cluster"}`, in the title's place, fading in at `at`, holding `seconds` (2.8 by default) and
+  fading out as a caption does; a `subtitle` sets a smaller line under it as under the title. They
+  say what a flight shows when the story has no event to give: a story's caption due during one
+  waits for it or goes, as for the title, and two cues that overlap are both drawn, with a line in
+  the log.
+
+A flight drawn in pieces (`--start`, `--duration`) wears in each the words the whole flight's video
+wears there, its fades, cues and speed included, so the pieces join; a take's clip cut with `--start`
+keeps its own words, its title at its start.
 
 `--overlay` takes `all`, a list of elements (`speed` is the scale bar with the speed), or a file. Otherwise the scene's `overlay.json` is
 used, and otherwise the look's `overlay` field; `--no-overlay` draws none. The full pass of a
@@ -757,6 +767,7 @@ hires draws the scene's overlay into its videos through the same code. The file:
   "clock": {"from": "passage", "corner": "top-right"},
   "scale": {"unit": "kiloparsecs", "speed": true},
   "captions": {"passage": "Through each other", "approach": ""},
+  "cues": [{"at": 12, "text": "An open cluster", "subtitle": "drawn from the run's young stars", "seconds": 4}],
   "size": 1.2,
   "opacity": 0.8,
   "font": "AvenirNext-Regular",
