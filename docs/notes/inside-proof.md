@@ -4,7 +4,7 @@ The last ticket of #578 (the inside of a galaxy). The ten whole skies of #588 dr
 the epic and #577 added, beside Gaia's map and ESO's panorama, with #587's figures before and after; a dive
 into NGC 2207's disk in 4K with a legend on screen; and, as the epic's note, what still gives the drawing
 away, each as a ticket or as a limit Sillage keeps. #584 (dust that holds while time runs) is still open:
-the proof is drawn with what exists and says what that leaves. The pictures and the films are on branch
+the proof is drawn with what exists and says what that leaves. The pictures are on branch
 `assets/593-proof`.
 
 **In short.**
@@ -15,11 +15,12 @@ the proof is drawn with what exists and says what that leaves. The pictures and 
   every brightness, at about the photograph's level.
 - **The clouds of #583 break a whole sky from inside an arm.** On `calm-arm` they hide the band and the six
   faces disagree, so the cube shows: the clouds are laid along each view, and from inside a cloudy arm the
-  nearest ones cover what lies beyond. The dust's volume alone (#582) does neither. A new ticket.
+  nearest ones cover what lies beyond. The dust's volume alone (#582) does neither: #608.
 - **The dive**: 86 s, from 48 kpc down into the western arm, along it among its young groups and past an open
   cluster, up to a globular cluster and over it until the arm lies behind it, then thirty seconds with time
   running, the camera carried round the disk with the arm's own matter. Words on screen say what is simulated
-  and what is drawn from it (`cues`, new in an overlay file).
+  and what is drawn from it (`cues`, new in an overlay file). Judged on its 22 keys in 4K under the film's
+  look; the film itself waits for the end of #577 and #578.
 - **What gives the drawing away**, in the order the eye finds it, is at the end, each with its ticket.
 
 ## The skies
@@ -105,7 +106,8 @@ every direction near the plane. **#608** (new): clouds the same from every view,
 arm that is not walled in by its nearest clouds.
 
 `visible-volume` and `stars-volume` are the proof's looks without the clouds, for a whole sky until then:
-`SKY_LOOKS=-volume`.
+`SKY_LOOKS=-volume`. `calm-arm` drawn so, with everything of the inside block, has `seams` 0.08 and its band
+back, thin and dusty with its bulge.
 
 ## The dive
 
@@ -115,7 +117,7 @@ uv run --with numpy --with scipy scripts/star-groups.py <NGC 2207> --frames 63,6
 uv run --with numpy --with scipy scripts/dust-clouds.py <NGC 2207> --frames 63,64,65,66,67,68
 sillage-render export <NGC 2207> --look references/ngc2207/baseline/lanes-clouds.look.json \
   --flight <NGC 2207>/flights/dive.flight.json --overlay <NGC 2207>/flights/dive.overlay.json \
-  --preset 4k --fps 30 --codec hevc
+  --preset 4k --fps 30 --codec hevc     # or --flight-keys <dir> --width 3840 --height 2160
 ```
 
 The 8 M take of NGC 2207 at the film's frozen moment, 400.75 Myr, with everything of #577 and #578 on.
@@ -132,6 +134,8 @@ globular cluster 2.3 kpc over it.
 | 45 to 56 | a quarter turn round the globular at 450 pc, the aim held on it, until the arm lies behind it |
 | 56 to 86 | time runs from 400.75 to 430.75 Myr, a million years a second, the camera carried with the arm |
 
+![The dive's 22 keys under the film's look](https://raw.githubusercontent.com/pierregc/sillage/assets/593-proof/dive/sheet.jpg)
+
 - **The look** is the film's with the clouds (`baseline/lanes-clouds`), and the inside block the
   film's (`flights/film.flight.json`: the near field, the glow's haze, 24 stars a particle, two renders
   a frame) with the point stars, the young groups and the clusters on, as the ticket asks: everything on,
@@ -145,14 +149,21 @@ globular cluster 2.3 kpc over it.
   12.4 kpc, measured on stored frames 63 and 64), and the arm and its groups stay in view as they drift.
 - **The globular is passed at 450 pc.** Nearer than about 300 pc its stars thin out over the whole frame and
   it no longer reads as a ball (#609).
-- **Checked on a continuous film**, as #604 asks, not only on stills. On a 960 by 540 draft
+- **Checked on a continuous draft** (960 by 540, under the visible look before the film's was taken back):
   `references/ngc2207/baseline/steadiness.py` found one pop, the horizon's turn at 18 s (2.3 times the
   change of the frames round it), since mended. The four stored frames that time crosses (at 62, 68.3, 74.7
   and 81 s) change nothing the eye or the figure sees: the groups and clouds of stored frames 63 to 68 cover
-  the run. STEADY_4K
-- **Cost**: DIVE_COST
+  the run.
+- **Cost**, a 4K frame on an M-series Mac under the film's look: 1 s from afar, 4 s at 1.6 kpc over the
+  arm, 26 to 57 s inside it, 2.5 to 3 s over it from the globular, near nothing on the halo's black. About
+  8 hours for the 2,581 frames. A flight drawn in pieces (`--start`, `--duration`) now wears in each the
+  words the whole video wears there, so the film can be drawn a piece at a time and joined.
 
-The film is `dive-1080p.mp4` on `assets/593-proof`; the 4K stays off Git.
+**Pierre's review, 2026-12-20.** The dive is judged on its 22 keys in 4K (`dive/` on `assets/593-proof`,
+`make_dive.py`'s keys drawn with `--flight-keys`); the 4K film is drawn once #577 and #578 are done, since
+the tickets below change what it would show. His first look, on the first 16 seconds of a draft under the
+visible look, gave three of the rows below: the colour off the target's reds (the visible look, since put
+back to the film's), the round red regions, and the particles seen one by one at a few kiloparsecs.
 
 ## The legend
 
@@ -171,12 +182,12 @@ keeps and why.
 | what | where | ticket |
 | --- | --- | --- |
 | The arm's dust from afar is smooth bands, not the photograph's lace | dive, 0 to 13 s | #604 |
-| Inside the arm, a pink fog of rounded puffs: the young stars sit in it rather than in the cavities they would have cleared, and its colours are a family of pinks | dive, 15 to 30 s | #585, #604 |
-| The globular is a faint ball of sand with no bright core and no giants, and it melts into the frame nearer than 300 pc | dive, 36 to 56 s | #609 |
-| The clouds differ from one view to the next: a whole sky from inside an arm shows its cube and loses its band | `calm-arm`, `ngc2207-arm` | #608 |
-| The HII regions nearest the eye are stretched into streaks along the gas's flow | the skies' nadir; the dive inside the arm | #585 |
+| Between the arms, a few kiloparsecs out, the disk's light breaks into soft spots, one a particle | dive, 4 to 13 s | #610 (new) |
+| The HII regions are streaks along the gas's flow from inside the arm, discs when drawn round: neither reads as the photograph's glowing clouds, and the young stars sit among them rather than in cavities they cleared | dive, 18 to 30 s; the skies' nadir | #585 |
+| The globular is a faint ball of sand with no bright core and no giants: against the red arm it nearly vanishes, and nearer than 300 pc it melts into the frame | dive, 36 to 56 s | #609 (new) |
+| The clouds differ from one view to the next: a whole sky from inside an arm shows its cube and loses its band | `calm-arm`, `ngc2207-arm` | #608 (new) |
 | Time runs for thirty million years on the stored frames written for it; through a passage or a merger the clouds are not tried | dive, 56 to 86 s | #584 |
-| The clouds are drawn on the Mac only, so the dive cannot be drawn on a rented GPU, and Linux draws no words | | #586, `docs/notes/overlay.md` |
+| The clouds are drawn on the Mac only, so the film cannot be drawn on a rented GPU, and Linux draws no words | | #586, `docs/notes/overlay.md` |
 
 Kept as limits:
 
