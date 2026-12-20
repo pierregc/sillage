@@ -1,0 +1,78 @@
+{
+ "label": "ngc2207-arm, stars",
+ "what": "NGC 2207 at the frozen moment, in its western arm;",
+ "scene": "~/claude-workspace/proof-593/G8M",
+ "take": null,
+ "myr": 400.75,
+ "galaxy": 0,
+ "radius_kpc": 10.0,
+ "azimuth_deg": 285.0,
+ "height_kpc": 0.02,
+ "look": "references/milky-way/inside/stars-proof.look.json",
+ "exposure": 0.0,
+ "face_px": 2160,
+ "width_px": 4000,
+ "inside": {
+  "field": [
+   6,
+   14
+  ],
+  "glowHaze": 5,
+  "glowFade": 0.5,
+  "stars": 24,
+  "subframes": 1,
+  "exposure": 0,
+  "starField": true,
+  "starGroups": true,
+  "globulars": 300,
+  "openClusters": 0.5
+ },
+ "disk": {
+  "centre": [
+   6.56,
+   4.75,
+   0.99
+  ],
+  "x": [
+   0.2704,
+   0.9416,
+   -0.2007
+  ],
+  "y": [
+   -0.9272,
+   0.3108,
+   0.209
+  ],
+  "spin": [
+   -0.2592,
+   -0.1296,
+   -0.9571
+  ]
+ },
+ "eye_world": [
+  16.211,
+  4.182,
+  -1.568
+ ],
+ "frame": {
+  "towards_centre": [
+   -0.9655885785,
+   0.0565059234,
+   0.2538617296
+  ],
+  "l90": [
+   -0.0211791633,
+   -0.9899543149,
+   0.1397923369
+  ],
+  "north": [
+   0.2592106096,
+   0.1296053048,
+   0.9570853279
+  ]
+ },
+ "seams": {
+  "as drawn": 0.143,
+  "flipped": 0.987
+ }
+}
