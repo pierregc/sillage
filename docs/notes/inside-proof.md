@@ -113,7 +113,7 @@ arm that is not walled in by its nearest clouds.
 uv run references/ngc2207/proof/make_dive.py <NGC 2207>/flights
 uv run --with numpy --with scipy scripts/star-groups.py <NGC 2207> --frames 63,64,65,66,67,68
 uv run --with numpy --with scipy scripts/dust-clouds.py <NGC 2207> --frames 63,64,65,66,67,68
-sillage-render export <NGC 2207> --look references/ngc2207/proof/dive.look.json \
+sillage-render export <NGC 2207> --look references/ngc2207/baseline/lanes-clouds.look.json \
   --flight <NGC 2207>/flights/dive.flight.json --overlay <NGC 2207>/flights/dive.overlay.json \
   --preset 4k --fps 30 --codec hevc
 ```
@@ -132,9 +132,10 @@ globular cluster 2.3 kpc over it.
 | 45 to 56 | a quarter turn round the globular at 450 pc, the aim held on it, until the arm lies behind it |
 | 56 to 86 | time runs from 400.75 to 430.75 Myr, a million years a second, the camera carried with the arm |
 
-- **The look** is the film's (`baseline/visible-clouds`) with round HII regions (`nebulaStretch` 0): the
-  regions of #583 are drawn stretched along the gas's flow, which from afar reads as the arm's grain and
-  from inside as streaks across the view.
+- **The look** is the film's with the clouds (`baseline/lanes-clouds`), and the inside block the
+  film's (`flights/film.flight.json`: the near field, the glow's haze, 24 stars a particle, two renders
+  a frame) with the point stars, the young groups and the clusters on, as the ticket asks: everything on,
+  nothing retouched for the dive.
 - **Every key gives the arm's normal as its up.** A flight eases an up only between two keys that both give
   one, and a key without one has the previous key's roll, 0 by default: the first draft turned its horizon in
   one frame at 18 s, the first key with an up.
@@ -173,7 +174,7 @@ keeps and why.
 | Inside the arm, a pink fog of rounded puffs: the young stars sit in it rather than in the cavities they would have cleared, and its colours are a family of pinks | dive, 15 to 30 s | #585, #604 |
 | The globular is a faint ball of sand with no bright core and no giants, and it melts into the frame nearer than 300 pc | dive, 36 to 56 s | #609 |
 | The clouds differ from one view to the next: a whole sky from inside an arm shows its cube and loses its band | `calm-arm`, `ngc2207-arm` | #608 |
-| The HII regions nearest the eye are stretched into streaks along the gas's flow | the skies' nadir; the dive without `nebulaStretch` 0 | #585 |
+| The HII regions nearest the eye are stretched into streaks along the gas's flow | the skies' nadir; the dive inside the arm | #585 |
 | Time runs for thirty million years on the stored frames written for it; through a passage or a merger the clouds are not tried | dive, 56 to 86 s | #584 |
 | The clouds are drawn on the Mac only, so the dive cannot be drawn on a rented GPU, and Linux draws no words | | #586, `docs/notes/overlay.md` |
 

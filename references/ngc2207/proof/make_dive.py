@@ -6,7 +6,9 @@ Into NGC 2207's disk at the film's frozen moment (400.75 Myr of the 8 M take), w
 dust into the plane, along the arm among the young stars' groups, past its largest open cluster at
 25 pc, up out of the disk to a globular cluster, past it at 450 pc and over it until the arm lies
 behind it; then thirty seconds with time running, a million years a second, the camera held on
-the disk. The look is references/ngc2207/proof/dive.look.json.
+the disk. The look is the film's with the clouds, references/ngc2207/baseline/lanes-clouds.look.json,
+and the inside block the film's (references/ngc2207/flights/film.flight.json) with everything of the
+epic on.
 
 The places, worked out once on the take (scripts/dust-clouds.py's reader, frames 63 and 64
 blended at 400.75 Myr):
@@ -163,7 +165,7 @@ def flight():
     return {
         "version": 1,
         "inside": {
-            "field": [6, 14], "glowHaze": 5, "glowFade": 0.5, "stars": 24, "subframes": 1,
+            "field": [6, 14], "glowHaze": 5, "glowFade": 0.5, "stars": 24, "subframes": 2,
             "starField": True, "starGroups": True, "globulars": 300, "openClusters": 0.5,
         },
         "keys": keys,
