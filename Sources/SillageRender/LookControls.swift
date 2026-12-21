@@ -92,7 +92,7 @@ extension LookFile.Group {
                 ),
                 .slider(
                     "Bubbles", \.dustBubbles, 0...1,
-                    note: "The share of dust clouds swept into lit rims by young clusters."),
+                    note: "The share of dust clouds faded near young clusters."),
                 .slider(
                     "HII regions", \.nebulae, 0...60, format: "%.0f",
                     note: "A cloud of red gas round each young knot, drawn behind the dust in front of it."),

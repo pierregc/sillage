@@ -84,7 +84,7 @@ public enum LookFields {
         ),
         (
             "dustBubbles",
-            "under dustClouds, the share swept into lit rims by young clusters, 0 to 1 (Mac only)"
+            "under dustClouds, the share faded near young clusters, 0 to 1 (Mac only)"
         ),
         ("glint", "light kept by the compact bright minority: 1 as sampled, 0 ordinary stars"),
         ("starSize", "size of the field and point stars"),

@@ -5193,7 +5193,6 @@ enum Shaders {
             float4 f1 [[flat]];
             float4 f2 [[flat]];
             float4 f3 [[flat]];
-            float rim [[flat]];
         };
 
         static CloudClump cloudDrawn(uint instance, bool volume, constant CloudUniforms &c,
@@ -5216,7 +5215,6 @@ enum Shaders {
             out.f0 = s.f0;
             out.f1 = s.f1;
             out.f2 = float4(s.f2.xyz, lit);
-            out.rim = 0.0f;
             out.f3 = float4(s.f3.x, s.f3.y, behind, float(channel));
             if (s.box.x >= s.box.z) {
                 out.position = float4(2.0f, 2.0f, 2.0f, 1.0f);
@@ -5255,17 +5253,14 @@ enum Shaders {
             // Dust glows where stars heat it, by its gas's density, and what stands round the eye
             // glows less: from inside a disk the dark dust is what shows.
             uint entry = order[iid >> (2u * uint(c.pass.x))];
-            float4 more = points[entry & 0xFFFFFFu].more;
-            // A rim has its own nearby source, even with the eye in the cavity.
-            float farGlow = smoothstep(0.125f * c.frame.w, c.frame.w, s.depth);
-            s.f3.x *= more.y * max(farGlow, 0.45f * more.w);
+            s.f3.x *= points[entry & 0xFFFFFFu].more.y
+                * smoothstep(0.125f * c.frame.w, c.frame.w, s.depth);
             float behind = 0.0f;
             if (s.box.x < s.box.z && s.depth > c.forward.w) {
                 behind = float(volumeBehind(u.viewProjection * float4(g.centre, 1.0f), u.inside, volume).x);
             }
             CloudOut out = cloudOut(s, vid, channel, behind, lit, c);
-            out.f3.w = more.z;
-            out.rim = max(more.w, 0.0f);
+            out.f3.w = points[entry & 0xFFFFFFu].more.z;
             return out;
         }
 
@@ -5279,17 +5274,10 @@ enum Shaders {
                                                SplatFetch prior,
                                                constant float4 &veil [[buffer(26)]],
                                                constant float4 &glow [[buffer(0)]],
-                                               constant float4 &nebula [[buffer(1)]],
-                                               constant float &rim [[buffer(2)]]) {
+                                               constant float4 &nebula [[buffer(1)]]) {
             LightTarget out;
-            float4 heated = glow;
-            float4 hii = nebula;
-            if (in.rim > 0.0f) {
-                heated.w *= 1.0f + 1.5f * in.rim;
-                hii.w = 0.22f * rim * in.rim;
-            }
-            out.light = cloudGlowPixel(heated, hii, cloudColumn(in.tangent, in.f0, in.f1, in.f2, in.f3),
-                                       in.rim > 0.0f ? 1.0f : in.f2.w, in.f3.w, prior.dust, in.f3.z, veil.xyz);
+            out.light = cloudGlowPixel(glow, nebula, cloudColumn(in.tangent, in.f0, in.f1, in.f2, in.f3),
+                                       in.f2.w, in.f3.w, prior.dust, in.f3.z, veil.xyz);
             return out;
         }
 

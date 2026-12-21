@@ -99,7 +99,6 @@ public final class Renderer {
         var serial: Int
         var groups: Int
         var amount: Float
-        var life: Float
     }
     private var cloudPoints: (key: CloudKey, points: [CloudPoint], buffer: MTLBuffer)?
     /// The take's young stars' groups (#589), which a flight with `starGroups` draws its young
@@ -845,7 +844,7 @@ public final class Renderer {
             }
             let key = CloudKey(
                 serial: moment.serial, groups: young?.serial ?? 0,
-                amount: settings.dustBubbles, life: settings.nebulaMyr)
+                amount: settings.dustBubbles)
             if cloudPoints?.key != key {
                 var points = moment.points
                 if let bubbles, key.amount > 0 {
@@ -854,11 +853,8 @@ public final class Renderer {
                         time: time,
                         positions: positionBuffer.contents().assumingMemoryBound(to: SIMD3<Float>.self),
                         groups: young, dust: dust * min(key.amount, 1))
-                    let firstEnvelope = points.count
                     DustBubbles.gather(youngGas.envelopes, into: &points)
-                    DustBubbles.sweep(
-                        &points, by: youngGas.sources, amount: key.amount, gasMass: bubbles.gasMass,
-                        dustPerParticle: dust, life: key.life, firstEnvelope: firstEnvelope)
+                    DustBubbles.fade(&points, by: youngGas.sources, amount: key.amount)
                 }
                 let length = points.count * MemoryLayout<CloudPoint>.stride
                 guard
@@ -1409,13 +1405,12 @@ public final class Renderer {
                 drawClouds(pipelines.cloudDust)
                 // Their glow from the same clumps, each through the dust in front of it.
                 // And where stars have just formed, the HII regions' colour from the same clumps.
-                if settings.dustGlow > 0 || settings.nebulaWeb > 0 || bubbleShare * settings.nebulae > 0 {
+                let emission =
+                    (1 - bubbleShare) * settings.nebulaWeb * (clouds?.laws.nebula ?? 0)
+                    + bubbleShare * settings.nebulae * 0.22
+                if settings.dustGlow > 0 || emission > 0 {
                     var glow = SIMD4<Float>(settings.dustGlowColour, settings.dustGlow)
-                    var nebula = SIMD4<Float>(
-                        settings.nebulaColour,
-                        (1 - bubbleShare) * settings.nebulaWeb * (clouds?.laws.nebula ?? 0))
-                    var rim = settings.nebulae
-                    encoder.setFragmentBytes(&rim, length: MemoryLayout<Float>.stride, index: 2)
+                    var nebula = SIMD4<Float>(settings.nebulaColour, emission)
                     encoder.setFragmentBytes(&glow, length: MemoryLayout<SIMD4<Float>>.stride, index: 0)
                     encoder.setFragmentBytes(&nebula, length: MemoryLayout<SIMD4<Float>>.stride, index: 1)
                     bindVeil(encoder)

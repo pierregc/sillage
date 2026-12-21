@@ -153,7 +153,7 @@ public struct RenderLook: Sendable, Equatable {
     /// draws none. It needs a `dustVolume` and the clouds `scripts/dust-clouds.py` writes beside
     /// the take. Metal only.
     public var dustClouds: Float
-    /// Share of the clouds swept into lit rims by young clusters (#585). Metal only.
+    /// Share of the clouds faded near young clusters (#585). Metal only.
     public var dustBubbles: Float
 
     /// The glint every shipped and generated style draws with: the sparkle gone, the knots

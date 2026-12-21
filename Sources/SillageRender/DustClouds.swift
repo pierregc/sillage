@@ -14,8 +14,7 @@ public struct CloudPoint: Sendable, Equatable {
     public var along: SIMD4<Float>
     public var across: SIMD4<Float>
     public var normal: SIMD4<Float>
-    /// HII light, warmth, heat, then the negated galaxy index until the front
-    /// calculation replaces it with the incident light on the surviving dust (#585).
+    /// HII light, warmth, heat, then the negated galaxy index for the birth cloud budget (#585).
     public var more: SIMD4<Float>
 }
 
@@ -136,7 +135,7 @@ public final class DustClouds: @unchecked Sendable {
         public var lace: Float = 0.85
         public var laceSharp: Float = 2
         /// The share of its dust a cloud wholly lit by young stars has lost: they clear a bubble.
-        /// The old local dimming trial. Leave at zero for the swept rims of dustBubbles.
+        /// The old local dimming trial. Leave at zero for the local fade of dustBubbles.
         public var cleared: Float = 0
         /// The complexes: the share of the clouds that are one, how many times a cloud's size
         /// and dust each has, how much of the flow's stretch it takes and how flat it lies. They
