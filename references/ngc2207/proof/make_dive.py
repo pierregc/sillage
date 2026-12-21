@@ -167,6 +167,10 @@ def flight():
         "inside": {
             "field": [6, 14], "glowHaze": 5, "glowFade": 0.5, "stars": 24, "subframes": 2,
             "starField": True, "starGroups": True, "globulars": 300, "openClusters": 0.5,
+            # From a few kiloparsecs the particles between the arms stand apart, each drawn at the
+            # look's kernel ceiling: widened to cover their neighbours, the light there is smooth
+            # (#610). A tenth of the lone stars, the bright first, stay points.
+            "neighbours": 16, "lonePoints": 0.1,
         },
         "keys": keys,
     }

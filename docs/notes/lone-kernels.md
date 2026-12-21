@@ -131,3 +131,41 @@ The film's flight takes 16 and 0.35 until he says otherwise.
 - Under a `dustWeb` the glow of the painted strands' grains goes through the web's own vertex
   function and is not widened.
 - Metal only for now: the CUDA engine ignores `neighbours` (#459).
+
+## Kernels at the ceiling (#610)
+
+Pierre's review of #593's dive, 2026-12-20: on the way down onto NGC 2207's western arm, at about
+4 s and still at 7 s, a few kiloparsecs from the disk and not yet in it, the light between the
+arms broke into soft round spots, one a particle. The dive's flight did not ask for `neighbours`,
+and asking for it changed nothing: the spots are kernels the look's ceiling caps.
+
+- **Why the dial missed them.** Between the arms the tree's spacing is wide, and seen from 10 to
+  25 kpc every kernel there is wider on screen than the look's `maximumKernel` (24 pixels for
+  the film's look, in accumulation pixels at any frame size): each is drawn at the ceiling, a disk
+  24 pixels wide with dark sky between it and the next. The widening was measured against the
+  tree's width, wider than any width it would have widened to, so it left them as they were.
+- **What changed.** A kernel is widened from the width it is drawn at, the ceiling where the
+  tree's is wider. A kernel under the ceiling is measured as before, so a flight without
+  `neighbours`, and every frame of one where nothing is capped, draws what it drew.
+- **The young keep theirs where the near field is whole.** With the dial on, a young particle seen
+  from within its group was widened by its light, as a star brighter than its neighbours is, into
+  a ball of blue haze round the group's stars (the dive at 18 s). Nearer than half the near
+  field's first distance (3 kpc for the dive's `field` of 6 to 14), where a young particle's light
+  is its point stars', it keeps the width it is drawn at, and widens as before past the first
+  distance itself: kept further out, the young particles of a sparse stretch stood apart as spots
+  again at 7 s.
+
+The dive (`references/ngc2207/proof/make_dive.py`) now flies with `neighbours` 16 and
+`lonePoints` 0.1. Measured on its 4K keys under the film's look: the spread of the light between the
+arms at the spots' scale (a band-pass of 3 to 12 pixels of the light with its point stars filtered
+out, over its mean, where the light is dark) falls from 0.117 to 0.099 at 4 s, 0.132 to 0.094 at
+5.5 s and 0.127 to 0.080 at 7 s; from 10 s on the near field's point stars carry the light and it
+moves by under 0.01. Inside the arm, at 21 and 24 s, the frames move by 0.04 and 0.01 levels rms;
+the young groups at 18 s by 2.5, a faint haze between them and a few far stars turned to it.
+The keys take as long to draw (112 and 110 s for the nine of the approach). The film's 16 views
+(`baseline/views.flight.json`) under `lanes-clouds` and `ngc2207-webb-lanes` are the same bytes
+from main and from this branch. A test draws a sparse sheet whose kernels the ceiling caps and
+fails on main (`aKernelAtTheCeilingThatShowsAloneWidens`).
+
+What stays: at 4 s a faint mottle a few times wider than the spots, the old disk's own clumps
+seen through the widening; the CUDA engine still ignores `neighbours` (#459).

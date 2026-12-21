@@ -296,7 +296,8 @@ adds nothing: on the photograph's framing a flight's frame is the export's withi
   most `loneWidest` (120) wide, a star brighter than its neighbours as much wider as it takes to
   stand no higher than they do. `lonePoints` keeps that share of those stars as points instead,
   the bright ones first: the dial from a milky field, 0, to a sharp one, 1
-  ([lone kernels](lone-kernels.md)).
+  ([lone kernels](lone-kernels.md)). A kernel the look's ceiling caps is widened from the
+  ceiling, and a young particle keeps its width nearer than half the near field's first distance (#610).
 - **Motion blur**: while the shutter is open (`shutter`, half of the frame's interval) a point
   star is drawn as the streak it leaves, and the frame is averaged from up to `subframes` renders
   (8), one for every four pixels the near matter crosses meanwhile, each drawing its share of
