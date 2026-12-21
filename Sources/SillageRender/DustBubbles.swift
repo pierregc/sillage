@@ -37,6 +37,7 @@ struct DustBubbles {
         var index: Int
         var time: Float
         var mass: Float
+        var gasGalaxy: UInt8?
     }
     private let births: [Birth]
     let gasMass: [Float]
@@ -58,16 +59,42 @@ struct DustBubbles {
             let galaxy = Int(p.galaxyIndex[i])
             guard kind == 1 || kind == 2, abs(p.formation[i]) < 1e8, galaxy < masses.count else { return nil }
             return Birth(
-                index: i, time: p.formation[i], mass: kind == 2 ? masses[galaxy].x : masses[galaxy].y)
+                index: i, time: p.formation[i], mass: kind == 2 ? masses[galaxy].x : masses[galaxy].y,
+                gasGalaxy: kind == 2 ? UInt8(exactly: galaxy) : nil)
         }
+    }
+
+    /// A forming particle stops carrying a cloud in the gas files. Keep the unresolved
+    /// envelope with the infalling gas, then let it ride the young group. Each fragment
+    /// keeps the same seed across birth and throughout the sweep.
+    static func envelope(
+        particle: UInt32, galaxy: UInt8, age: Float, gas: SIMD3<Float>, stars: SIMD3<Float>, dust: Float
+    ) -> CloudPoint? {
+        let gathered = StarGroups.smoothstep(-10, -1, age)
+        let remaining = 1 - StarGroups.smoothstep(9, 24, age)
+        let weight = dust * 4 * gathered * remaining
+        guard weight > 0 else { return nil }
+        let centre = gas + (stars - gas) * StarGroups.smoothstep(0, 3, age)
+        let seed = DustClouds.seed(particle: particle, cycle: .max)
+        let phase = DustClouds.unit(DustClouds.hash(seed)) * (2 * Float.pi)
+        let z = 2 * DustClouds.unit(DustClouds.hash(seed ^ 0xcc9e_2d51)) - 1
+        let xy = max(0, 1 - z * z).squareRoot()
+        let size = 0.035 + 0.045 * DustClouds.unit(DustClouds.hash(seed ^ 0x2545_f491))
+        let warm = StarGroups.smoothstep(0, 6, age)
+        return CloudPoint(
+            centre: SIMD4(centre, size),
+            along: SIMD4(xy * cos(phase), xy * sin(phase), z, weight * 0.8),
+            across: SIMD4(-sin(phase), cos(phase), 0, weight * 0.2),
+            normal: SIMD4(-z * cos(phase), -z * sin(phase), xy, Float(seed)),
+            more: SIMD4(0, 0.12 + 0.88 * warm, 0.2 * warm, -Float(galaxy)))
     }
 
     /// Coeval particles of one complex share the mass and the centre of their drawn stars.
     /// Without groups each young particle represents its own population. Both lists are in
     /// particle order, including between stored frames.
-    func sources(time: Float, positions: UnsafePointer<SIMD3<Float>>, groups: StarGroups.Moment?)
-        -> [Source]
-    {
+    func populations(
+        time: Float, positions: UnsafePointer<SIMD3<Float>>, groups: StarGroups.Moment?, dust: Float
+    ) -> (sources: [Source], envelopes: [CloudPoint]) {
         struct Cluster {
             var sum: SIMD3<Float>
             var mass: Float
@@ -75,10 +102,11 @@ struct DustBubbles {
         }
         var indices: [UInt64: Int] = [:]
         var clusters: [Cluster] = []
+        var envelopes: [CloudPoint] = []
         var cursor = 0
         for birth in births {
             let age = (time - birth.time) * Float(Physics.megayearsPerTimeUnit)
-            guard age > 0, age < 40, birth.mass > 0 else { continue }
+            guard age > -10, age < 40, birth.mass > 0 else { continue }
             let i = birth.index
             var point = positions[i]
             var founder = UInt32(i)
@@ -90,6 +118,14 @@ struct DustBubbles {
                     if cursor < groups.complexes.count { founder = groups.complexes[cursor] }
                 }
             }
+            if let galaxy = birth.gasGalaxy, age < 24,
+                let cloud = Self.envelope(
+                    particle: UInt32(i), galaxy: galaxy, age: age, gas: positions[i], stars: point, dust: dust
+                )
+            {
+                envelopes.append(cloud)
+            }
+            guard age > 0 else { continue }
             let key = UInt64(founder) << 32 | UInt64(birth.time.bitPattern)
             if let index = indices[key] {
                 clusters[index].sum += point * birth.mass
@@ -99,9 +135,10 @@ struct DustBubbles {
                 clusters.append(Cluster(sum: point * birth.mass, mass: birth.mass, age: age))
             }
         }
-        return clusters.map {
+        let sources = clusters.map {
             Source(centre: $0.sum / $0.mass, age: $0.age, mass: $0.mass)
         }
+        return (sources, envelopes)
     }
 
     /// A source's local density in hydrogen nuclei per cubic centimetre. Deposit the
@@ -172,11 +209,29 @@ struct DustBubbles {
         }
     }
 
-    /// The same clouds feed every source before any is changed. Each ray ends on
-    /// actual matter. There are no shell particles and no preferred directions.
+    /// Reserve dust for the dense gas from its own galaxy's existing budget.
+    static func gather(_ envelopes: [CloudPoint], into points: inout [CloudPoint]) {
+        guard !envelopes.isEmpty else { return }
+        // The cloud files store the galaxy as a byte.
+        var old = [Double](repeating: 0, count: 256)
+        var added = old
+        for p in points { old[Int(-p.more.w)] += Double(p.along.w + p.across.w) }
+        for p in envelopes where old[Int(-p.more.w)] > 0 {
+            added[Int(-p.more.w)] += Double(p.along.w + p.across.w)
+            points.append(p)
+        }
+        let factors = old.indices.map { added[$0] > 0 ? Float(old[$0] / (old[$0] + added[$0])) : 1 }
+        for i in points.indices {
+            let scale = factors[Int(-points[i].more.w)]
+            points[i].along.w *= scale
+            points[i].across.w *= scale
+        }
+    }
+
+    /// The same clouds feed every source before any is changed.
     static func sweep(
         _ points: inout [CloudPoint], by sources: [Source], amount: Float,
-        gasMass: [Float], dustPerParticle: Float, life: Float
+        gasMass: [Float], dustPerParticle: Float, life: Float, firstEnvelope: Int = .max
     ) {
         guard amount > 0, dustPerParticle > 0, !sources.isEmpty else { return }
         typealias Cell = SIMD3<Int32>
@@ -191,6 +246,7 @@ struct DustBubbles {
             var edge: Float
         }
         var open = [Float](repeating: 0, count: points.count)
+        var push = [SIMD3<Float>](repeating: .zero, count: max(0, points.count - firstEnvelope))
         var hits = [[Hit]]()
         for source in sources {
             let lo = cell(source.centre - 0.8)
@@ -229,6 +285,12 @@ struct DustBubbles {
                 guard clear > 0 || edge > 0 else { continue }
                 let weight = strength * range
                 open[i] += clear * weight
+                if i >= firstEnvelope {
+                    // Travel left after the front reaches the fragment, in kpc.
+                    // A cloud shared by two sources receives their vector sum.
+                    let length = max(d.magnitudeSquared.squareRoot(), 0.01)
+                    push[i - firstEnvelope] += d * (max(-delta, 0) * 0.001 * weight / length)
+                }
                 rays.append(Hit(index: i, clear: clear * weight, edge: edge * weight))
             }
             hits.append(rays)
@@ -236,6 +298,10 @@ struct DustBubbles {
         // Split the cleared mass between overlapping sources, then carry it to
         // the surviving edges. A front that breaks out loses dust to the diffuse
         // medium. Limit the compression when only a few dense knots survive.
+        // A fragment moving with the front keeps up to 60% of the swept dust.
+        // At the source itself there is no outward direction, so all of it
+        // goes to the surrounding clouds instead of lingering on the star.
+        let carried = push.map { 0.6 * StarGroups.smoothstep(0, 0.01, $0.magnitudeSquared.squareRoot()) }
         var extra = [Float](repeating: 0, count: points.count)
         let share = min(amount, 1)
         for i in points.indices { points[i].more.w = 0 }
@@ -245,7 +311,8 @@ struct DustBubbles {
             for hit in rays {
                 let i = hit.index
                 let dust = points[i].along.w + points[i].across.w
-                swept += dust * hit.clear / max(open[i], 1)
+                let deposited: Float = i >= firstEnvelope ? 1 - carried[i - firstEnvelope] : 1
+                swept += deposited * dust * hit.clear / max(open[i], 1)
                 wall += dust * hit.edge * max(1 - open[i], 0)
             }
             let compression = swept / max(wall + 0.6 * swept, 1e-12)
@@ -258,7 +325,13 @@ struct DustBubbles {
             }
         }
         for i in points.indices {
-            let fraction = 1 + share * (min(extra[i], 2) - min(open[i], 1))
+            var cleared = min(open[i], 1)
+            if i >= firstEnvelope {
+                let shift = push[i - firstEnvelope] * (share / max(open[i], 1))
+                points[i].centre += SIMD4(shift, 0)
+                cleared *= 1 - carried[i - firstEnvelope]
+            }
+            let fraction = 1 + share * (min(extra[i], 2) - cleared)
             points[i].along.w *= fraction
             points[i].across.w *= fraction
         }

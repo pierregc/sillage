@@ -25,6 +25,30 @@ is no wind, supernova, grain dynamics or hydrodynamic feedback calculation.
   the overall dust multiplier and scaling by the gas sampling mass gives an estimate of
   ambient density. The clouds' life cycle and substructure still affect it.
 
+## The birth cloud
+
+The gas files drop a carrier when it forms stars. Without residual gas a cluster can
+light up in an empty lane. The [PHANGS observations of NGC 628](https://iopscience.iop.org/article/10.3847/2041-8213/aca90a)
+show a progression from embedded star formation through partially exposed regions to
+visible clusters that have cleared their molecular clouds.
+
+On export, each gas particle with a recorded birth gathers a dusty envelope as it
+approaches the birth site. From 10 to 1 Myr before birth its weight rises to four
+gas particles' worth at full strength. All cloud weights are then normalised within
+each galaxy to preserve its dust budget before the sweep. The extra weight represents
+unresolved dense gas. A fragment's half-length (35–80 pc), orientation and clumps
+stay tied to its particle. Over the first 3 Myr it follows the transition from the
+gas position to the drawn group. These fragments contribute to the 3D density that
+the front encounters, so dense gas can slow the clearing.
+
+Once the front reaches a fragment, the remaining sound travel estimates how far
+it moves away from the source. Overlapping sources contribute vectors. A moving
+fragment carries up to 60% of its swept dust, with the balance available to the
+neighbouring walls. A fragment right on a source has no preferred direction and
+contributes its entire swept share to the walls. The residual envelope fades from
+9 to 24 Myr. The weights, sizes and times are rendering choices. This uses the
+births already in the take and does not change the star formation rule.
+
 ## What the drawing supplies
 
 For each source, deposit the clouds on a local 21³ lattice spaced by 50 pc, 40% at the
@@ -62,7 +86,7 @@ young groups start at `groupTight` 0.32 and loosen slowly (`groupLoosen` 420 Myr
 ## Watching one generation form
 
 The run can assign one birth time to dozens of particles. The flight spreads the onset
-of visible light over `birthMyr` (10 Myr here, one second on screen). Each point star
+of visible light over `birthMyr` (10 Myr here, one second in the arm flight). Each point star
 starts in the first half of the interval, at a repeatable offset from its particle
 index and rank, and brightens smoothly over half the interval. This acts after the
 brightness cap, including on the halo. Unresolved light follows the mean of these
@@ -82,7 +106,7 @@ at 347.4 and 442.8 Myr went from 101 and 877 pc with the old motion to 106 and
 120 pc with the hold. This measures the centres of the populations. Their stars
 still age and dust can obscure them.
 
-## Three views of the same take
+## Four views of the same take
 
 The 2 M particle trial of #570 uses [the three-arm scene](../../references/ngc2207/take/r3-561-three-arms/scene.json)
 with `starFormationRule.gasCell` 256, `cluster` 0.5, `clusterStars` 48 and `stickyGas.cellGas` 16.
@@ -100,10 +124,13 @@ scripts/gpu-lock.sh run inside ./scripts/dev.sh render export "$S" --look "$R/in
     --flight "$R/inside.flight.json" --width 1280 --height 720 --flight-keys out/inside
 scripts/gpu-lock.sh run arm ./scripts/dev.sh render export "$S" --look "$R/inside.look.json" \
     --flight "$R/arm.flight.json" --width 1280 --height 720 --fps 24 --codec h264 --bitrate 28 --out out/arm.mp4
-uv run --with numpy references/ngc2207/baseline/steadiness.py out/arm.mp4
+scripts/gpu-lock.sh run birth ./scripts/dev.sh render export "$S" --look "$R/outer.look.json" \
+    --flight "$R/birth.flight.json" --width 1280 --height 720 --fps 24 --codec h264 --bitrate 28 --out out/birth.mp4
+uv run --with numpy references/ngc2207/baseline/steadiness.py out/arm.mp4 out/birth.mp4
 ```
 
 The outer keys are separate fields at 356 and 408 Myr. The inside keys look out from
 a cavity and through its rim at 356 Myr. The flight follows the arm from 345 to 445 Myr.
-On the test Mac its 241 frames took 54 s. The largest frame difference relative to its
-neighbours was 1.13, with none above 2. This check can miss changes confined to a few pixels.
+The birth flight follows 59 particles in complex 59004 for 26 Myr, beginning 6 Myr
+before they form stars near 405.45 Myr. Watch the centre of the frame as the dark
+cloud opens. The frame difference check can miss changes confined to a few pixels.

@@ -36,6 +36,52 @@ struct DustBubblesTests {
         #expect(source(age: 40).strength == 0)
     }
 
+    @Test func gasGathersBeforeBirthAndKeepsItsDustThroughIgnition() throws {
+        func fragment(_ age: Float) -> CloudPoint? {
+            DustBubbles.envelope(
+                particle: 17, galaxy: 0, age: age, gas: SIMD3(0, 0, 0.05), stars: .zero, dust: 1)
+        }
+        #expect(fragment(-10) == nil && fragment(24) == nil)
+        let cold = try #require(fragment(-1))
+        let born = try #require(fragment(0))
+        let hot = try #require(fragment(6))
+        #expect(cold == born && born.centre.z == 0.05)
+        #expect(hot.centre.z == 0 && hot.normal == cold.normal)
+        #expect(hot.more.y > cold.more.y)
+        #expect(hot.along.w == cold.along.w)
+        var other = cloud(0.1)
+        other.more.w = -1
+        var clouds = [cloud(0), other]
+        DustBubbles.gather([cold], into: &clouds)
+        #expect(clouds.count == 3 && clouds[1] == other)
+        let total = clouds.reduce(Float.zero) { $0 + $1.along.w + $1.across.w }
+        #expect(abs(total - 2) < 1e-5)
+    }
+
+    @Test func theFrontMovesResidualDustOutwardInThreeDimensions() {
+        func swept(_ age: Float) -> CloudPoint {
+            var p = cloud(0)
+            p.centre.z = -0.05
+            var points = [p]
+            DustBubbles.sweep(
+                &points, by: [source(age: age)], amount: 1, gasMass: [100],
+                dustPerParticle: 1, life: 10, firstEnvelope: 0)
+            return points[0]
+        }
+        let born = swept(0)
+        let early = swept(3)
+        let late = swept(10)
+        #expect(born.centre.z == -0.05)
+        #expect(early.centre.z < born.centre.z && late.centre.z < early.centre.z)
+        #expect(late.centre.x == 0 && late.centre.y == 0)
+        #expect(late.along.w > 0 && late.along.w < born.along.w)
+        var centred = [cloud(0)]
+        DustBubbles.sweep(
+            &centred, by: [source()], amount: 1, gasMass: [100],
+            dustPerParticle: 1, life: 10, firstEnvelope: 0)
+        #expect(centred[0].along.w == 0 && centred[0].across.w == 0)
+    }
+
     @Test func theUniformMediumRecoversTheStromgrenRadiusAndSpitzerExpansion() {
         var gas = DustBubbles.Gas()
         gas.density = Array(repeating: 2, count: gas.density.count)
@@ -93,7 +139,7 @@ struct DustBubblesTests {
                 DrawnParticle(centre: SIMD4(0, 1, 0, 0.5), kernel: 1, particle: UInt32($0))
             }, complexes: [0, 0, 0], serial: 1)
         let result = particles.positions.withUnsafeBufferPointer {
-            sources.sources(time: 1, positions: $0.baseAddress!, groups: groups)
+            sources.populations(time: 1, positions: $0.baseAddress!, groups: groups, dust: 1).sources
         }
         #expect(result.count == 2)
         #expect(result.first?.centre == SIMD3(0.25, 0.5, 0))

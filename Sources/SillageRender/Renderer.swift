@@ -849,13 +849,16 @@ public final class Renderer {
             if cloudPoints?.key != key {
                 var points = moment.points
                 if let bubbles, key.amount > 0 {
-                    let sources = bubbles.sources(
+                    let dust = cloudAmount * clouds.laws.dust
+                    let youngGas = bubbles.populations(
                         time: time,
                         positions: positionBuffer.contents().assumingMemoryBound(to: SIMD3<Float>.self),
-                        groups: young)
+                        groups: young, dust: dust * min(key.amount, 1))
+                    let firstEnvelope = points.count
+                    DustBubbles.gather(youngGas.envelopes, into: &points)
                     DustBubbles.sweep(
-                        &points, by: sources, amount: key.amount, gasMass: bubbles.gasMass,
-                        dustPerParticle: cloudAmount * clouds.laws.dust, life: key.life)
+                        &points, by: youngGas.sources, amount: key.amount, gasMass: bubbles.gasMass,
+                        dustPerParticle: dust, life: key.life, firstEnvelope: firstEnvelope)
                 }
                 let length = points.count * MemoryLayout<CloudPoint>.stride
                 guard
