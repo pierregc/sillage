@@ -133,6 +133,10 @@ public struct InsideSettings: Codable, Sendable, Equatable {
     /// from far as from near, so nothing moves as the camera comes in. Off, the default, every
     /// frame is drawn as before, to the bit.
     public var starGroups = false
+    /// Time in Myr for a new population's point stars and unresolved light to come on.
+    public var birthMyr: Float = 0
+    /// Keep a coeval group's birth shape in the moving gas for this many Myr before release.
+    public var groupHold: Float = 0
     /// Under it: how far a young particle is pulled at birth towards its complex's place, and
     /// then towards its association's, 0 to 1; and the megayears over which each pull falls by e.
     public var groupPull: [Float] = [0.85, 0.8]
@@ -256,6 +260,8 @@ public struct InsideSettings: Codable, Sendable, Equatable {
         starHaloFrom = try c.value(.starHaloFrom, or: starHaloFrom)
         starGlow = try c.value(.starGlow, or: starGlow)
         starGroups = try c.value(.starGroups, or: starGroups)
+        birthMyr = try c.value(.birthMyr, or: birthMyr)
+        groupHold = try c.value(.groupHold, or: groupHold)
         groupPull = try c.value(.groupPull, or: groupPull)
         groupLife = try c.value(.groupLife, or: groupLife)
         groupTight = try c.value(.groupTight, or: groupTight)
@@ -355,6 +361,9 @@ public struct InsideSettings: Codable, Sendable, Equatable {
             return "groupLoosen \(groupLoosen) Myr: above 0, to 1000"
         }
         if !(groupRide > 0 && groupRide <= 1000) { return "groupRide \(groupRide) Myr: above 0, to 1000" }
+        if !(0...50).contains(birthMyr) { return "birthMyr \(birthMyr) Myr: 0 to 50" }
+        if !(0...150).contains(groupHold) { return "groupHold \(groupHold) Myr: 0 to 150" }
+        if groupHold > 0 && !starGroups { return "groupHold needs starGroups" }
         if !(openClusters >= 0 && openClusters <= 1) {
             return "openClusters \(openClusters): a share, 0 to 1"
         }
@@ -541,6 +550,7 @@ public struct InsideUniforms: Sendable {
     /// The most point stars a particle that stands for many draws (#591), 0 when none does: the
     /// renderer sets it for a frame with globular clusters.
     public var manyStars: Float = 0
+    public var birthMyr: Float = 0
     /// The dust's volume along the view (#582): its layers, 0 for none; the logarithm of the view
     /// depth its first layer starts at and the layers a unit of that logarithm spans; and the
     /// share of the dust in front of it that dims the dust's glow.
@@ -655,6 +665,7 @@ public struct InsideUniforms: Sendable {
         starOldK = inside.starOldK
         starYoungK = inside.starYoungK
         screenGalaxy = inside.dustScreen.map { Float($0.galaxy + 1) } ?? 0
+        birthMyr = inside.birthMyr
         if volume > 0 {
             // Round the dust in the frame, or with none measured, the depths the export's stack
             // spans round the aim point.

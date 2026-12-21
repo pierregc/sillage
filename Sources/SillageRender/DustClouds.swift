@@ -14,7 +14,7 @@ public struct CloudPoint: Sendable, Equatable {
     public var along: SIMD4<Float>
     public var across: SIMD4<Float>
     public var normal: SIMD4<Float>
-    /// How much the young stars round it light its clumps as an HII region.
+    /// HII light, warmth, heat, then the negated galaxy index for the birth cloud budget (#585).
     public var more: SIMD4<Float>
 }
 
@@ -135,7 +135,7 @@ public final class DustClouds: @unchecked Sendable {
         public var lace: Float = 0.85
         public var laceSharp: Float = 2
         /// The share of its dust a cloud wholly lit by young stars has lost: they clear a bubble.
-        /// Off: the bubbles are #585's, which places them where #589 gathers the young stars.
+        /// The old local dimming trial. Leave at zero for the local fade of dustBubbles.
         public var cleared: Float = 0
         /// The complexes: the share of the clouds that are one, how many times a cloud's size
         /// and dust each has, how much of the flow's stretch it takes and how flat it lies. They
@@ -409,6 +409,7 @@ public final class DustClouds: @unchecked Sendable {
         var cycle: UInt16
         var lit: Float
         var rise: Float
+        var galaxy: UInt8 = 0
         /// 1 to 255, the lace its matter carries; 0 for a file without one.
         var lace: UInt8
     }
@@ -436,6 +437,7 @@ public final class DustClouds: @unchecked Sendable {
             normal: SIMD3(h(42), h(44), h(46)), gather: h(48), density: h(50), birth: f(52), life: f(56),
             particle: bytes.loadUnaligned(fromByteOffset: at + 60, as: UInt32.self),
             cycle: bytes.loadUnaligned(fromByteOffset: at + 64, as: UInt16.self), lit: h(66), rise: h(68),
+            galaxy: bytes.load(fromByteOffset: at + 70, as: UInt8.self),
             lace: bytes.loadUnaligned(fromByteOffset: at + 71, as: UInt8.self))
     }
 
@@ -567,7 +569,7 @@ public final class DustClouds: @unchecked Sendable {
             along: SIMD4(carried(t) * (giant ? laws.giantLong : 1), total * share),
             across: SIMD4(carried(b) * (giant ? laws.giantWide : 1), total * (1 - share)),
             normal: SIMD4(carried(nz) * (giant ? laws.giantFlat : 1), Float(seed)),
-            more: SIMD4(shone, warm, heat, 0))
+            more: SIMD4(shone, warm, heat, -Float(r.galaxy)))
     }
 
     static func points(

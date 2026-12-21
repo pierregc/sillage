@@ -224,6 +224,11 @@ adds nothing: on the photograph's framing a flight's frame is the export's withi
   `groups` folder, which `scripts/star-groups.py` writes; an export refuses a moment it does not hold. Every
   frame of the flight draws the young particles there, from far as from near, so nothing moves as the camera
   comes in. Off, every frame is drawn as before, to the bit.
+- **Staggered births and group motion** (#585, [bubbles](dust-bubbles.md)). `birthMyr` (0 to 50 Myr)
+  spreads the rise of each new population's light over that interval. Each point star has a
+  repeatable delay. With `starGroups`, `groupHold` (0 to 150 Myr) keeps stars born together
+  in one complex moving together. They start to disperse at that age or three quarters of
+  the age covered by the groups file, whichever comes first. Both controls default to zero.
 - **Globular and open clusters** (#591, [star-clusters.md](star-clusters.md)): `"globulars": 300`
   draws 300 globular clusters round the galaxy with the most light and as many for their light round the others,
   on old bulge and outskirt particles chosen once so that they stand from the centre as the Milky Way's do, scaled

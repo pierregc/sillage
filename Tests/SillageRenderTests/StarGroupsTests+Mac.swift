@@ -19,7 +19,7 @@ struct StarGroupsDrawnTests {
         let height = 90
 
         /// `light` gives some particles a light of their own, against 1 for the others.
-        init(light: [Int: Float] = [:]) throws {
+        init(light: [Int: Float] = [:], newborn: Bool = false) throws {
             var generator = SeededGenerator(seed: 5)
             positions = (0..<400).map { _ in
                 SIMD3<Float>(generator.uniform() - 0.5, generator.uniform() - 0.5, generator.uniform() - 0.5)
@@ -29,7 +29,8 @@ struct StarGroupsDrawnTests {
             for (index, position) in positions.enumerated() {
                 system.append(
                     position: position, velocity: .zero, galaxy: 0, radius: 1, population: 0.5,
-                    luminosity: light[index] ?? 1, component: .star)
+                    luminosity: light[index] ?? 1, formation: newborn ? 0 : ParticleSystem.ancient,
+                    component: newborn ? .dust : .star)
             }
             let scene = SceneConfig.isolatedDisk(particleCount: positions.count)
             let settings = RenderSettings(
@@ -95,6 +96,27 @@ struct StarGroupsDrawnTests {
         static func apart(_ a: [SIMD3<Float>], _ b: [SIMD3<Float>]) -> Float {
             let top = a.map { $0.x + $0.y + $0.z }.max() ?? 1
             return zip(a, b).map { abs(($0 - $1).sum()) }.max().map { $0 / max(top, 1e-30) } ?? 0
+        }
+    }
+
+    @Test func aBirthLightsThePointsAndTheirUnresolvedGlowGradually() throws {
+        let stage = try Stage(newborn: true)
+        func light(_ age: Float, _ rise: Float, _ stars: Int) throws -> Float {
+            stage.renderer.time = age / Float(Physics.megayearsPerTimeUnit)
+            let pixels = try stage.light(groups: false, stars: stars) {
+                $0.birthMyr = rise
+                $0.starField = true
+            }
+            return pixels.reduce(Float.zero) { $0 + $1.sum() }
+        }
+        for stars in [0, 64] {
+            let full = try light(5, 0, stars)
+            #expect(full > 0)
+            #expect(try light(0, 10, stars) == 0)
+            let half = try light(5, 10, stars)
+            #expect(abs(half / full - 0.5) < 0.08)
+            #expect(try light(10, 10, stars) == light(10, 0, stars))
+            #expect(try light(5, 10, stars) == half)
         }
     }
 

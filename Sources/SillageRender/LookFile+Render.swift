@@ -65,6 +65,7 @@ extension LookFile {
         settings.dustVolume = look.dustVolume
         settings.dustVolumeGlow = look.dustVolumeGlow
         settings.dustClouds = look.dustClouds
+        settings.dustBubbles = look.dustBubbles
         settings.sky = sky
         settings.dither = max(dither ?? 0, 0)
         return settings

@@ -441,6 +441,12 @@ dust, 1 being the same gas's amount as the cloud spike's. The clouds are read fr
 export says so when they are missing. Metal only for now (#583,
 [the note](notes/dust-clouds.md)).
 
+`look.dustBubbles` (0 to 1, default 0) gradually fades dust absorption and emission near
+young stars. It needs `dustClouds` and `dustVolume` on a Metal export. A flight with
+`inside.starGroups` gathers coeval stars in a complex into a single source. At 1, separate
+HII puffs are off. Use `dustGlow` for heated dust and `nebulae` for extra emission from
+the clouds. See [bubbles in NGC 2207](notes/dust-bubbles.md) for the flights.
+
 A scene's palette can be chosen on its own: `look <scene> --palette auto` scores a fixed
 number of palettes drawn from the scene's seed and puts the best in `look.json`, promoted as
 above, so the same scene always gets the same palette. `--palette <family>` does the same inside

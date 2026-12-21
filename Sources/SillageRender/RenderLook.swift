@@ -153,6 +153,8 @@ public struct RenderLook: Sendable, Equatable {
     /// draws none. It needs a `dustVolume` and the clouds `scripts/dust-clouds.py` writes beside
     /// the take. Metal only.
     public var dustClouds: Float
+    /// Share of the clouds faded near young clusters (#585). Metal only.
+    public var dustBubbles: Float
 
     /// The glint every shipped and generated style draws with: the sparkle gone, the knots
     /// kept (#184, docs/notes/gigantism.md).
@@ -214,7 +216,8 @@ public struct RenderLook: Sendable, Equatable {
         dustWidth: Float = 1,
         dustVolume: Float = 0,
         dustVolumeGlow: Float = 0.3,
-        dustClouds: Float = 0
+        dustClouds: Float = 0,
+        dustBubbles: Float = 0
     ) {
         self.brightness = brightness
         self.dustStrength = dustStrength
@@ -268,6 +271,7 @@ public struct RenderLook: Sendable, Equatable {
         self.dustVolume = dustVolume
         self.dustVolumeGlow = dustVolumeGlow
         self.dustClouds = dustClouds
+        self.dustBubbles = dustBubbles
     }
 
     public static func mix(_ a: RenderLook, _ b: RenderLook, _ t: Float) -> RenderLook {
@@ -334,6 +338,7 @@ public struct RenderLook: Sendable, Equatable {
         out.dustVolume = u < 0.5 ? a.dustVolume : b.dustVolume
         out.dustVolumeGlow = f(a.dustVolumeGlow, b.dustVolumeGlow)
         out.dustClouds = f(a.dustClouds, b.dustClouds)
+        out.dustBubbles = f(a.dustBubbles, b.dustBubbles)
         return out
     }
 
@@ -467,6 +472,7 @@ extension RenderLook: Codable {
             dustWidth: try c.value(.dustWidth, or: d.dustWidth),
             dustVolume: try c.value(.dustVolume, or: d.dustVolume),
             dustVolumeGlow: try c.value(.dustVolumeGlow, or: d.dustVolumeGlow),
-            dustClouds: try c.value(.dustClouds, or: d.dustClouds))
+            dustClouds: try c.value(.dustClouds, or: d.dustClouds),
+            dustBubbles: try c.value(.dustBubbles, or: d.dustBubbles))
     }
 }

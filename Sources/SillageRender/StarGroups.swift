@@ -54,6 +54,7 @@ public final class StarGroups: @unchecked Sendable {
         public var loosen: Float = 30
         /// The megayears over which its stars, by e, leave their place for their particle.
         public var ride: Float = 60
+        public var hold: Float = 0
         /// The share of the associations drawn as open clusters, and their kernels' length
         /// then, in kiloparsecs: the association's stars gathered at its founder's place, bound,
         /// until its founder's groups let go of it. Only an association its young stars crowd is
@@ -70,6 +71,7 @@ public final class StarGroups: @unchecked Sendable {
             tight = settings.groupTight
             loosen = settings.groupLoosen
             ride = settings.groupRide
+            hold = settings.groupHold
             openClusters = settings.openClusters
             openClusterSize = settings.openClusterSize / 1000
         }
@@ -211,6 +213,8 @@ public final class StarGroups: @unchecked Sendable {
     public struct Moment: Sendable {
         public var time: Float
         public var groups: [DrawnParticle]
+        /// Complex founders in the same order, for coeval stars sharing a cavity (#585).
+        var complexes: [UInt32] = []
         /// How many open clusters it draws: associations gathered at their founders' places.
         public var clusters = 0
         /// Another for each moment worked out, so that what is uploaded of one is known again.
@@ -272,19 +276,34 @@ public final class StarGroups: @unchecked Sendable {
                 }
             }
         }
+        // A later generation in the same complex must never move the older one.
+        var cohorts: [UInt64: Cohort] = [:]
+        if laws.hold > 0 {
+            for r in records where Int(r.particle) < count {
+                let age = (time - r.formed) * megayears
+                if age < pair.0.oldest {
+                    cohorts[r.cohort, default: Cohort()].add(r, laws: laws)
+                }
+            }
+        }
         var groups: [DrawnParticle] = []
         groups.reserveCapacity(records.count)
+        var complexes: [UInt32] = []
+        complexes.reserveCapacity(records.count)
         for r in records where Int(r.particle) < count {
             if let group = Self.group(
                 r, time: time, megayears: megayears, oldest: pair.0.oldest, laws: laws,
-                cluster: bound[r.founder ? r.particle : r.associationFounder])
+                cluster: bound[r.founder ? r.particle : r.associationFounder],
+                cohort: laws.hold > 0 ? cohorts[r.cohort] : nil)
             {
                 groups.append(group)
+                complexes.append(r.complexFounder)
             }
         }
         let clusters = bound.count
         serial += 1
-        let moment = Moment(time: time, groups: groups, clusters: clusters, serial: serial)
+        let moment = Moment(
+            time: time, groups: groups, complexes: complexes, clusters: clusters, serial: serial)
         held = (time, count, laws, moment)
         return moment
     }
@@ -301,6 +320,9 @@ public final class StarGroups: @unchecked Sendable {
         var association: SIMD3<Float>
         var formed: Float
         var particle: UInt32
+        /// The particle that founded the complex.
+        var complexFounder: UInt32 = 0
+        var cohort: UInt64 { UInt64(complexFounder) << 32 | UInt64(formed.bitPattern) }
         /// Whether it founded its association, and which particle did.
         var founder = false
         var associationFounder: UInt32 = 0
@@ -319,6 +341,7 @@ public final class StarGroups: @unchecked Sendable {
             ),
             complex: SIMD3(h(42), h(44), h(46)), association: SIMD3(h(48), h(50), h(52)), formed: f(54),
             particle: bytes.loadUnaligned(fromByteOffset: at + 58, as: UInt32.self),
+            complexFounder: bytes.loadUnaligned(fromByteOffset: at + 62, as: UInt32.self),
             founder: bytes.load(fromByteOffset: at + 71, as: UInt8.self) & 2 != 0,
             associationFounder: bytes.loadUnaligned(fromByteOffset: at + 66, as: UInt32.self))
     }
@@ -422,18 +445,64 @@ public final class StarGroups: @unchecked Sendable {
         return r.anchor + SIMD3((f.0 * towards).sum(), (f.1 * towards).sum(), (f.2 * towards).sum())
     }
 
+    /// Members born together share an origin in the complex founder's frame. Carry their
+    /// original offsets by one mean deformation so individual particle velocities cannot
+    /// tear the group apart. Keep its irregular shape and allow some shear.
+    struct Cohort {
+        private var position = SIMD3<Float>.zero
+        private var offset = SIMD3<Float>.zero
+        private var x = SIMD3<Float>.zero
+        private var y = SIMD3<Float>.zero
+        private var z = SIMD3<Float>.zero
+        private(set) var count: Float = 0
+
+        private func birth(_ r: Record, _ laws: Laws) -> SIMD3<Float> {
+            let pull = r.complex * laws.pull.x
+            return pull + (r.association - pull) * laws.pull.y - r.complex
+        }
+
+        mutating func add(_ r: Record, laws: Laws) {
+            position += StarGroups.place(r, age: 0, laws: laws, window: 1)
+            offset += birth(r, laws)
+            x += r.deformation.0
+            y += r.deformation.1
+            z += r.deformation.2
+            count += 1
+        }
+
+        func carried(_ r: Record, laws: Laws) -> SIMD3<Float> {
+            let d = birth(r, laws) - offset / count
+            let moved = SIMD3((x * d).sum(), (y * d).sum(), (z * d).sum()) / count
+            let radius = (d * d).sum().squareRoot()
+            let length = (moved * moved).sum().squareRoot()
+            let scale = min(max(length, 0.75 * radius), 1.25 * radius) / max(length, 1e-8)
+            return position / count + moved * scale
+        }
+    }
+
     /// Where the engine draws a young particle at `time` and how tight: nil once its age has let
     /// go of its groups, or before its birth.
     static func group(
-        _ r: Record, time: Float, megayears: Float, oldest: Float, laws: Laws, cluster: Cluster? = nil
+        _ r: Record, time: Float, megayears: Float, oldest: Float, laws: Laws, cluster: Cluster? = nil,
+        cohort: Cohort? = nil
     ) -> DrawnParticle? {
         let age = (time - r.formed) * megayears
         guard age >= 0, age < oldest else { return nil }
         // Let go of over the last quarter of the ages written, so that nothing jumps when the
         // file no longer holds it.
         let window = 1 - smoothstep(0.75 * oldest, oldest, age)
-        let centre = place(r, age: age, laws: laws, window: window)
-        let ride = exp(-age / laws.ride) * window
+        var centre = place(r, age: age, laws: laws, window: window)
+        var ride = exp(-age / laws.ride) * window
+        if let cohort, cohort.count > 1 {
+            // Ease back to the usual motion before the sidecar drops this generation.
+            let start = min(laws.hold, 0.75 * oldest)
+            let held = 1 - smoothstep(start, oldest, age)
+            let free = ride * (1 - held)
+            ride = free + held
+            if held > 0 {
+                centre = (centre * free + cohort.carried(r, laws: laws) * held) / ride
+            }
+        }
         let kernel = 1 - (1 - laws.tight) * exp(-age / laws.loosen) * window
         // An open cluster (#591): its association's stars gathered at its founder's place, all
         // of the particle there and its kernel the cluster's, as far as the cluster holds; a
