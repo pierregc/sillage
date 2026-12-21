@@ -678,6 +678,9 @@ public final class TakeExport {
     /// Keeps what the frame `renderer` has just drawn took of the inside of a galaxy, and
     /// refuses a flight this machine cannot draw it for.
     private func noteInside(_ renderer: Renderer, stops: Double? = nil) throws {
+        if renderer.bubbles != nil, let failure = renderer.cloudsFailure ?? renderer.volumeFailure {
+            throw RenderError.unsupported("dustBubbles: \(failure)")
+        }
         mostClumps = max(mostClumps, renderer.cloudsDrawn)
         mostGathered = max(mostGathered, renderer.groupsDrawn)
         mostClusters = max(mostClusters, renderer.clustersDrawn)
@@ -700,6 +703,12 @@ public final class TakeExport {
             externalPositions: positions)
         renderer.setSmoothing(eased?.buffer ?? smoothing.buffer)
         renderer.clouds = clouds
+        if look.look.dustBubbles > 0, !renderer.settings.plain {
+            guard clouds != nil, look.look.dustClouds > 0,
+                DustVolume.layers(look: look.look.dustVolume, inside: flight?.inside) > 0
+            else { throw RenderError.unsupported("dustBubbles needs dustClouds and a dustVolume") }
+            renderer.bubbles = DustBubbles(take)
+        }
         renderer.groups = groups
         renderer.globulars = globulars
         if framing.recording !== take.recording {

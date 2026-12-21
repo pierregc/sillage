@@ -372,6 +372,9 @@ public final class CUDARenderer: FrameStyling {
                 "dustVolume: the dust's volume is drawn on the Mac for now (#586); leave it out for the four slabs"
             )
         }
+        if !settings.plain, settings.dustBubbles > 0 {
+            throw CUDAError(.invalidArgument, "dustBubbles: bubbles are drawn on the Mac only")
+        }
         if !settings.plain, settings.dustClouds > 0 {
             throw CUDAError(
                 .invalidArgument,

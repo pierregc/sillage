@@ -94,7 +94,14 @@ public final class Renderer {
     public private(set) var cloudsFailure: String?
     /// The clumps the last frame drew, 0 without clouds.
     public private(set) var cloudsDrawn = 0
-    private var cloudPoints: (serial: Int, buffer: MTLBuffer)?
+    var bubbles: DustBubbles?
+    private struct CloudKey: Equatable {
+        var serial: Int
+        var groups: Int
+        var amount: Float
+        var life: Float
+    }
+    private var cloudPoints: (key: CloudKey, points: [CloudPoint], buffer: MTLBuffer)?
     /// The take's young stars' groups (#589), which a flight with `starGroups` draws its young
     /// particles in; set by whoever knows the scene's folder.
     public var groups: StarGroups? {
@@ -831,30 +838,49 @@ public final class Renderer {
         do {
             let moment = try clouds.moment(time: time, amount: cloudAmount)
             guard !moment.points.isEmpty else { return nil }
-            if cloudPoints?.serial != moment.serial {
-                let length = moment.points.count * MemoryLayout<CloudPoint>.stride
+            var young: StarGroups.Moment?
+            if bubbles != nil, let frame = inside, frame.settings.starGroups {
+                young = try groups?.moment(
+                    time: time, count: drawnCount, laws: StarGroups.Laws(frame.settings))
+            }
+            let key = CloudKey(
+                serial: moment.serial, groups: young?.serial ?? 0,
+                amount: settings.dustBubbles, life: settings.nebulaMyr)
+            if cloudPoints?.key != key {
+                var points = moment.points
+                if let bubbles, key.amount > 0 {
+                    let sources = bubbles.sources(
+                        time: time,
+                        positions: positionBuffer.contents().assumingMemoryBound(to: SIMD3<Float>.self),
+                        groups: young)
+                    DustBubbles.sweep(
+                        &points, by: sources, amount: key.amount, gasMass: bubbles.gasMass,
+                        dustPerParticle: cloudAmount * clouds.laws.dust, life: key.life)
+                }
+                let length = points.count * MemoryLayout<CloudPoint>.stride
                 guard
                     let buffer = device.makeBuffer(
-                        bytes: moment.points, length: length, options: .storageModeShared)
+                        bytes: points, length: length, options: .storageModeShared)
                 else { throw RenderError.textureAllocation }
-                cloudPoints = (moment.serial, buffer)
+                cloudPoints = (key, points, buffer)
             }
+            guard let cached = cloudPoints else { return nil }
             let view = DustClouds.view(
-                moment.points, camera: camera, height: settings.height,
+                cached.points, camera: camera, height: settings.height,
                 aspect: Float(settings.width) / Float(max(settings.height, 1)), laws: clouds.laws)
             if ProcessInfo.processInfo.environment["SILLAGE_CLOUDS_LOG"] != nil {
                 FileHandle.standardError.write(
                     Data(
-                        "dust clouds: \(view.order.count) of \(moment.points.count) in view, \(view.clumps) clumps, by level \(view.drawn)\n"
+                        "dust clouds: \(view.order.count) of \(cached.points.count) in view, \(view.clumps) clumps, by level \(view.drawn)\n"
                             .utf8))
             }
-            guard !view.order.isEmpty, let points = cloudPoints?.buffer,
+            guard !view.order.isEmpty,
                 let order = device.makeBuffer(
                     bytes: view.order, length: view.order.count * MemoryLayout<UInt32>.stride,
                     options: .storageModeShared)
             else { return nil }
             return (
-                points, order, view,
+                cached.buffer, order, view,
                 CloudUniforms(
                     camera: camera, width: settings.width, height: settings.height,
                     scale: settings.supersample, laws: clouds.laws)
@@ -1198,13 +1224,15 @@ public final class Renderer {
             }
         }
 
+        let bubbleShare = bubbles != nil ? min(max(settings.dustBubbles, 0), 1) : 0
         // The HII regions after the stars, through the same dust (#529); massive particles alone.
         func drawNebulae(_ encoder: MTLRenderCommandEncoder) {
-            guard settings.nebulae > 0, !settings.plain, !parts.massive.isEmpty,
+            let puffs = settings.nebulae * (1 - bubbleShare)
+            guard puffs > 0, !settings.plain, !parts.massive.isEmpty,
                 let pipeline = nebulaPipeline(deep)
             else { return }
             var nebula = [
-                SIMD4<Float>(settings.nebulae, settings.nebulaSize, settings.nebulaMyr, settings.nebulaSizes),
+                SIMD4<Float>(puffs, settings.nebulaSize, settings.nebulaMyr, settings.nebulaSizes),
                 SIMD4<Float>(settings.nebulaColour, settings.nebulaStretch),
             ]
             encoder.setRenderPipelineState(pipeline)
@@ -1378,10 +1406,13 @@ public final class Renderer {
                 drawClouds(pipelines.cloudDust)
                 // Their glow from the same clumps, each through the dust in front of it.
                 // And where stars have just formed, the HII regions' colour from the same clumps.
-                if settings.dustGlow > 0 || settings.nebulaWeb > 0 {
+                if settings.dustGlow > 0 || settings.nebulaWeb > 0 || bubbleShare * settings.nebulae > 0 {
                     var glow = SIMD4<Float>(settings.dustGlowColour, settings.dustGlow)
                     var nebula = SIMD4<Float>(
-                        settings.nebulaColour, settings.nebulaWeb * (clouds?.laws.nebula ?? 0))
+                        settings.nebulaColour,
+                        (1 - bubbleShare) * settings.nebulaWeb * (clouds?.laws.nebula ?? 0))
+                    var rim = settings.nebulae
+                    encoder.setFragmentBytes(&rim, length: MemoryLayout<Float>.stride, index: 2)
                     encoder.setFragmentBytes(&glow, length: MemoryLayout<SIMD4<Float>>.stride, index: 0)
                     encoder.setFragmentBytes(&nebula, length: MemoryLayout<SIMD4<Float>>.stride, index: 1)
                     bindVeil(encoder)

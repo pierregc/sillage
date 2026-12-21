@@ -211,6 +211,8 @@ public final class StarGroups: @unchecked Sendable {
     public struct Moment: Sendable {
         public var time: Float
         public var groups: [DrawnParticle]
+        /// Complex founders in the same order, for coeval stars sharing a cavity (#585).
+        var complexes: [UInt32] = []
         /// How many open clusters it draws: associations gathered at their founders' places.
         public var clusters = 0
         /// Another for each moment worked out, so that what is uploaded of one is known again.
@@ -274,17 +276,21 @@ public final class StarGroups: @unchecked Sendable {
         }
         var groups: [DrawnParticle] = []
         groups.reserveCapacity(records.count)
+        var complexes: [UInt32] = []
+        complexes.reserveCapacity(records.count)
         for r in records where Int(r.particle) < count {
             if let group = Self.group(
                 r, time: time, megayears: megayears, oldest: pair.0.oldest, laws: laws,
                 cluster: bound[r.founder ? r.particle : r.associationFounder])
             {
                 groups.append(group)
+                complexes.append(r.complexFounder)
             }
         }
         let clusters = bound.count
         serial += 1
-        let moment = Moment(time: time, groups: groups, clusters: clusters, serial: serial)
+        let moment = Moment(
+            time: time, groups: groups, complexes: complexes, clusters: clusters, serial: serial)
         held = (time, count, laws, moment)
         return moment
     }
@@ -301,6 +307,8 @@ public final class StarGroups: @unchecked Sendable {
         var association: SIMD3<Float>
         var formed: Float
         var particle: UInt32
+        /// The particle that founded the complex.
+        var complexFounder: UInt32 = 0
         /// Whether it founded its association, and which particle did.
         var founder = false
         var associationFounder: UInt32 = 0
@@ -319,6 +327,7 @@ public final class StarGroups: @unchecked Sendable {
             ),
             complex: SIMD3(h(42), h(44), h(46)), association: SIMD3(h(48), h(50), h(52)), formed: f(54),
             particle: bytes.loadUnaligned(fromByteOffset: at + 58, as: UInt32.self),
+            complexFounder: bytes.loadUnaligned(fromByteOffset: at + 62, as: UInt32.self),
             founder: bytes.load(fromByteOffset: at + 71, as: UInt8.self) & 2 != 0,
             associationFounder: bytes.loadUnaligned(fromByteOffset: at + 66, as: UInt32.self))
     }

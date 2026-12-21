@@ -91,6 +91,9 @@ extension LookFile.Group {
                         "Under a dust volume, the gas's dust as clouds carried by its flow, in place of the web: 1 is the amount they were set at. Needs the clouds scripts/dust-clouds.py writes."
                 ),
                 .slider(
+                    "Bubbles", \.dustBubbles, 0...1,
+                    note: "The share of dust clouds swept into lit rims by young clusters."),
+                .slider(
                     "HII regions", \.nebulae, 0...60, format: "%.0f",
                     note: "A cloud of red gas round each young knot, drawn behind the dust in front of it."),
                 .slider("HII region radius (kpc)", \.nebulaSize, 0.05...1),

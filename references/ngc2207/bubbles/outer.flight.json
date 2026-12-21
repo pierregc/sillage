@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "inside": {
+    "field": [8, 15],
+    "glowHaze": 5,
+    "glowFade": 0.5,
+    "stars": 40,
+    "subframes": 1,
+    "starField": true,
+    "starGroups": true,
+    "exposure": 0,
+    "starSize": 2.3,
+    "starGlow": 0.65,
+    "starHalo": 0.45,
+    "starHaloSize": 1.1,
+    "starHaloMost": 5,
+    "starHaloFrom": 6,
+    "starSpread": 0.9,
+    "starHue": 0.65,
+    "starPeak": 9,
+    "starTint": 0.24,
+    "groupTight": 0.13,
+    "groupLoosen": 40
+  },
+  "keys": [
+    {
+      "at": 0,
+      "myr": 356.0858,
+      "eye": [14.1, 10.87, 3],
+      "aim": [14.1, 10.87, -1],
+      "up": [0.96, 0.28, 0],
+      "fov": 0.5
+    },
+    {
+      "at": 1,
+      "myr": 408.0901,
+      "eye": [1.54, 11.44, 4.45],
+      "aim": [1.54, 11.44, 0.45],
+      "up": [0.3, 0.96, 0],
+      "fov": 0.5
+    }
+  ]
+}
