@@ -383,6 +383,42 @@ struct InsideRenderTests {
         #expect(faulty.fault?.contains("loneWidest") == true)
     }
 
+    /// A kernel wider than the look's ceiling is drawn at the ceiling, and from a few kiloparsecs
+    /// over a sparse stretch each one still shows alone, a spot the ceiling's size (#610): it is
+    /// widened from the width it is drawn at, not from the tree's, which is wider than any it
+    /// would be widened to. Its light is kept; without `neighbours` the frame is as it was.
+    @Test func aKernelAtTheCeilingThatShowsAloneWidens() throws {
+        var generator = SeededGenerator(seed: 11)
+        let positions = (0..<120).map { _ in
+            SIMD3<Float>((generator.uniform() - 0.5) * 8, 0, (generator.uniform() - 0.5) * 4)
+        }
+        let view = camera(12)
+        // The tree's kernels some 60 pixels wide, the ceiling far under that.
+        let stage = try Stage(positions, maximumKernel: 2, smoothing: 100)
+        func drawn(_ change: @escaping (inout InsideSettings) -> Void) throws -> [SIMD3<Float>] {
+            stage.renderer.inside = Self.inside(12) { settings in
+                settings.loneWidest = 512
+                change(&settings)
+            }
+            return try stage.light(view)
+        }
+        func uneven(_ light: [SIMD3<Float>]) -> Double {
+            var values: [Double] = []
+            for y in 30..<60 {
+                for x in 50..<110 { values.append(Double(light[y * stage.width + x].x)) }
+            }
+            let mean = values.reduce(0, +) / Double(values.count)
+            let spread = (values.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Double(values.count))
+                .squareRoot()
+            return spread / max(mean, 1e-12)
+        }
+        let plain = try drawn { _ in }
+        let merged = try drawn { $0.neighbours = 8 }
+        #expect(uneven(plain) > 1, "\(uneven(plain))")
+        #expect(uneven(merged) < 0.4 * uneven(plain), "\(uneven(merged)), \(uneven(plain))")
+        #expect(abs(Self.total(merged) / Self.total(plain) - 1) < 0.03)
+    }
+
     /// A star brighter than its neighbours stands that much higher over them at the same width,
     /// so it is widened to cover as many times more of them; and with `lonePoints` the stars
     /// that show alone are points, the bright ones first, where without it they are a haze.

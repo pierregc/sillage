@@ -1864,16 +1864,28 @@ enum Shaders {
             // A lone kernel's width, for what emits and is not a point star. A grain's glow takes
             // it further down; its dust keeps the tree's, and so do the stars' cross-fade, the
             // fade at the near plane and the capped kernels' law.
-            float merged = raw;
+            // Measured against the width the kernel is drawn at, the look's ceiling where the
+            // tree's is wider (#610): between the arms seen from a few kiloparsecs every kernel
+            // is that wide, and each showed as a spot of the ceiling's size.
+            float shown = min(raw, span);
+            float merged = shown;
             if (!hole && p.starShare <= 0.0f && u.inside.neighbours > 0.0f) {
                 float2 at = float2(0.5f, 0.5f) + float2(0.5f, -0.5f) * out.position.xy / depth;
                 // Against an old star's light: the compact minority's and the young's.
                 float bright = (absorbing || !knot) ? weight
                     : weight * synthesised(stellar, u, ageMyr).y * u.luminosityNormalisation;
-                merged = insideMerged(raw, at, absorbing, bright, p.id, column, u);
+                merged = insideMerged(shown, at, absorbing, bright, p.id, column, u);
+                // A young particle keeps its width nearer than half the near field's first
+                // distance, its light its point stars': widened there, a young group seen from
+                // within turned to a ball of blue haze round its stars (#610). Past that distance
+                // itself it widens as before, or the young of a sparse stretch stand apart as spots.
+                if (!absorbing && knot) {
+                    float whole = 1.0f - smoothstep(0.5f * u.inside.windowNear, u.inside.windowNear, out.position.w);
+                    merged = mix(merged, shown, whole);
+                }
             }
-            if (!absorbing && merged > raw) { span = max(merged, span); }
-            if (!absorbing && merged < raw) { span = clamp(merged, u.minimumSize, span); }
+            if (!absorbing && merged > shown) { span = max(merged, span); }
+            if (!absorbing && merged < shown) { span = clamp(merged, u.minimumSize, span); }
             #endif
             // Take the length back from the clamped span. Dividing by the unclamped one would
             // brighten every particle the floor caught, which made the softness control shift
@@ -1936,7 +1948,7 @@ enum Shaders {
                         insideGlowHaze(out, raw, u.inside);
                         // The wider of the haze and the lone kernel, not one over the other.
                         float wide = min(merged * 1.3f, 511.0f) / max(out.pointSize, 1e-3f);
-                        if (merged > raw && wide > 1.0f) {
+                        if (merged > shown && wide > 1.0f) {
                             out.pointSize *= wide;
                             out.opticalDepth = half(float(out.opticalDepth) / (wide * wide));
                         }
@@ -2071,7 +2083,7 @@ enum Shaders {
                 } else {
                     float3 lit = emitted * (u.brightness * weight * gain * spread * kept);
                     // A star kept a point brightens ever less past the point stars' cap.
-                    if (merged < raw) {
+                    if (merged < shown) {
                         lit *= u.inside.starCap / (u.inside.starCap + max(max(lit.x, lit.y), lit.z));
                     }
                     // Mean of the staggered point stars below. Integrating smoothstep
