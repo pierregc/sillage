@@ -29,6 +29,14 @@ struct DustBubbles {
         var travel: Float {
             10.2 * (min(age, 3) + 6 * (1 - exp(-max(age - 3, 0) / 6)))
         }
+
+        // Wind-driven expansion in uniform gas gives n R^5 = 27^5 L36 t_Myr^3.
+        // Adopt an effective mechanical power of 2e33 erg/s per solar mass
+        // and ease the driving clock towards a stall as the population ages.
+        var windBudget: Float {
+            let t = 12 * (1 - exp(-age / 12))
+            return 14_348_907 * (0.002 * mass) * t * t * t
+        }
     }
 
     /// The take keeps the formation times but drops the masses. Recover the sampling
@@ -71,15 +79,15 @@ struct DustBubbles {
         particle: UInt32, galaxy: UInt8, age: Float, gas: SIMD3<Float>, stars: SIMD3<Float>, dust: Float
     ) -> CloudPoint? {
         let gathered = StarGroups.smoothstep(-10, -1, age)
-        let remaining = 1 - StarGroups.smoothstep(9, 24, age)
-        let weight = dust * 4 * gathered * remaining
+        let remaining = 1 - StarGroups.smoothstep(14, 24, age)
+        let weight = dust * 12 * gathered * remaining
         guard weight > 0 else { return nil }
         let centre = gas + (stars - gas) * StarGroups.smoothstep(0, 3, age)
         let seed = DustClouds.seed(particle: particle, cycle: .max)
         let phase = DustClouds.unit(DustClouds.hash(seed)) * (2 * Float.pi)
         let z = 2 * DustClouds.unit(DustClouds.hash(seed ^ 0xcc9e_2d51)) - 1
         let xy = max(0, 1 - z * z).squareRoot()
-        let size = 0.035 + 0.045 * DustClouds.unit(DustClouds.hash(seed ^ 0x2545_f491))
+        let size = 0.045 + 0.055 * DustClouds.unit(DustClouds.hash(seed ^ 0x2545_f491))
         let warm = StarGroups.smoothstep(0, 6, age)
         return CloudPoint(
             centre: SIMD4(centre, size),
@@ -183,6 +191,33 @@ struct DustBubbles {
             return n
         }
 
+        /// Balance the wind against the gas swept up along this ray. Substituting
+        /// the volume-weighted density for n gives r² ∫ n d(r³) = windBudget.
+        /// Direction is a unit vector. Distances are in pc.
+        func windRadius(along direction: SIMD3<Float>, budget: Float) -> Float {
+            guard budget > 0 else { return 0 }
+            var swept: Float = 0
+            var a: Float = 0
+            while a < 350 {
+                let b = a + Self.step / 2
+                let n = max(sample(direction * (0.0005 * (a + b))), 0.1)
+                let added = n * (b * b * b - a * a * a)
+                if (swept + added) * b * b >= budget {
+                    var lo = a
+                    var hi = b
+                    for _ in 0..<10 {
+                        let r = (lo + hi) / 2
+                        let cost = (swept + n * (r * r * r - a * a * a)) * r * r
+                        if cost < budget { lo = r } else { hi = r }
+                    }
+                    return (lo + hi) / 2
+                }
+                swept += added
+                a = b
+            }
+            return a
+        }
+
         /// Integrate one radial sector to the cloud. First balance photons against
         /// recombinations. Beyond that front integrate the sound travel needed for
         /// the overpressured gas to reach it, using the local ambient density.
@@ -275,11 +310,14 @@ struct DustBubbles {
             let strength = source.strength
             let budget = source.budget
             let travel = source.travel
+            let wind = source.windBudget
             var rays: [Hit] = []
             for i in candidates {
                 let d = points[i].position - source.centre
-                let range = 1 - StarGroups.smoothstep(0.30, 0.40, d.magnitudeSquared.squareRoot())
-                let delta = gas.path(to: d, budget: budget) - travel
+                let radius = d.magnitudeSquared.squareRoot()
+                let range = 1 - StarGroups.smoothstep(0.30, 0.40, radius)
+                let front = gas.windRadius(along: d / max(radius, 1e-6), budget: wind)
+                let delta = min(gas.path(to: d, budget: budget) - travel, radius * 1000 - front)
                 let clear = 1 - StarGroups.smoothstep(-25, 30, delta)
                 let edge = StarGroups.smoothstep(-35, 10, delta) * (1 - StarGroups.smoothstep(10, 95, delta))
                 guard clear > 0 || edge > 0 else { continue }
@@ -288,7 +326,7 @@ struct DustBubbles {
                 if i >= firstEnvelope {
                     // Travel left after the front reaches the fragment, in kpc.
                     // A cloud shared by two sources receives their vector sum.
-                    let length = max(d.magnitudeSquared.squareRoot(), 0.01)
+                    let length = max(radius, 0.01)
                     push[i - firstEnvelope] += d * (max(-delta, 0) * 0.001 * weight / length)
                 }
                 rays.append(Hit(index: i, clear: clear * weight, edge: edge * weight))
@@ -298,10 +336,10 @@ struct DustBubbles {
         // Split the cleared mass between overlapping sources, then carry it to
         // the surviving edges. A front that breaks out loses dust to the diffuse
         // medium. Limit the compression when only a few dense knots survive.
-        // A fragment moving with the front keeps up to 60% of the swept dust.
+        // A fragment moving with the front keeps up to 85% of the swept dust.
         // At the source itself there is no outward direction, so all of it
         // goes to the surrounding clouds instead of lingering on the star.
-        let carried = push.map { 0.6 * StarGroups.smoothstep(0, 0.01, $0.magnitudeSquared.squareRoot()) }
+        let carried = push.map { 0.85 * StarGroups.smoothstep(0, 0.015, $0.magnitudeSquared.squareRoot()) }
         var extra = [Float](repeating: 0, count: points.count)
         let share = min(amount, 1)
         for i in points.indices { points[i].more.w = 0 }
@@ -329,6 +367,20 @@ struct DustBubbles {
             if i >= firstEnvelope {
                 let shift = push[i - firstEnvelope] * (share / max(open[i], 1))
                 points[i].centre += SIMD4(shift, 0)
+                // Squeeze each clump across the front and stretch it along the wall.
+                // Only transform the three axes. Their fourth components carry mass and seed.
+                let length = shift.magnitudeSquared.squareRoot()
+                let compressed = StarGroups.smoothstep(0, 0.075, length)
+                let normal = SIMD4(shift / max(length, 1e-6), 0)
+                func flatten(_ axis: SIMD4<Float>) -> SIMD4<Float> {
+                    let radial = normal * (normal * axis).sum()
+                    let tangent = SIMD4(axis.x, axis.y, axis.z, 0) - radial
+                    return axis + (tangent * 0.4 - radial * 0.75) * compressed
+                }
+                points[i].along = flatten(points[i].along)
+                points[i].across = flatten(points[i].across)
+                points[i].normal = flatten(points[i].normal)
+                points[i].more.w = max(points[i].more.w, 0.85 * compressed * share)
                 cleared *= 1 - carried[i - firstEnvelope]
             }
             let fraction = 1 + share * (min(extra[i], 2) - cleared)

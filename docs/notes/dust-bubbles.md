@@ -8,8 +8,8 @@ and the colours in Sillage are a rendering choice.
 UV from massive stars heats ionised hydrogen. The overpressure drives an expanding front.
 [Winds also excavate cavities](https://esawebb.org/news/weic2407/). Radiation pressure can
 move grains relative to the gas, with [grain charge affecting drag](https://arxiv.org/abs/1502.06865).
-Here the dust follows a pressure front estimated at export. The take stays unchanged. There
-is no wind, supernova, grain dynamics or hydrodynamic feedback calculation.
+Here the dust follows pressure and wind fronts estimated at export. The take stays unchanged.
+Supernovae, individual grain dynamics and hydrodynamic feedback are outside this model.
 
 ## What comes from the take
 
@@ -33,20 +33,22 @@ show a progression from embedded star formation through partially exposed region
 visible clusters that have cleared their molecular clouds.
 
 On export, each gas particle with a recorded birth gathers a dusty envelope as it
-approaches the birth site. From 10 to 1 Myr before birth its weight rises to four
+approaches the birth site. From 10 to 1 Myr before birth its weight rises to twelve
 gas particles' worth at full strength. All cloud weights are then normalised within
 each galaxy to preserve its dust budget before the sweep. The extra weight represents
-unresolved dense gas. A fragment's half-length (35–80 pc), orientation and clumps
+unresolved dense gas. A fragment's half-length (45–100 pc), orientation and clumps
 stay tied to its particle. Over the first 3 Myr it follows the transition from the
 gas position to the drawn group. These fragments contribute to the 3D density that
 the front encounters, so dense gas can slow the clearing.
 
-Once the front reaches a fragment, the remaining sound travel estimates how far
-it moves away from the source. Overlapping sources contribute vectors. A moving
-fragment carries up to 60% of its swept dust, with the balance available to the
+Once a front reaches a fragment, the larger of the remaining sound travel and the
+distance to the wind front sets the outward displacement. Overlapping sources contribute
+vectors. As a fragment travels its first 75 pc the cloud progressively flattens along
+the wall, to a quarter of its radial thickness and 1.4 times its tangential extent.
+A moving fragment carries up to 85% of its swept dust, with the balance available to the
 neighbouring walls. A fragment right on a source has no preferred direction and
 contributes its entire swept share to the walls. The residual envelope fades from
-9 to 24 Myr. The weights, sizes and times are rendering choices. This uses the
+14 to 24 Myr. The weights, sizes and times are rendering choices. This uses the
 births already in the take and does not change the star formation rule.
 
 ## What the drawing supplies
@@ -70,6 +72,14 @@ In uniform gas at constant Q this gives the [Spitzer expansion law](https://acad
 The independent rays in a varying medium are an approximation. For scale, the 88 clear
 superbubbles in [Watkins et al.](https://arxiv.org/abs/2302.03699) average 134 pc in radius
 and 9.8 km/s in expansion speed. Those structures also include later stellar feedback.
+
+The [wind bubble scaling in uniform gas](https://academic.oup.com/mnras/article/530/1/539/7635677)
+gives `n R⁵ = 27⁵ L₃₆ t³` for R in pc, mechanical power in units of 10³⁶ erg/s
+and time in Myr. Along each ray replace n by the volume-weighted mean out to R,
+integrating `n d(r³)` until that integral times R² reaches the right hand side.
+Dense material shortens the reach of the wind. For this rendering we assume an
+effective 2 × 10³³ erg/s per solar mass, use `12 (1 − exp(−age / 12))` Myr for t
+to slow the expansion, and limit its radius to 350 pc.
 
 Clearing rises over 3 Myr, fades from 16 to 40 Myr and tapers between 300 and 400 pc.
 These are drawing limits. All sources see the same initial gas. Overlap splits the loss

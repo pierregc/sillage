@@ -102,6 +102,19 @@ struct DustBubblesTests {
         #expect(gas.path(to: SIMD3(0.25, 0, 0), budget: q) == 0)
     }
 
+    @Test func theWindSweepsFurtherAlongTheLowDensitySide() {
+        var gas = DustBubbles.Gas()
+        gas.density = Array(repeating: 2, count: gas.density.count)
+        // Uniform n = 2 with n R^5 set for R = 150 pc.
+        let budget: Float = 2 * 150 * 150 * 150 * 150 * 150
+        let along = SIMD3<Float>(0, 0, 1)
+        #expect(gas.windRadius(along: along, budget: source(age: 0).windBudget) == 0)
+        #expect(abs(gas.windRadius(along: along, budget: budget) - 150) < 0.05)
+        gas.deposit(along * 0.10, cloud: cloud(0), mass: 500_000)
+        #expect(gas.windRadius(along: along, budget: budget) < 120)
+        #expect(abs(gas.windRadius(along: -along, budget: budget) - 150) < 0.05)
+    }
+
     @Test func overlappingRegionsClearOnceAndMakeNoNewClouds() {
         let original = [cloud(0), cloud(0.6)]
         let pair = [source(at: -0.07), source(at: 0.07)]
