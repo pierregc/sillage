@@ -57,8 +57,30 @@ does not conserve the dust mass over time.
 The same clouds obscure and emit light, including when the eye is inside. Incident light
 fades on `nebulaMyr`. With `dustBubbles` at 1 the separate HII puffs and web give way to
 the rims. The examples keep `dustGlow` and set `nebulae` and `nebulaWeb` to zero. The
-young groups start compact (`groupTight` 0.13) and loosen on 40 Myr to concentrate the
-bright points without changing the exposure.
+young groups start at `groupTight` 0.32 and loosen slowly (`groupLoosen` 420 Myr).
+
+## Watching one generation form
+
+The run can assign one birth time to dozens of particles. The flight spreads the onset
+of visible light over `birthMyr` (10 Myr here, one second on screen). Each point star
+starts in the first half of the interval, at a repeatable offset from its particle
+index and rank, and brightens smoothly over half the interval. This acts after the
+brightness cap, including on the halo. Unresolved light follows the mean of these
+curves. Recorded ages, the stellar evolution table and the UV front keep their own clock.
+
+Some [young groups remain bound](https://arxiv.org/abs/1812.01615) while others disperse.
+The run cannot resolve their internal gravity. Here `groupHold` keeps each generation
+of two or more particles in a complex together for 100 Myr. Its centre rides the flow.
+The offsets at birth follow the group's mean deformation, with their lengths limited
+to 75–125% of the original. A later birth has its own centre. After the hold, the
+group blends back into the ordinary particle motion by the last age in the file
+(150 Myr here). These times and bounds are drawing choices.
+
+The camera follows the generation born near 345.6 Myr in complex 11419 at a fixed
+orientation. For its 38 particles the rms distance to their mean drawn position
+at 347.4 and 442.8 Myr went from 101 and 877 pc with the old motion to 106 and
+120 pc with the hold. This measures the centres of the populations. Their stars
+still age and dust can obscure them.
 
 ## Three views of the same take
 
@@ -77,11 +99,11 @@ scripts/gpu-lock.sh run outer ./scripts/dev.sh render export "$S" --look "$R/out
 scripts/gpu-lock.sh run inside ./scripts/dev.sh render export "$S" --look "$R/inside.look.json" \
     --flight "$R/inside.flight.json" --width 1280 --height 720 --flight-keys out/inside
 scripts/gpu-lock.sh run arm ./scripts/dev.sh render export "$S" --look "$R/inside.look.json" \
-    --flight "$R/arm.flight.json" --width 960 --height 540 --fps 24 --codec h264 --out out/arm.mp4
+    --flight "$R/arm.flight.json" --width 1280 --height 720 --fps 24 --codec h264 --bitrate 28 --out out/arm.mp4
 uv run --with numpy references/ngc2207/baseline/steadiness.py out/arm.mp4
 ```
 
 The outer keys are separate fields at 356 and 408 Myr. The inside keys look out from
 a cavity and through its rim at 356 Myr. The flight follows the arm from 345 to 445 Myr.
-On the test Mac its 121 frames took 24 s. The largest frame difference relative to its
-neighbours was 1.18, with none above 2. This check can miss changes confined to a few pixels.
+On the test Mac its 241 frames took 54 s. The largest frame difference relative to its
+neighbours was 1.13, with none above 2. This check can miss changes confined to a few pixels.

@@ -19,8 +19,12 @@
     "starHue": 0.65,
     "starPeak": 9,
     "starTint": 0.24,
-    "groupTight": 0.13,
-    "groupLoosen": 40
+    "groupTight": 0.32,
+    "groupLoosen": 420,
+    "birthMyr": 10,
+    "groupHold": 100,
+    "clusterBirth": 6,
+    "clusterGrowth": 0.38
   },
   "keys": [
     {

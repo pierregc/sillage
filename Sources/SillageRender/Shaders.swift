@@ -125,6 +125,7 @@ enum Shaders {
             /// cluster draws the stars of as many particles as its light holds; 0 when no
             /// particle stands for more than itself.
             float manyStars;
+            float birthMyr;
             #if defined(SILLAGE_DUST_VOLUME) || !defined(__METAL_VERSION__)
             /// The dust's volume along the view (#582): its layers, 0 for none; the logarithm of
             /// the view depth its first layer starts at, and the layers a unit of that logarithm
@@ -2073,6 +2074,14 @@ enum Shaders {
                     if (merged < raw) {
                         lit *= u.inside.starCap / (u.inside.starCap + max(max(lit.x, lit.y), lit.z));
                     }
+                    // Mean of the staggered point stars below. Integrating smoothstep
+                    // over a uniform delay gives x^3 (1 - x/2) for the first half.
+                    if (nursery && born >= 0.0f && ageMyr < u.inside.birthMyr && u.inside.birthMyr > 0.0f) {
+                        float t = saturate(ageMyr / u.inside.birthMyr);
+                        float x = 2.0f * min(t, 1.0f - t);
+                        float rise = x * x * x * (1.0f - 0.5f * x);
+                        lit *= t < 0.5f ? rise : 1.0f - rise;
+                    }
                     #if defined(__METAL_VERSION__)
                     out.color = half3(min(lit, 6.0e4f));
                     #else
@@ -2687,6 +2696,13 @@ enum Shaders {
             #endif
             Splat star = splat(p, u, frames, stellar, ramps, column);
             if (star.pointSize <= 0.0f) { return culledStar(); }
+            // Stagger births by particle and star, independent of the frame and camera.
+            // Fade after the cap so even a very bright core comes in gradually.
+            if (nursery && p.born >= 0.0f && ageMyr < u.inside.birthMyr && u.inside.birthMyr > 0.0f) {
+                float delay = insideHash(uint2(index ^ 0xc13fa9a9u, rank)).x;
+                float rise = smoothstep(0.0f, 1.0f, 2.0f * ageMyr / u.inside.birthMyr - delay);
+                star.color = half3(float3(star.color) * rise);
+            }
             // The streak the star leaves while the shutter is open (#297): from where this
             // camera puts it to where the next one does, in pixels. The point grows to hold it,
             // the light is spread along it, and the fragment draws the star's own profile

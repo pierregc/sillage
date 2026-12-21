@@ -8,8 +8,8 @@
     "subframes": 1,
     "starField": true,
     "starGroups": true,
-    "groupTight": 0.13,
-    "groupLoosen": 40,
+    "groupTight": 0.32,
+    "groupLoosen": 420,
     "exposure": 0,
     "starSize": 1.0,
     "starGlow": 0.39,
@@ -18,7 +18,11 @@
     "starHaloMost": 2,
     "starHaloFrom": 6,
     "starSpread": 0.9,
-    "starHue": 0.48
+    "starHue": 0.48,
+    "birthMyr": 10,
+    "groupHold": 100,
+    "clusterBirth": 6,
+    "clusterGrowth": 0.38
   },
   "keys": [
     {

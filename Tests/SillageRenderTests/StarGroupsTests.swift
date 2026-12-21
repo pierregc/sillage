@@ -93,6 +93,41 @@ struct StarGroupsTests {
             "star-groups-\(UUID().uuidString)", isDirectory: true)
     }
 
+    @Test func aCohortKeepsItsShapeAsTheFlowStretchesAndLaterStarsArrive() throws {
+        let json = #"{"starGroups": true, "birthMyr": 10, "groupHold": 100, "groupPull": [0, 0]}"#
+        var settings = try JSONDecoder().decode(InsideSettings.self, from: Data(json.utf8))
+        #expect(settings.fault == nil && settings.birthMyr == 10)
+        let laws = StarGroups.Laws(settings)
+        settings.starGroups = false
+        #expect(settings.fault?.contains("groupHold") == true)
+        settings.birthMyr = -1
+        #expect(settings.fault?.contains("birthMyr") == true)
+
+        let folder = Self.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let stretch: [Float] = [4, 0, 0, 0, 1, 0, 0, 0, 1]
+        let records = [
+            Written(anchor: .zero, deformation: stretch, formed: 0, particle: 0),
+            Written(
+                anchor: SIMD3(1, 0, 0), deformation: stretch, complex: SIMD3(-0.25, 0, 0),
+                formed: 0, particle: 1),
+            Written(anchor: SIMD3(8, 0, 0), formed: 60, particle: 2),
+        ]
+        for t in [80, 125, 150] {
+            try Self.write(records, frame: t, time: Float(t), megayears: 1, into: folder)
+        }
+        let data = try StarGroups(folder: folder)
+        let held = try data.moment(time: 80, count: 3, laws: laws).groups
+        #expect(held[0].centre.w == 1 && held[1].centre.w == 1)
+        #expect(held[0].centre.x + held[1].centre.x == 1)
+        #expect(held[1].centre.x - held[0].centre.x == 0.25 * 1.25)
+        #expect(held[2].centre.x == 8 && held[2].centre.w < 1)
+        let released = try data.moment(time: 125, count: 3, laws: laws).groups
+        #expect(released[0].centre.w > 0 && released[0].centre.w < 1)
+        let old = try data.moment(time: 150, count: 3, laws: laws).groups
+        #expect(old.map(\.particle) == [2])
+    }
+
     /// A young particle is drawn where its groups stood at its birth, pulled there as much as its
     /// age leaves, and tight; older, at its own place and kernel again.
     @Test func aYoungStarGathersRoundItsGroupsAndLetsGoAsItAges() throws {
