@@ -187,7 +187,7 @@ keeps and why.
 | The globular is a faint ball of sand with no bright core and no giants: against the red arm it nearly vanishes, and nearer than 300 pc it melts into the frame | dive, 36 to 56 s | #609 (new) |
 | The clouds differ from one view to the next: a whole sky from inside an arm shows its cube and loses its band | `calm-arm`, `ngc2207-arm` | #608 (new) |
 | Time runs for thirty million years on the stored frames written for it; through a passage or a merger the clouds are not tried | dive, 56 to 86 s | #584 |
-| The clouds are drawn on the Mac only, so the film cannot be drawn on a rented GPU, and Linux draws no words | | #586, `docs/notes/overlay.md` |
+| Linux draws no words over a film (the clouds are drawn on both engines since #586) | | `docs/notes/overlay.md` |
 
 Kept as limits:
 

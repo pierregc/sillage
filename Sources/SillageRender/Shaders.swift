@@ -1278,6 +1278,31 @@ enum Shaders {
             return half4(half3(light * column), half(0.0f));
         }
 
+        // The clump instance `instance` of the level `c` draws. `order` lists the clouds in view, the
+        // deepest first, each with its place among the clouds, the level it is drawn down to in
+        // the frame and the level it is laid down to in the volume.
+        SHARED CloudClump cloudDrawn(uint instance, bool volume, constant CloudUniforms &c,
+                                     device const CloudPoint *points, device const uint *order,
+                                     thread uint &channel, thread float &lit) {
+            uint level = uint(c.pass.x);
+            uint entry = order[instance >> (2u * level)];
+            CloudPoint p = points[entry & 0xFFFFFFu];
+            channel = uint(p.normal.w) & 3u;
+            lit = 0.0f;
+            if (c.pass.y > 0.5f) { return cloudHaze(p, c); }
+            lit = p.more.x;
+            uint depth = volume ? entry >> 28u : (entry >> 24u) & 15u;
+            return cloudClump(p, level, instance & ((1u << (2u * level)) - 1u), depth, c);
+        }
+
+        // A clump as its glow is drawn. Dust glows where stars heat it, by its gas's density, and
+        // what stands round the eye glows less: from inside a disk the dark dust is what shows.
+        SHARED CloudSplat cloudGlowing(CloudSplat s, CloudPoint p, constant CloudUniforms &c) {
+            if (c.pass.y > 0.5f) { s.f3.x *= c.frame.z; }
+            s.f3.x *= p.more.y * smoothstep(0.125f * c.frame.w, c.frame.w, s.depth);
+            return s;
+        }
+
         // A clump in the volume: a round point at its centre's depth, as wide as its spread
         // across the view, with what is left of its dust round the eye.
         SHARED VolumeGrain cloudGrain(CloudSplat s, float amount, float4 position, uint copy,
@@ -2380,23 +2405,34 @@ enum Shaders {
             return half4(opticalDepth * half(exp(-4.5f * r2)) * slab);
         }
 
+        #if defined(SILLAGE_DUST_VOLUME) || !defined(__METAL_VERSION__)
+        // The filled volume, read straight between its cells and its faces.
         #if defined(__METAL_VERSION__)
-        #if defined(SILLAGE_DUST_VOLUME)
         constexpr sampler volumeSampler(filter::linear, address::clamp_to_edge, coord::normalized);
+        typedef texture3d<float, access::sample> VolumeTexture;
+        static float volumeRead(VolumeTexture volume, float3 at) {
+            return volume.sample(volumeSampler, at, level(0.0f)).x;
+        }
+        #else
+        typedef texels3d VolumeTexture;
+        SHARED float volumeRead(VolumeTexture volume, float3 at) {
+            return sample_volume(volume, at);
+        }
+        #endif
 
         // In place of the slabs something that emits stands behind (#582): the share of its
         // pixel's dust in front of it, read off the filled volume where its point lands, the same
         // for the four slabs, so that its pixels take that share of all the dust they hold.
-        static half4 volumeBehind(float4 position, constant InsideUniforms &i,
-                                  texture3d<float, access::sample> volume) {
+        SHARED half4 volumeBehind(float4 position, constant InsideUniforms &i, VolumeTexture volume) {
             float depth = max(position.w, 1e-6f);
             float2 uv = float2(0.5f, 0.5f) + float2(0.5f, -0.5f) * position.xy / depth;
-            float front = volume.sample(volumeSampler, volumeAt(uv, depth, i), level(0.0f)).x;
-            float whole = volume.sample(volumeSampler, float3(uv, 1.0f), level(0.0f)).x;
+            float front = volumeRead(volume, volumeAt(uv, depth, i));
+            float whole = volumeRead(volume, float3(uv, 1.0f));
             return half4(half(volumeShare(front, whole)));
         }
         #endif
 
+        #if defined(__METAL_VERSION__)
         vertex SplatOut splatVertex(uint vid [[vertex_id]],
                                     device const float3 *positions [[buffer(0)]],
                                     device const float *population [[buffer(1)]],
@@ -5195,9 +5231,7 @@ enum Shaders {
         }
 
         // The dust clouds (#583): a clump is a rectangle of the frame, four vertices of a strip,
-        // an instance a clump of the level drawn. `order` lists the clouds in view, the deepest
-        // first, each with its place among the clouds, the level it is drawn down to in the
-        // frame and the level it is laid down to in the volume.
+        // an instance a clump of the level drawn (`cloudDrawn`).
         struct CloudOut {
             float4 position [[position]];
             float2 tangent;
@@ -5206,20 +5240,6 @@ enum Shaders {
             float4 f2 [[flat]];
             float4 f3 [[flat]];
         };
-
-        static CloudClump cloudDrawn(uint instance, bool volume, constant CloudUniforms &c,
-                                     device const CloudPoint *points, device const uint *order,
-                                     uint &channel, float &lit) {
-            uint level = uint(c.pass.x);
-            uint entry = order[instance >> (2u * level)];
-            CloudPoint p = points[entry & 0xFFFFFFu];
-            channel = uint(p.normal.w) & 3u;
-            lit = 0.0f;
-            if (c.pass.y > 0.5f) { return cloudHaze(p, c); }
-            lit = p.more.x;
-            uint depth = volume ? entry >> 28u : (entry >> 24u) & 15u;
-            return cloudClump(p, level, instance & ((1u << (2u * level)) - 1u), depth, c);
-        }
 
         static CloudOut cloudOut(CloudSplat s, uint vid, uint channel, float behind, float lit,
                                  constant CloudUniforms &c) {
@@ -5261,12 +5281,8 @@ enum Shaders {
             float lit;
             CloudClump g = cloudDrawn(iid, false, c, points, order, channel, lit);
             CloudSplat s = cloudSplat(g, c);
-            if (c.pass.y > 0.5f) { s.f3.x *= c.frame.z; }
-            // Dust glows where stars heat it, by its gas's density, and what stands round the eye
-            // glows less: from inside a disk the dark dust is what shows.
             uint entry = order[iid >> (2u * uint(c.pass.x))];
-            s.f3.x *= points[entry & 0xFFFFFFu].more.y
-                * smoothstep(0.125f * c.frame.w, c.frame.w, s.depth);
+            s = cloudGlowing(s, points[entry & 0xFFFFFFu], c);
             float behind = 0.0f;
             if (s.box.x < s.box.z && s.depth > c.forward.w) {
                 behind = float(volumeBehind(u.viewProjection * float4(g.centre, 1.0f), u.inside, volume).x);

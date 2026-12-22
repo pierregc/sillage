@@ -4,7 +4,8 @@ import Foundation
 /// Mac as references and the CUDA engine draws on Linux against them. `Tests/Fixtures/<name>`
 /// holds each, its `recipe.json` listing the frames: `sombrero` the Sombrero film's look and
 /// inside options (#513), `galaxy-inside` the inside of a galaxy of #578, its young stars'
-/// groups, a real field's bright stars and a globular cluster up close (#592).
+/// groups, a real field's bright stars and a globular cluster up close (#592), `dust-volume` the
+/// dust ordered along the view, its clouds and its bubbles (#586).
 public struct FlightFixture: Decodable, Sendable {
     public struct Frame: Decodable, Sendable {
         public var flight: String
@@ -12,6 +13,8 @@ public struct FlightFixture: Decodable, Sendable {
         /// Metal's frame, 8-bit RGBA rows from the top, beside the recipe.
         public var file: String
         public var what: String
+        /// Another look than the recipe's, nil for the recipe's.
+        public var look: String?
     }
 
     public var take: String
@@ -23,15 +26,18 @@ public struct FlightFixture: Decodable, Sendable {
     /// The young stars' groups its flights draw (#589), a folder beside the recipe, as
     /// `scripts/star-groups.py` writes one beside a take; nil for none.
     public var groups: String?
+    /// The dust clouds its look draws (#583), a folder beside the recipe, as
+    /// `scripts/dust-clouds.py` writes one beside a take; nil for none.
+    public var clouds: String?
     /// The folder the recipe's paths are relative to.
     public var folder = URL(fileURLWithPath: "/")
 
     private enum CodingKeys: String, CodingKey {
-        case take, look, width, height, framesPerSecond, frames, groups
+        case take, look, width, height, framesPerSecond, frames, groups, clouds
     }
 
     /// The fixtures, by their folders' names under `Tests/Fixtures`.
-    public static let names = ["sombrero", "galaxy-inside"]
+    public static let names = ["sombrero", "galaxy-inside", "dust-volume"]
 
     /// The command that writes Metal's frames of the fixture `name`, run on the Mac from the
     /// repository.
@@ -54,6 +60,8 @@ public struct FlightFixture: Decodable, Sendable {
         URL(fileURLWithPath: path, relativeTo: folder).standardizedFileURL
     }
 
+    public func look(_ frame: Frame) -> URL { url(frame.look ?? look) }
+
     /// The video frame whose grain a frame is drawn with.
     public func index(_ frame: Frame) -> Int { Int((frame.seconds * Double(framesPerSecond)).rounded()) }
 
@@ -64,6 +72,9 @@ public struct FlightFixture: Decodable, Sendable {
 
     /// The young stars' groups the recipe names, read afresh; nil when it names none.
     public func starGroups() throws -> StarGroups? { try groups.map { try StarGroups(folder: url($0)) } }
+
+    /// The dust clouds the recipe names, read afresh; nil when it names none.
+    public func dustClouds() throws -> DustClouds? { try clouds.map { try DustClouds(folder: url($0)) } }
 
     /// The flight `name` in a file of its own under `directory`, its dust screen's tile named by
     /// its whole path, as a flight read from anywhere needs it.

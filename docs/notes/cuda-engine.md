@@ -831,6 +831,8 @@ with the expressions `Renderer.encodeSplat` had:
 | `webCarrier` | the web is drawn | `webCarrierVertex`, `webCarrierTracerVertex` |
 | `starfield` | `starCount > 0` or `galaxyCount > 0`, first part | `galaxyFieldVertex`, then `starfieldVertex` |
 | `dust` or `paintedDust` | stage 0, without or with the web | `splatVertex` and `splatTracerVertex`, or `dustWebVertex` and `dustWebTracerVertex`; with `dustGlow`, the same vertex functions of the massive particles again into the light (`SC_RENDER_DUST_GLOW`, `SC_RENDER_PAINTED_GLOW`, #456) |
+| `volume` | the dust is ordered along the view (`dustVolume`, #582), before what reads it | `volumeDustVertex`, `volumeWebVertex` or, for the clouds, `cloudVolumeVertex`; then `volumeFill` |
+| `clouds` | `dustClouds` (#583), in place of the dust and of the web | `cloudVertex` a level, then `cloudGlowVertex` a level into the light |
 | `webResolve` | after `paintedDust` | `webResolveFragment`; with `dustGlow`, `webGlowFragment` into the light (`SC_RENDER_WEB_GLOW`) |
 | `stars` | stage 1 | `splatVertex`, `splatTracerVertex` |
 | `plain` | the raw look, alone | `plainVertex`, `plainTracerVertex` |
@@ -2189,6 +2191,64 @@ drawn once.
 
 Still Metal only: a particle's `neighbours` (#459), which the CUDA engine ignores. Not timed on a
 GPU (none was rented for #592): the gather is up to three copies and a thread an entry.
+
+## The dust in volume (#586)
+
+The volume along the view (#582), the clouds (#583) and the bubbles round young clusters (#585),
+drawn from the text Metal compiles, so that a scene drawn on a rented card has the Mac's dust.
+
+**What was ported**
+
+| kernel | what it does on CUDA |
+|---|---|
+| `volumeDustVertex`, `volumeWebVertex` | the massive particles' dust, plain or painted by the web, laid over the volume's coarse grid, a thread a grain that walks its layers and its square |
+| `cloudVolumeVertex` | the clouds' clumps laid the same way, a thread a clump |
+| `volumeFill` | a thread a column of the grid: eases each layer into its neighbours and sums them front to back, a face more than there are layers |
+| `cloudVertex` | the clumps' columns into the frame's dust, over the rectangle Metal draws |
+| `cloudGlowVertex` | their glow, and the HII light of the lit ones, into the light |
+
+- **The read of the volume.** `volumeBehind`, which dims a star, an HII region or a field star by the
+  dust in front of it, is one text over `VolumeTexture` and `volumeRead`: a `texture3d` and its sampler
+  on Metal, `texels3d` and `sample_volume` (`msl_texture.h`, trilinear, clamp to edge) on CUDA.
+- **The clouds' text.** `cloudDrawn` and `cloudGlowing`, which were in Metal's vertex functions,
+  are shared too.
+- **The host's part.** `DustClouds` and `DustBubbles` make the moment's clouds, their order from the
+  camera and the bubbles' fade for both engines; `CUDARenderer.clouds` and `.bubbles` take them.
+  `sillage-cuda export` and `still` load the scene's `clouds` folder when the look asks.
+- **The order of the passes** is Metal's: the volume before all that reads it, no second stack of slabs
+  to cross-fade, the glow after the dust is finished, no volume beside light tracers.
+- **Large splats** (above) go for a grain in the volume, a clump and a clump's glow too, to the same bits.
+- **Refused by name**: `dustClouds` without a `dustVolume` or without clouds for the take, and
+  `dustBubbles` without both.
+
+**What still differs from Metal**
+
+- The volume is held in fixed point, 2^40 a unit, and read as 32-bit floats, where Metal's is half floats.
+  A faint grain in a thick layer is kept here and rounded there.
+- The filter between cells and layers is computed in 32-bit floats, where Metal's is its GPU's own.
+- Memory: 8 bytes a cell of a layer and 4 a cell of a face. A 4K frame supersampled 2 with 128 layers
+  takes about 0.8 GB for the volume, beside the 3.2 GB of the light and the dust.
+- The web torn into clumps and spurs (`dustClumps`, `dustSpurs`, #571) and the HII regions drawn in the
+  web (`nebulaWeb`, #543) are Metal's alone. Under `dustClouds` neither is drawn, the clouds standing in
+  the web's place.
+- Not timed on a GPU: none was rented for #586. The check on a card joins the next rented run.
+
+`Tests/Fixtures/dust-volume/recipe.json` lists five frames over the engines' small take, at 128 by 72:
+the clouds with their bubbles from above, edge on and from inside galaxy 0's disk, the web's dust in the
+volume from above, and the grains' edge on. The take has no clouds of its own: `make_clouds.py` writes them
+with `scripts/dust-clouds.py`, its gas standing still, and moves three to each star of the last 40 Myr so
+that a bubble fades them. `SILLAGE_WRITE_FIXTURE=dust-volume ./scripts/dev.sh test --filter
+FlightFixtureTests` writes Metal's frames, and `sillage-cuda check` holds the CUDA engine's to them at the
+inside tolerance, as `CUDADustVolumeTests` does on the CPU target:
+
+| test | what |
+|---|---|
+| `theFramesAreDrawn` | each of the five frames through the volume, neither black nor white, the clouds in the first three |
+| `eachPartChangesTheFrame` | the bubbles, the clouds and the volume each change the frame, from the three views |
+| `bothWaysAndAnyThreadsGiveTheSameBits` | large splats set aside, and passes cut between threads, give the same bits |
+| `cloudsTheLookDoesNotAskForAreLeft` | clouds given for a look without `dustClouds` change nothing |
+| `aLookTheEngineCannotDrawIsRefused` | the three refusals, by name |
+| `theFramesAreMetalsWithinTheTolerance` | the five frames against Metal's, at the inside tolerance and at Metal's exposure |
 
 ## A take's video (#429)
 

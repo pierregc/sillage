@@ -393,6 +393,12 @@ public final class DustClouds: @unchecked Sendable {
         return moment
     }
 
+    /// How bright the lit clumps shine in the HII regions' colour: what the regions give the web
+    /// without bubbles, and what they give their puffs with them, `bubbles` the share of those.
+    public func emission(_ settings: RenderSettings, bubbles: Float) -> Float {
+        (1 - bubbles) * settings.nebulaWeb * laws.nebula + bubbles * settings.nebulae * 0.22
+    }
+
     // MARK: - A record
 
     struct Record {

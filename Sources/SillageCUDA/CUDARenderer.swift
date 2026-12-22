@@ -43,6 +43,9 @@ public final class CUDARenderer: FrameStyling {
         case column
         /// Four floats a coarse pixel: the dust handed to the web, and the galaxies' tags.
         case carrier, tags
+        /// A float a cell of the volume's grid, a face after another (#582): the dust in front of
+        /// each. Of the last frame drawn with one.
+        case volume
     }
 
     public let context: CUDAContext
@@ -106,6 +109,36 @@ public final class CUDARenderer: FrameStyling {
             standing = nil
         }
     }
+    /// The take's dust clouds (#583), which a look with `dustClouds` draws under its `dustVolume`,
+    /// as `Renderer.clouds`. Such a look without them, or at a moment they do not hold, is refused.
+    public var clouds: DustClouds? {
+        didSet {
+            cloudPoints = nil
+            cloudsHeld = nil
+        }
+    }
+    /// The young stars that fade the clouds near them (#585) under a look with `dustBubbles`, as
+    /// `Renderer.bubbles`. Such a look without them is refused.
+    public var bubbles: DustBubbles? {
+        didSet {
+            cloudPoints = nil
+            cloudsHeld = nil
+        }
+    }
+    /// Whether the last frame ordered its dust in a volume along the view (#582), and the clumps
+    /// it drew, the haze of each cloud included (#583).
+    public private(set) var volumeDrawn = false
+    public private(set) var cloudsDrawn = 0
+    /// The clouds of the last moment drawn, as its bubbles left them.
+    private var cloudPoints: (key: CloudKey, points: [CloudPoint])?
+    private struct CloudKey: Equatable {
+        var serial: Int
+        var groups: Int
+        var amount: Float
+        var bubbles: Float
+    }
+    /// The moment whose clouds the device holds.
+    private var cloudsHeld: CloudKey?
     /// The young particles in their groups, the open clusters and the globular clusters the last
     /// frame drew, 0 without them.
     public private(set) var groupsDrawn = 0
@@ -302,16 +335,130 @@ public final class CUDARenderer: FrameStyling {
     }
 
     /// The plan `draw` executes for this camera, with the lace baked if the frame wants the web.
+    /// `whole` is false for a frame drawn in parts, whose dust stays in the slabs.
     public func plan(
-        camera: Camera, stages: ClosedRange<UInt32> = 0...1, first: Bool = true
+        camera: Camera, stages: ClosedRange<UInt32> = 0...1, first: Bool = true, whole: Bool = true
     ) throws -> FramePlan {
-        if FramePlan.drawsWeb(settings, stages: stages) { try bakeLace() }
+        try checkDust()
+        let volume = whole && volumeLayers > 0
+        let clouded = volume && settings.dustClouds > 0 ? try cloudView(camera) != nil : false
+        // The clouds stand in the web's place.
+        let webbed = FramePlan.drawsWeb(settings, stages: stages) && !clouded
+        if webbed { try bakeLace() }
         return FramePlan(
             settings: settings, camera: camera, time: time, drawnCount: drawnCount,
             tracerCount: tracerCount, luminosityNormalisation: luminosityNormalisation,
             mapped: palette.mapped,
-            laceScale: FramePlan.drawsWeb(settings, stages: stages) ? laceScale : nil,
-            stages: stages, first: first)
+            laceScale: webbed ? laceScale : nil,
+            stages: stages, first: first, volume: volume, clouds: clouded)
+    }
+
+    /// The layers of the dust's volume the next frame is drawn with (#582), 0 for the slabs, as
+    /// `Renderer.volumeLayers`: none for the raw look, nor beside light tracers.
+    private var volumeLayers: Int {
+        guard !settings.plain, tracerCount == 0 else { return 0 }
+        return DustVolume.layers(look: settings.dustVolume, inside: inside?.settings)
+    }
+
+    /// Refuses a look whose clouds or bubbles cannot be drawn, as `TakeExport` refuses it on the
+    /// Mac. A frame with light tracers draws its grains' dust in the slabs whatever its look says.
+    private func checkDust() throws {
+        guard !settings.plain, tracerCount == 0 else { return }
+        if settings.dustClouds > 0 {
+            guard settings.dustVolume > 0 else {
+                throw CUDAError(.invalidArgument, "dustClouds without a dustVolume to draw them into")
+            }
+            guard clouds != nil else {
+                throw CUDAError(
+                    .invalidArgument,
+                    "dustClouds: the look asks for clouds and none were given for the take")
+            }
+        }
+        if settings.dustBubbles > 0 {
+            guard bubbles != nil, settings.dustClouds > 0, volumeLayers > 0 else {
+                throw CUDAError(.invalidArgument, "dustBubbles needs dustClouds and a dustVolume")
+            }
+        }
+    }
+
+    /// The dust a cloud is given for `dustClouds` 1: per particle drawn, as a grain's is.
+    private var cloudAmount: Float {
+        settings.dustClouds * 1_000_000 / Float(max(drawnCount + tracerCount, 1))
+    }
+
+    /// The share of the HII regions drawn in the clouds in place of the puffs.
+    private var bubbleShare: Float { bubbles != nil ? DustBubbles.share(settings) : 0 }
+
+    /// The clouds of the frame's moment that `camera` sees, as `Renderer.cloudResources` finds
+    /// them; nil when there are none.
+    private func cloudView(_ camera: Camera) throws -> (key: CloudKey, view: DustClouds.View)? {
+        guard let clouds else { return nil }
+        let moment = try clouds.moment(time: time, amount: cloudAmount)
+        guard !moment.points.isEmpty else { return nil }
+        var young: StarGroups.Moment?
+        if bubbles != nil, let inside, inside.settings.starGroups {
+            young = try groups?.moment(
+                time: time, count: drawnCount, laws: StarGroups.Laws(inside.settings))
+        }
+        let key = CloudKey(
+            serial: moment.serial, groups: young?.serial ?? 0, amount: cloudAmount,
+            bubbles: settings.dustBubbles)
+        if cloudPoints?.key != key {
+            var points = moment.points
+            if let bubbles, key.bubbles > 0 {
+                let held = try positions.download(SIMD3<Float>.self, count: drawnCount, from: positionOffset)
+                points = held.withUnsafeBufferPointer { positions in
+                    guard let base = positions.baseAddress else { return points }
+                    return bubbles.drawn(
+                        points, time: time, positions: base, groups: young,
+                        dust: cloudAmount * clouds.laws.dust, amount: key.bubbles)
+                }
+            }
+            cloudPoints = (key, points)
+        }
+        guard let points = cloudPoints?.points else { return nil }
+        let view = DustClouds.view(
+            points, camera: camera, height: settings.height,
+            aspect: Float(settings.width) / Float(max(settings.height, 1)), laws: clouds.laws)
+        return view.order.isEmpty ? nil : (key, view)
+    }
+
+    /// Hands the volume's grid to the engine, or takes it back for a frame of slabs.
+    private func setVolume(layers: Int) throws {
+        volumeDrawn = layers > 0
+        guard layers > 0 else {
+            return try check(sc_render_set_volume(handle, nil), "the dust's slabs")
+        }
+        let grid = DustVolume.gridSize(settings)
+        // What the dust in front of it takes from the dust's glow, a colour at a time.
+        let red = RenderSettings.reddening(settings.dustReddening)
+        let veil = min(max(settings.dustVolumeGlow, 0), 1)
+        var volume = sc_render_volume()
+        volume.width = UInt32(grid.width)
+        volume.height = UInt32(grid.height)
+        volume.layers = UInt32(layers)
+        volume.copies = UInt32(DustVolume.copies)
+        volume.cell = Float(FramePlan.accumulationSize(settings).width) / Float(grid.width)
+        volume.veil = (red.x * veil, red.y * veil, red.z * veil)
+        try check(sc_render_set_volume(handle, &volume), "the dust's volume")
+    }
+
+    /// The clouds of a frame on the device: its moment's when they are not there yet, and the
+    /// order of those the camera sees.
+    private func setClouds(_ seen: (key: CloudKey, view: DustClouds.View)) throws {
+        let held = cloudsHeld == seen.key
+        cloudsHeld = nil
+        let points = held ? [] : cloudPoints?.points ?? []
+        let status = points.withUnsafeBytes { points in
+            seen.view.order.withUnsafeBufferPointer { order in
+                sc_render_set_clouds(
+                    handle, held ? nil : points.baseAddress,
+                    UInt32(points.count / MemoryLayout<CloudPoint>.stride), order.baseAddress,
+                    UInt32(order.count))
+            }
+        }
+        try check(status, "the dust clouds")
+        cloudsHeld = seen.key
     }
 
     /// The particle passes of a frame into the light and the dust. `particles`, counted over
@@ -323,7 +470,7 @@ public final class CUDARenderer: FrameStyling {
         first: Bool = true, threads: Int = 1
     ) throws {
         try draw(
-            plan(camera: camera, stages: stages, first: first), particles: particles,
+            plan(camera: camera, stages: stages, first: first, whole: particles == nil), particles: particles,
             threads: threads, camera: camera)
     }
 
@@ -364,27 +511,27 @@ public final class CUDARenderer: FrameStyling {
             try timed("clear") { try check(sc_render_clear(handle), "emptying the light and the dust") }
             starsDrawn = 0
         }
-        // The dust's volume along the view is Metal's for now (#582): refused, not drawn with
-        // the slabs as if it had not been asked for.
-        if !settings.plain, DustVolume.layers(look: settings.dustVolume, inside: inside?.settings) > 0 {
-            throw CUDAError(
-                .invalidArgument,
-                "dustVolume: the dust's volume is drawn on the Mac for now (#586); leave it out for the four slabs"
-            )
-        }
-        if !settings.plain, settings.dustBubbles > 0 {
-            throw CUDAError(.invalidArgument, "dustBubbles: bubbles are drawn on the Mac only")
-        }
-        if !settings.plain, settings.dustClouds > 0 {
-            throw CUDAError(
-                .invalidArgument,
-                "dustClouds: the dust clouds are drawn on the Mac for now (#586); leave them out for the grains' dust"
-            )
-        }
+        try checkDust()
+        // The dust's volume (#582), wherever the camera is: with no flight, in a frame that takes
+        // nothing else of the inside of a galaxy.
+        let layers = plan.passes.contains(.volume) ? volumeLayers : 0
         var deep: Deep?
-        if let inside, let camera, !settings.plain, particles == nil {
-            deep = Deep(frame: inside, camera: camera, next: next)
+        if let frame = inside ?? (layers > 0 ? .outside : nil), let camera, !settings.plain, particles == nil
+        {
+            deep = Deep(frame: frame, camera: camera, next: next, layers: layers)
         }
+        if layers > 0, deep == nil {
+            throw CUDAError(
+                .invalidArgument,
+                "the dust's volume needs the camera of the frame's plan, and the frame whole")
+        }
+        try setVolume(layers: layers)
+        var clouded: DustClouds.View?
+        if plan.passes.contains(.clouds), let camera, let seen = try cloudView(camera) {
+            try setClouds(seen)
+            clouded = seen.view
+        }
+        cloudsDrawn = clouded?.clumps ?? 0
         // The young stars' groups (#589) and the clusters (#591): every pass draws from copies
         // of the positions, the kernel lengths and the light with them gathered in, as
         // `Renderer.encodeSplat` does.
@@ -405,18 +552,38 @@ public final class CUDARenderer: FrameStyling {
         let apart =
             deep.map {
                 InsideUniforms(
-                    $0.frame, camera: $0.camera, next: $0.next, settings: settings, splat: plan.splat
+                    $0.frame, camera: $0.camera, next: $0.next, settings: settings, splat: plan.splat,
+                    volume: layers
                 ).websApart(galaxies: galaxySlots)
             } ?? 1
+        // A galaxy's dust into the one carrier, before its web multiplies it or glows.
+        func carry(_ galaxy: Int) throws {
+            guard apart > 1 else { return }
+            try draw(SC_RENDER_WEB_CARRIER, .webCarrier, plan, parts, threads, deep, only: galaxy)
+        }
         for pass in plan.passes {
             switch pass {
             case .column:
                 try draw(SC_RENDER_COLUMN, pass, plan, everything, threads, deep)
             case .webCarrier:
                 if apart == 1 { try draw(SC_RENDER_WEB_CARRIER, pass, plan, parts, threads, deep) }
-            case .volume, .clouds:
-                // Metal's for now (#582, #583): this engine's plan never asks for them (#586).
-                break
+            case .volume:
+                if let clouded, let deep {
+                    // Under the clouds the grains lay none.
+                    try drawClouds(SC_RENDER_VOLUME_CLOUDS, pass, plan, clouded, threads, deep)
+                } else {
+                    let name = plan.web != nil ? SC_RENDER_VOLUME_WEB : SC_RENDER_VOLUME_DUST
+                    try draw(name, pass, plan, (parts.massive, 0..<0), threads, deep)
+                }
+            case .clouds:
+                guard let clouded, let clouds, let deep else { continue }
+                try drawClouds(SC_RENDER_CLOUD_DUST, pass, plan, clouded, threads, deep)
+                // Their glow from the same clumps, and the HII regions' where stars have formed.
+                let emission = clouds.emission(settings, bubbles: bubbleShare)
+                if settings.dustGlow > 0 || emission > 0 {
+                    try drawClouds(
+                        SC_RENDER_CLOUD_GLOW, pass, plan, clouded, threads, deep, emission: emission)
+                }
             case .starfield:
                 try draw(SC_RENDER_STARFIELD, pass, plan, (0..<0, 0..<0), 1, deep)
             case .dust:
@@ -424,16 +591,24 @@ public final class CUDARenderer: FrameStyling {
                 if glows { try draw(SC_RENDER_DUST_GLOW, pass, plan, (parts.massive, 0..<0), threads, deep) }
             case .paintedDust:
                 try draw(SC_RENDER_PAINTED_DUST, pass, plan, parts, threads, deep)
-                if glows {
+                // Under the volume the glow reads the finished dust: drawn once the web's is laid.
+                if glows, layers == 0 {
                     try draw(SC_RENDER_PAINTED_GLOW, pass, plan, (parts.massive, 0..<0), threads, deep)
                 }
             case .webResolve:
                 for galaxy in 1...apart {
-                    if apart > 1 {
-                        try draw(SC_RENDER_WEB_CARRIER, .webCarrier, plan, parts, threads, deep, only: galaxy)
-                    }
+                    try carry(galaxy)
                     try draw(SC_RENDER_WEB_RESOLVE, pass, plan, (0..<0, 0..<0), 1, deep)
-                    if glows { try draw(SC_RENDER_WEB_GLOW, pass, plan, (0..<0, 0..<0), 1, deep) }
+                    if glows, layers == 0 {
+                        try draw(SC_RENDER_WEB_GLOW, pass, plan, (0..<0, 0..<0), 1, deep)
+                    }
+                }
+                if glows, layers > 0 {
+                    try draw(SC_RENDER_PAINTED_GLOW, pass, plan, (parts.massive, 0..<0), threads, deep)
+                    for galaxy in 1...apart {
+                        try carry(galaxy)
+                        try draw(SC_RENDER_WEB_GLOW, pass, plan, (0..<0, 0..<0), 1, deep)
+                    }
                 }
             case .stars:
                 try setReddening()
@@ -443,7 +618,7 @@ public final class CUDARenderer: FrameStyling {
                 let skyLast = sky != nil && beforeSky != nil && deep != nil
                 if let sky, !skyLast { try drawSky(sky) }
                 try draw(SC_RENDER_STARS, pass, plan, parts, threads, deep)
-                if settings.nebulae > 0 && !settings.plain {
+                if settings.nebulae * (1 - bubbleShare) > 0 && !settings.plain {
                     try draw(SC_RENDER_NEBULAE, pass, plan, (parts.massive, 0..<0), threads, deep)
                 }
                 if let deep {
@@ -569,11 +744,18 @@ public final class CUDARenderer: FrameStyling {
         cameras: [Camera], format: CUDAPost.Format = .rgb, threads: Int = 1
     ) throws -> UnsafeRawBufferPointer {
         guard !cameras.isEmpty else { throw CUDAError(.invalidArgument, "a picture through no camera") }
-        guard let frame = inside, !settings.plain else {
+        // A look that asks for the dust's volume is drawn as a frame from inside wherever the
+        // camera is (#582), as `Renderer.encode` draws it.
+        let asked = inside
+        let layers = volumeLayers
+        guard let frame = asked ?? (layers > 0 ? .outside : nil), !settings.plain else {
             try render(camera: cameras[cameras.count / 2], threads: threads)
             return try develop(format: format)
         }
-        defer { inside = frame }
+        inside = frame
+        defer { inside = asked }
+        // No stack to dissolve under the volume: the frame is drawn once.
+        let stacks: [(eyeSlabs: Float?, weight: Float)] = layers > 0 ? [(nil, 1)] : frame.stacks
         let post = try postProcessor(PostPlan.sizes(for: settings))
         let renders = max(cameras.count - 1, 1)
         // The share of the point stars' light the bloom sees (#510), and of the deep sky's
@@ -594,7 +776,7 @@ public final class CUDARenderer: FrameStyling {
         }
         for index in 0..<renders {
             let camera = cameras[index]
-            for (layer, stack) in frame.stacks.enumerated() {
+            for (layer, stack) in stacks.enumerated() {
                 inside?.eyeSlabs = stack.eyeSlabs
                 let weight = stack.weight / Float(renders)
                 let after = index > 0 || layer > 0
@@ -674,8 +856,10 @@ public final class CUDARenderer: FrameStyling {
         let frame = FramePlan.accumulationSize(settings)
         let column = FramePlan.columnSize(settings)
         let carrier = FramePlan.carrierSize(settings, screened: screened)
+        let grid = DustVolume.gridSize(settings)
         let (name, values): (sc_render_target, Int) =
             switch which {
+            case .volume: (SC_RENDER_VOLUME, grid.width * grid.height * (volumeLayers + 1))
             case .light: (SC_RENDER_LIGHT, frame.width * frame.height * 4)
             case .dust: (SC_RENDER_DUST_TARGET, frame.width * frame.height * 4)
             case .column: (SC_RENDER_COLUMN_TARGET, max(column.width, 1) * max(column.height, 1))
@@ -697,7 +881,7 @@ public final class CUDARenderer: FrameStyling {
         switch which {
         case .light: name = SC_RENDER_LIGHT_FIXED
         case .dust: name = SC_RENDER_DUST_FIXED
-        case .column, .carrier, .tags:
+        case .column, .carrier, .tags, .volume:
             throw CUDAError(.invalidArgument, "only the light and the dust are read as fixed point")
         }
         guard let buffer = sc_render_target_of(handle, name) else {
@@ -771,7 +955,8 @@ public final class CUDARenderer: FrameStyling {
         ]
         try check(sc_render_set_glow(handle, glow), "the dust's glow")
         let nebula = [
-            settings.nebulae, settings.nebulaSize, settings.nebulaMyr, settings.nebulaSizes,
+            settings.nebulae * (1 - bubbleShare), settings.nebulaSize, settings.nebulaMyr,
+            settings.nebulaSizes,
             settings.nebulaColour.x, settings.nebulaColour.y, settings.nebulaColour.z, settings.nebulaStretch,
         ]
         try check(sc_render_set_nebulae(handle, nebula), "the HII regions")
@@ -849,6 +1034,8 @@ public final class CUDARenderer: FrameStyling {
         var frame: InsideFrame
         var camera: Camera
         var next: Camera?
+        /// The layers of the dust's volume, 0 for the slabs.
+        var layers: Int
     }
 
     private func draw(
@@ -865,7 +1052,8 @@ public final class CUDARenderer: FrameStyling {
         switch name {
         case SC_RENDER_POINT_STARS: "pass pointStars"
         case SC_RENDER_NEBULAE: "pass nebulae"
-        case SC_RENDER_DUST_GLOW, SC_RENDER_PAINTED_GLOW, SC_RENDER_WEB_GLOW: "pass \(pass) glow"
+        case SC_RENDER_DUST_GLOW, SC_RENDER_PAINTED_GLOW, SC_RENDER_WEB_GLOW, SC_RENDER_CLOUD_GLOW:
+            "pass \(pass) glow"
         default: "pass \(pass)"
         }
     }
@@ -876,6 +1064,86 @@ public final class CUDARenderer: FrameStyling {
         only: Int
     ) throws {
         try check(sc_render_begin(handle, name), "starting the \(pass) pass")
+        let uniforms = uniforms(name, pass, plan, deep, only: only)
+        var web = plan.web
+        // Near a disk the lace is carried through its dust layer's depth, within the radii the
+        // settings give.
+        if let deep {
+            web?.carrier.z = deep.frame.settings.web[0]
+            web?.carrier.w = deep.frame.settings.web[1]
+        }
+        if screened { web?.carrier.x = 1 }
+        let webbed = web
+        let handle = SendableHandle(handle)
+        let count = parts.massive.count + parts.tracers.count
+        try inWays(count, threads, "the \(pass) pass") { way, ways in
+            func share(_ range: Range<Int>) -> Range<Int> {
+                let low = range.lowerBound + range.count * way / ways
+                let high = range.lowerBound + range.count * (way + 1) / ways
+                return low..<high
+            }
+            let (massive, tracers) = (share(parts.massive), share(parts.tracers))
+            return Self.withStride(of: uniforms) { uniforms in
+                func call(_ web: UnsafeRawBufferPointer?) -> sc_status {
+                    sc_render_draw(
+                        handle.pointer, name, uniforms.baseAddress, uniforms.count, web?.baseAddress,
+                        web?.count ?? 0, UInt32(massive.lowerBound), UInt32(massive.count),
+                        UInt32(tracers.lowerBound), UInt32(tracers.count))
+                }
+                guard let webbed else { return call(nil) }
+                return Self.withStride(of: webbed) { call($0) }
+            }
+        }
+    }
+
+    /// A pass of the clouds: the haze of each, then their clumps a level at a time.
+    private func drawClouds(
+        _ name: sc_render_pass, _ pass: FramePlan.Pass, _ plan: FramePlan, _ view: DustClouds.View,
+        _ threads: Int, _ deep: Deep, emission: Float = 0
+    ) throws {
+        guard let laws = clouds?.laws else { return }
+        try timed(Self.phase(name, pass)) {
+            try check(sc_render_begin(handle, name), "starting the \(pass) pass")
+            let uniforms = uniforms(name, pass, plan, deep, only: 0)
+            var cloud = CloudUniforms(
+                camera: deep.camera, width: settings.width, height: settings.height,
+                scale: settings.supersample, laws: laws)
+            let laid = name == SC_RENDER_VOLUME_CLOUDS
+            let grid = DustVolume.gridSize(settings)
+            let cell = Float(FramePlan.accumulationSize(settings).width) / Float(grid.width)
+            let nebula = [
+                settings.nebulaColour.x, settings.nebulaColour.y, settings.nebulaColour.z, emission,
+            ]
+            let handle = SendableHandle(handle)
+            func draw(level: Int, haze: Bool, clouds: Int) throws {
+                guard clouds > 0 else { return }
+                cloud.pass = SIMD4(
+                    Float(level), haze ? 1 : 0, laid ? Float(DustVolume.copies) : 0, laid ? cell : 0)
+                let clumps = clouds << (2 * level)
+                let drawn = cloud
+                try inWays(clumps, threads, "the \(pass) pass") { way, ways in
+                    let low = clumps * way / ways
+                    let high = clumps * (way + 1) / ways
+                    return Self.withStride(of: uniforms) { uniforms in
+                        Self.withStride(of: drawn) { cloud in
+                            sc_render_clouds(
+                                handle.pointer, name, uniforms.baseAddress, uniforms.count,
+                                cloud.baseAddress, cloud.count, nebula, UInt32(low), UInt32(high - low))
+                        }
+                    }
+                }
+            }
+            try draw(level: 0, haze: true, clouds: view.order.count)
+            for (level, clouds) in (laid ? view.laid : view.drawn).enumerated() {
+                try draw(level: level, haze: false, clouds: clouds)
+            }
+        }
+    }
+
+    /// The uniforms of a pass, the inside of a galaxy behind them.
+    private func uniforms(
+        _ name: sc_render_pass, _ pass: FramePlan.Pass, _ plan: FramePlan, _ deep: Deep?, only: Int
+    ) -> InsideSplatUniforms {
         var splat = plan.uniforms(for: pass)
         // From inside, the grains' glow has a pass of its own, which can spread a near grain
         // into a haze.
@@ -885,53 +1153,29 @@ public final class CUDARenderer: FrameStyling {
         var inside =
             deep.map {
                 InsideUniforms(
-                    $0.frame, camera: $0.camera, next: $0.next, settings: settings, splat: splat)
+                    $0.frame, camera: $0.camera, next: $0.next, settings: settings, splat: splat,
+                    volume: $0.layers)
             } ?? InsideUniforms(outside: splat)
         inside.webOnly = Float(only)
         // Metal alone counts the grains apart and keeps the count's pyramid: pending #459.
         inside.neighbours = 0
         // A globular cluster's stars stand for as many particles as its light holds (#591).
         inside.manyStars = gathered?.many != nil ? Globulars.manyStars : 0
-        let uniforms = InsideSplatUniforms(splat: splat, inside: inside)
-        var web = plan.web
-        // Near a disk the lace is carried through its dust layer's depth, within the radii the
-        // settings give.
-        if let deep {
-            web?.carrier.z = deep.frame.settings.web[0]
-            web?.carrier.w = deep.frame.settings.web[1]
-        }
-        if screened { web?.carrier.x = 1 }
-        let handle = SendableHandle(handle)
-        func part(_ massive: Range<Int>, _ tracers: Range<Int>) -> sc_status {
-            Self.withStride(of: uniforms) { uniforms in
-                func call(_ web: UnsafeRawBufferPointer?) -> sc_status {
-                    sc_render_draw(
-                        handle.pointer, name, uniforms.baseAddress, uniforms.count, web?.baseAddress,
-                        web?.count ?? 0, UInt32(massive.lowerBound), UInt32(massive.count),
-                        UInt32(tracers.lowerBound), UInt32(tracers.count))
-                }
-                guard let web else { return call(nil) }
-                return Self.withStride(of: web) { call($0) }
-            }
-        }
+        return InsideSplatUniforms(splat: splat, inside: inside)
+    }
+
+    /// `body` over `count` particles or clumps, from `threads` host threads at once.
+    private func inWays(
+        _ count: Int, _ threads: Int, _ what: String, _ body: @Sendable (_ way: Int, _ ways: Int) -> sc_status
+    ) throws {
         // The second way keeps one list of splats set aside: its passes are drawn in one go.
         let ways = largeSplatPixels > 0 ? 1 : max(threads, 1)
-        guard ways > 1, parts.massive.count + parts.tracers.count > ways else {
-            return try check(part(parts.massive, parts.tracers), "the \(pass) pass")
-        }
+        guard ways > 1, count > ways else { return try check(body(0, 1), what) }
         let failures = Failures()
         concurrentPerform(iterations: ways) { way in
-            func share(_ range: Range<Int>) -> Range<Int> {
-                let low = range.lowerBound + range.count * way / ways
-                let high = range.lowerBound + range.count * (way + 1) / ways
-                return low..<high
-            }
-            let status = part(share(parts.massive), share(parts.tracers))
-            if status != SC_OK { failures.note(String(cString: sc_last_error())) }
+            if body(way, ways) != SC_OK { failures.note(String(cString: sc_last_error())) }
         }
-        if let message = failures.first {
-            throw CUDAError(.unknown, "the \(pass) pass: \(message)")
-        }
+        if let message = failures.first { throw CUDAError(.unknown, "\(what): \(message)") }
     }
 }
 

@@ -3,8 +3,8 @@ import Testing
 
 @testable import SillageRender
 
-/// Metal's frames of the flight fixtures (#513, #592), which the CUDA engine is held to on Linux
-/// (`CUDASombreroTests`, `CUDAGalaxyInsideTests` and `sillage-cuda check`). With
+/// Metal's frames of the flight fixtures (#513, #586, #592), which the CUDA engine is held to on Linux
+/// (`CUDASombreroTests`, `CUDAGalaxyInsideTests`, `CUDADustVolumeTests` and `sillage-cuda check`). With
 /// `SILLAGE_WRITE_FIXTURE=<name>` it writes that fixture's (`FlightFixture.command`); once they
 /// are there, it holds Metal to them to the bit, as `EngineFixtureTests` does its own.
 @Suite("Flight fixtures, Metal")
@@ -23,9 +23,9 @@ struct FlightFixtureTests {
         defer { try? FileManager.default.removeItem(at: work) }
         for frame in fixture.frames {
             let drawn = try EngineFixtures.insideFrame(
-                take: fixture.url(fixture.take), look: fixture.url(fixture.look),
+                take: fixture.url(fixture.take), look: fixture.look(frame),
                 flight: fixture.flight(frame.flight, into: work), seconds: frame.seconds,
-                groups: fixture.starGroups())
+                groups: fixture.starGroups(), clouds: fixture.dustClouds())
             #expect(drawn.count == fixture.width * fixture.height * 4)
             #expect(drawn.contains { $0 > 32 }, "\(frame.file): a black frame checks nothing")
             let white = drawn.enumerated().filter { $0.offset % 4 != 3 && $0.element == 255 }.count

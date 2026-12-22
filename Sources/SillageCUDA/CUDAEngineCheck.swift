@@ -66,7 +66,7 @@ public enum CUDAEngineCheck {
 
     /// What a frame whose reference Metal has not written yet says in place of its measure.
     public static let awaitingMetal = "no Metal reference yet: ./scripts/dev.sh fixtures on the Mac writes it"
-    /// The same for a frame of a flight fixture (#513, #592).
+    /// The same for a frame of a flight fixture (#513, #586, #592).
     public static func awaitingFixture(_ fixture: FlightFixture) -> String {
         "no Metal reference yet: \(fixture.command) on the Mac writes it"
     }
@@ -110,8 +110,8 @@ public enum CUDAEngineCheck {
         } catch {
             items.append(Item(name: "inside", passed: false, detail: "\(error)"))
         }
-        // The flight fixtures beside it, the Sombrero film's (#513) and the inside of a galaxy's
-        // (#592); a frame Metal has not written yet says it waits.
+        // The flight fixtures beside it, the Sombrero film's (#513), the inside of a galaxy's
+        // (#592) and the dust's volume (#586); a frame Metal has not written yet says it waits.
         for name in FlightFixture.names {
             let folder = fixtures.deletingLastPathComponent().appendingPathComponent(name)
             guard let fixture = try? FlightFixture.load(from: folder) else { continue }
@@ -216,10 +216,11 @@ public enum CUDAEngineCheck {
         defer { try? FileManager.default.removeItem(at: work) }
         let drawing = try CUDATakeStills(
             context: context, take: RecordingFile.read(from: fixture.url(fixture.take)),
-            look: LookFile.decoded(from: Data(contentsOf: fixture.url(fixture.look))),
+            look: LookFile.decoded(from: Data(contentsOf: fixture.look(frame))),
             capturedRate: fixture.framesPerSecond, width: fixture.width, height: fixture.height,
             flight: FlightFile.decoded(from: Data(contentsOf: fixture.flight(frame.flight, into: work))))
         drawing.groups = try fixture.starGroups()
+        drawing.clouds = try fixture.dustClouds()
         let reference = [UInt8](try Data(contentsOf: fixture.url(frame.file)))
         let held = try atReferenceExposure(
             drawing, seconds: frame.seconds, frame: fixture.index(frame),

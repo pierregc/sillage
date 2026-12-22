@@ -72,7 +72,7 @@ public enum LookFields {
         ("dustWidth", "widens the dust grains' kernels, so a thin sheet of grains reads as a veil"),
         (
             "dustVolume",
-            "layers of view depth the dust is ordered in, in place of the four slabs, about 128; 0 the slabs (Mac only)"
+            "layers of view depth the dust is ordered in, in place of the four slabs, about 128; 0 the slabs"
         ),
         (
             "dustVolumeGlow",
@@ -80,11 +80,11 @@ public enum LookFields {
         ),
         (
             "dustClouds",
-            "under dustVolume, the gas's dust drawn as clouds carried by its flow, in place of the grains' dust and the web: 1 the amount they were set at, 0 none; needs scripts/dust-clouds.py (Mac only)"
+            "under dustVolume, the gas's dust drawn as clouds carried by its flow, in place of the grains' dust and the web: 1 the amount they were set at, 0 none; needs scripts/dust-clouds.py"
         ),
         (
             "dustBubbles",
-            "under dustClouds, the share faded near young clusters, 0 to 1 (Mac only)"
+            "under dustClouds, the share faded near young clusters, 0 to 1"
         ),
         ("glint", "light kept by the compact bright minority: 1 as sampled, 0 ordinary stars"),
         ("starSize", "size of the field and point stars"),

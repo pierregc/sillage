@@ -388,6 +388,11 @@ do {
         drawing.groups = try StarGroups(
             folder: StarGroups.folder(ofScene: takeURL.deletingLastPathComponent()))
     }
+    // The clouds written beside the take (#583), for a look that asks for them.
+    if look.look.dustClouds > 0 {
+        drawing.clouds = try DustClouds(
+            folder: DustClouds.folder(ofScene: takeURL.deletingLastPathComponent()))
+    }
     let framesPerSecond = integer("fps") ?? rate
     let threads = integer("threads") ?? ProcessInfo.processInfo.activeProcessorCount
     let out = URL(fileURLWithPath: outPath, isDirectory: true)
