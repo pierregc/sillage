@@ -2250,6 +2250,16 @@ inside tolerance, as `CUDADustVolumeTests` does on the CPU target:
 | `aLookTheEngineCannotDrawIsRefused` | the three refusals, by name |
 | `theFramesAreMetalsWithinTheTolerance` | the five frames against Metal's, at the inside tolerance and at Metal's exposure |
 
+On the CPU target, against the frames the MacBook M6 wrote:
+
+| frame | PSNR | mean apart | largest | pixels over 8 |
+|---|---|---|---|---|
+| clouds and bubbles, from above | 61.7 dB | 0.030 | 10 | 0.022 % |
+| clouds and bubbles, edge on | 55.0 dB | 0.056 | 28 | 0.065 % |
+| clouds and bubbles, from inside | 57.3 dB | 0.097 | 10 | 0.011 % |
+| web in the volume, from above | 62.0 dB | 0.033 | 10 | 0.011 % |
+| grains in the volume, edge on | 56.0 dB | 0.057 | 25 | 0.043 % |
+
 ## A take's video (#429)
 
 `sillage-cuda export <scene folder | take>` without `--flight`: the video the Mac's `export`

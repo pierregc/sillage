@@ -20,9 +20,10 @@ struct CUDADustVolumeTests {
 
     static func fixture() throws -> FlightFixture { try FlightFixture.load(from: folder) }
 
-    /// The stills of the fixture's frame `index`, its look changed by `change`.
+    /// The stills of the fixture's frame `index`, its look changed by `change`. The lace is baked
+    /// small, which is most of a web frame's time here, unless the frame is held to Metal's.
     static func stills(
-        _ index: Int, clouds: Bool = true, largeSplatPixels: Int = 0,
+        _ index: Int, clouds: Bool = true, largeSplatPixels: Int = 0, laceTexels: Int = 1_024,
         _ change: (inout RenderLook) -> Void = { _ in }
     ) throws -> CUDATakeStills {
         let fixture = try fixture()
@@ -32,6 +33,7 @@ struct CUDADustVolumeTests {
         let stills = try CUDATakeStills(
             context: CUDAContext(), take: RecordingFile.read(from: fixture.url(fixture.take)), look: look,
             capturedRate: fixture.framesPerSecond, width: fixture.width, height: fixture.height,
+            laceTexels: laceTexels,
             flight: FlightFile.decoded(from: Data(contentsOf: fixture.url(frame.flight))),
             largeSplatPixels: largeSplatPixels)
         if clouds { stills.clouds = try fixture.dustClouds() }
@@ -137,7 +139,7 @@ struct CUDADustVolumeTests {
     func theFramesAreMetalsWithinTheTolerance(index: Int) throws {
         let fixture = try Self.fixture()
         let frame = fixture.frames[index]
-        let stills = try Self.stills(index)
+        let stills = try Self.stills(index, laceTexels: DustWeb.laceTexels)
         let reference = [UInt8](try Data(contentsOf: fixture.url(frame.file)))
         let held = try withExtendedLifetime(stills) {
             try CUDAEngineCheck.atReferenceExposure(
