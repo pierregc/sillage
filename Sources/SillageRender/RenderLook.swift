@@ -140,7 +140,7 @@ public struct RenderLook: Sendable, Equatable {
     public var dustWidth: Float
     /// The layers of view depth the dust is ordered in, a volume along the view in place of the
     /// four slabs (#582, docs/notes/dust-volume.md): 128 is a fair count. Zero, the default,
-    /// keeps the slabs. Metal only.
+    /// keeps the slabs.
     public var dustVolume: Float
     /// Under a `dustVolume`, the share of the dust standing in front of it that dims the dust's
     /// glow: 1 as it dims a star, 0 lays the glow over everything as the slabs do. At 0.3, the
@@ -151,9 +151,9 @@ public struct RenderLook: Sendable, Equatable {
     /// on the gas and carried by its mean flow, drawn into the `dustVolume` in place of the
     /// grains' own dust and of the web. 1 is the amount the clouds were set at; 0, the default,
     /// draws none. It needs a `dustVolume` and the clouds `scripts/dust-clouds.py` writes beside
-    /// the take. Metal only.
+    /// the take.
     public var dustClouds: Float
-    /// Share of the clouds faded near young clusters (#585). Metal only.
+    /// Share of the clouds faded near young clusters (#585).
     public var dustBubbles: Float
 
     /// The glint every shipped and generated style draws with: the sparkle gone, the knots

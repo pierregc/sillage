@@ -7,7 +7,7 @@ import SillageCore
 
 /// What the young stars do to the drawing of the clouds (#585, docs/notes/dust-bubbles.md).
 /// Positions in kpc and ages in Myr.
-struct DustBubbles {
+public struct DustBubbles {
     struct Source {
         let centre: SIMD3<Float>
         let age: Float
@@ -33,7 +33,7 @@ struct DustBubbles {
     }
     private let births: [Birth]
 
-    init(_ take: RecordingFile.Loaded) {
+    public init(_ take: RecordingFile.Loaded) {
         let p = take.particles
         let masses = take.scene.galaxies.map { g in
             let mean = g.potential.mass * g.diskMassFraction * 1e10 / Float(max(g.particleCount, 1))
@@ -52,6 +52,25 @@ struct DustBubbles {
                 index: i, time: p.formation[i], mass: kind == 2 ? masses[galaxy].x : masses[galaxy].y,
                 gasGalaxy: kind == 2 ? UInt8(exactly: galaxy) : nil)
         }
+    }
+
+    /// The share of the HII regions, and of the clouds near young clusters, a frame with bubbles
+    /// draws in the clouds in place of the puffs.
+    public static func share(_ settings: RenderSettings) -> Float { min(max(settings.dustBubbles, 0), 1) }
+
+    /// A moment's clouds as a frame with bubbles draws them: the young gas's envelopes gathered in,
+    /// then all of them faded near the young clusters. `positions` are the take's particles at
+    /// `time`, and `dust` what a gas particle's clouds bear.
+    public func drawn(
+        _ clouds: [CloudPoint], time: Float, positions: UnsafePointer<SIMD3<Float>>,
+        groups: StarGroups.Moment?, dust: Float, amount: Float
+    ) -> [CloudPoint] {
+        var points = clouds
+        let young = populations(
+            time: time, positions: positions, groups: groups, dust: dust * min(amount, 1))
+        Self.gather(young.envelopes, into: &points)
+        Self.fade(&points, by: young.sources, amount: amount)
+        return points
     }
 
     /// A forming particle stops carrying a cloud in the gas files. Keep the unresolved

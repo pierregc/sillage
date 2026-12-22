@@ -130,6 +130,36 @@ MSL_API float4 sample_anisotropic(const texels2d &t, float2 uv, float2 dx, float
     return total / taps;
 }
 
+// A volume of one float a texel, slice after slice, each slice's rows from the top (#586).
+struct texels3d {
+    const float *texels;
+    uint width;
+    uint height;
+    uint depth;
+};
+
+// filter::linear, address::clamp_to_edge, coord::normalized.
+MSL_API float sample_volume(const texels3d &t, float3 at) {
+    float x = at.x * float(t.width) - 0.5f;
+    float y = at.y * float(t.height) - 0.5f;
+    float z = at.z * float(t.depth) - 0.5f;
+    float left = floorf(x);
+    float top = floorf(y);
+    float near = floorf(z);
+    uint x0 = texel_clamped(left, t.width);
+    uint x1 = texel_clamped(left + 1.0f, t.width);
+    uint y0 = texel_clamped(top, t.height);
+    uint y1 = texel_clamped(top + 1.0f, t.height);
+    float faces[2];
+    for (int face = 0; face < 2; ++face) {
+        size_t slice = size_t(texel_clamped(near + float(face), t.depth)) * t.height;
+        const float *upper = t.texels + (slice + y0) * t.width;
+        const float *lower = t.texels + (slice + y1) * t.width;
+        faces[face] = mix(mix(upper[x0], upper[x1], x - left), mix(lower[x0], lower[x1], x - left), y - top);
+    }
+    return mix(faces[0], faces[1], z - near);
+}
+
 }  // namespace metal
 
 #endif

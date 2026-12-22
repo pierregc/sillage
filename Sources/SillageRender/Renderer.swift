@@ -848,13 +848,10 @@ public final class Renderer {
             if cloudPoints?.key != key {
                 var points = moment.points
                 if let bubbles, key.amount > 0 {
-                    let dust = cloudAmount * clouds.laws.dust
-                    let youngGas = bubbles.populations(
-                        time: time,
+                    points = bubbles.drawn(
+                        points, time: time,
                         positions: positionBuffer.contents().assumingMemoryBound(to: SIMD3<Float>.self),
-                        groups: young, dust: dust * min(key.amount, 1))
-                    DustBubbles.gather(youngGas.envelopes, into: &points)
-                    DustBubbles.fade(&points, by: youngGas.sources, amount: key.amount)
+                        groups: young, dust: cloudAmount * clouds.laws.dust, amount: key.amount)
                 }
                 let length = points.count * MemoryLayout<CloudPoint>.stride
                 guard
@@ -1223,7 +1220,7 @@ public final class Renderer {
             }
         }
 
-        let bubbleShare = bubbles != nil ? min(max(settings.dustBubbles, 0), 1) : 0
+        let bubbleShare = bubbles != nil ? DustBubbles.share(settings) : 0
         // The HII regions after the stars, through the same dust (#529); massive particles alone.
         func drawNebulae(_ encoder: MTLRenderCommandEncoder) {
             let puffs = settings.nebulae * (1 - bubbleShare)
@@ -1405,9 +1402,7 @@ public final class Renderer {
                 drawClouds(pipelines.cloudDust)
                 // Their glow from the same clumps, each through the dust in front of it.
                 // And where stars have just formed, the HII regions' colour from the same clumps.
-                let emission =
-                    (1 - bubbleShare) * settings.nebulaWeb * (clouds?.laws.nebula ?? 0)
-                    + bubbleShare * settings.nebulae * 0.22
+                let emission = clouds?.emission(settings, bubbles: bubbleShare) ?? 0
                 if settings.dustGlow > 0 || emission > 0 {
                     var glow = SIMD4<Float>(settings.dustGlowColour, settings.dustGlow)
                     var nebula = SIMD4<Float>(settings.nebulaColour, emission)

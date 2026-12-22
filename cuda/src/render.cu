@@ -182,6 +182,22 @@ struct Targets {
     const DiskFrame *frames;
     // The dust's glow: its colour and how bright (#456).
     float4 glow;
+    // The dust's volume filled (#582), which a star reads in place of its slab, and what a unit
+    // of dust takes from the glow; no texel for a frame drawn with the slabs.
+    VolumeTexture volume;
+    float3 veil;
+};
+
+// The volume while its grains lay their dust in it: a layer after another of the coarse grid.
+struct VolumeTargets {
+    fixed_t *laid;
+    uint width;
+    uint height;
+    uint layers;
+    // The layers a grain is laid in, and the accumulation pixels to a cell.
+    uint copies;
+    float cell;
+    bool halves;
 };
 
 // A dust screen (#506) as the web's resolve reads it: no screen while `uniforms.shape.x` is 0.
@@ -256,12 +272,20 @@ static __device__ __forceinline__ void laySplat(uint lay, const Splat &splat, in
                          splat.opticalDepth, targets.red),
              fixedUnit, targets.halves);
     } else if (lay == layGlow) {
-        add4(targets.light + pixel * 4u, dustGlowPixel(targets.glow, splat.opticalDepth, r2), fixedUnit,
-             targets.halves);
+        half4 light = dustGlowPixel(targets.glow, splat.opticalDepth, r2);
+        if (targets.volume.texels) { light = volumeGlowPixel(light, targets.finishedDust[pixel], targets.veil); }
+        add4(targets.light + pixel * 4u, light, fixedUnit, targets.halves);
     } else {
         add4(targets.light + pixel * 4u, starfieldPixel(splat.color, splat.spikes, coord, r2), fixedUnit,
              targets.halves);
     }
+}
+
+// Under the volume what emits stands behind the dust in front of it, not behind its slabs (#582).
+template <class Point>
+static __device__ __forceinline__ void standBehind(Point &point, const Frame &f, const Targets &targets) {
+    if (!targets.volume.texels || !(point.pointSize > 0.0f)) { return; }
+    point.slab = volumeBehind(point.position, f.u.inside, targets.volume);
 }
 
 static __device__ __forceinline__ void drawSplat(const Splat &splat, uint lay, const Targets &targets,
@@ -351,6 +375,7 @@ __global__ void splatVertex(Massive m, Frame f, Range range, uint lay, Targets t
     Splat splat = massiveSplat(vid, m.positions, m.population, m.formation, m.luminosity, m.component, f.u,
                                m.galaxy, f.frames, m.smoothing, f.stellar, m.traits, m.rampKeys, f.ramps,
                                f.column);
+    if (lay == layLight) { standBehind(splat, f, targets); }
     drawSplat(splat, lay, targets, large);
 }
 
@@ -361,6 +386,7 @@ __global__ void nebulaVertex(Massive m, Frame f, Range range, float4 nebula, flo
     if (index >= range.count * 6u) { return; }
     Splat splat = nebulaSplat(range.first * 6u + index, m.positions, m.formation, m.luminosity, m.component,
                               m.galaxy, f.frames, f.u, f.stellar, nebula, colour);
+    standBehind(splat, f, targets);
     drawSplat(splat, layNebula, targets, large);
 }
 
@@ -437,6 +463,7 @@ __global__ void pointStarVertex(Massive m, Frame f, const uint2 *list, uint star
     Star star = pointStar(index / insideGroup, index % insideGroup, m.positions, m.population, m.formation,
                           m.luminosity, m.component, f.u, m.galaxy, f.frames, m.smoothing, f.stellar, m.traits,
                           m.rampKeys, f.ramps, list, f.column);
+    standBehind(star, f, targets);
     Square square;
     if (!pointSquare(star.position, star.pointSize, targets.width, targets.height, square)) { return; }
     float radius = starRadius(star.radius, star.halo, star.haloWidth, star.haloReach);
@@ -514,16 +541,208 @@ __global__ void skyFragment(SkyParams p, Targets targets) {
 }
 
 // What the web's dust gives off, a thread a pixel as the resolve, into the light.
-__global__ void webGlowFragment(Frame f, Lace lace, texels2d carried, texels2d tagged, fixed_t *light, float4 glow,
-                                uint width, uint height, bool halves) {
+__global__ void webGlowFragment(Frame f, Lace lace, texels2d carried, texels2d tagged, Targets targets) {
     size_t pixel = size_t(blockIdx.x) * blockDim.x + threadIdx.x;
-    if (pixel >= size_t(width) * height) { return; }
-    float2 centre(float(pixel % width) + 0.5f, float(pixel / width) + 0.5f);
+    if (pixel >= size_t(targets.width) * targets.height) { return; }
+    float2 centre(float(pixel % targets.width) + 0.5f, float(pixel / targets.width) + 0.5f);
     float2 uv = webResolveAt(centre, f.w);
     float4 carrier = sample_bilinear(carried, uv);
     if (!webCarried(carrier)) { return; }
     float4 webbed = float4(webResolved(uv, carrier, sample_nearest(tagged, uv), f.frames, f.w, lace));
-    add4(light + pixel * 4u, webGlowPixel(glow, webbed), fixedUnit, halves);
+    half4 light = webGlowPixel(targets.glow, webbed);
+    if (targets.volume.texels) { light = volumeGlowPixel(light, targets.finishedDust[pixel], targets.veil); }
+    add4(targets.light + pixel * 4u, light, fixedUnit, targets.halves);
+}
+
+// The dust's volume (#582): what lays dust in the frame's target lays it here too, on the coarse
+// grid, a copy a layer its kernel spans, where Metal draws an instance a copy.
+static __device__ __forceinline__ void layVolume(const VolumeGrain &grain, int x, int y, float2 coord,
+                                                 const VolumeTargets &targets) {
+    float r2 = splatRadius2(coord);
+    if (r2 > 1.0f) { return; }
+    fixed_t *cell = targets.laid + (size_t(grain.layer) * targets.height + size_t(y)) * targets.width + size_t(x);
+    float laid = volumePixel(grain.laid, r2);
+    if (targets.halves) {
+        addHalf(cell, laid);
+    } else {
+        addFixed(cell, toFixed(laid, fixedUnit));
+    }
+}
+
+static __device__ __forceinline__ void drawVolume(const VolumeGrain &grain, const VolumeTargets &targets,
+                                                  const Large &large) {
+    Square square;
+    if (!pointSquare(grain.position, grain.pointSize, targets.width, targets.height, square)) { return; }
+    if (setAside(large, square, grain)) { return; }
+    for (int y = square.top; y < square.bottom; ++y) {
+        for (int x = square.left; x < square.right; ++x) {
+            layVolume(grain, x, y, pointCoord(square, x, y), targets);
+        }
+    }
+}
+
+// The grains of a frame without the web, as `splatVertex` lays them in its dust pass.
+__global__ void volumeDustVertex(Massive m, Frame f, Range range, VolumeTargets targets, Large large) {
+    uint vid;
+    if (!particle(range, vid)) { return; }
+    Splat grain = massiveSplat(vid, m.positions, m.population, m.formation, m.luminosity, m.component, f.u,
+                               m.galaxy, f.frames, m.smoothing, f.stellar, m.traits, m.rampKeys, f.ramps,
+                               f.column);
+    for (uint copy = 0u; copy < targets.copies; ++copy) {
+        drawVolume(volumeGrain(grain.position, grain.pointSize, float(grain.opticalDepth), copy, targets.copies,
+                               targets.cell, f.u),
+                   targets, large);
+    }
+}
+
+// The grains of a frame under the web: what the painted strands lay and what the grains hand the
+// web, before the web multiplies it.
+__global__ void volumeWebVertex(Massive m, Frame f, Range range, VolumeTargets targets, Large large) {
+    uint vid;
+    if (!particle(range, vid)) { return; }
+    Drawn p = massiveDrawn(vid, m.positions, m.formation, m.luminosity, m.component, m.galaxy, m.smoothing,
+                           m.traits);
+    DiskFrame frame = f.frames[p.galaxy];
+    WebGrain grain;
+    bool dust = webGrain(p, f.u, frame, f.w, grain);
+    Splat painted = dustWeb(p, dust, grain, f.u, frame, f.w);
+    WebCarrier carried = webCarrier(p, dust, grain, f.u, frame, f.w);
+    for (uint copy = 0u; copy < targets.copies; ++copy) {
+        drawVolume(volumeWebGrain(grain.position, painted.pointSize, float(painted.opticalDepth),
+                                  carried.pointSize * f.w.carrier.x, carried.carried, copy, targets.copies,
+                                  targets.cell, f.u),
+                   targets, large);
+    }
+}
+
+// A cell's dust as it was laid; a unit of zero says it holds halves.
+static __device__ __forceinline__ float volumeHeld(fixed_t held, float unit) {
+    return unit > 0.0f ? float(held) / unit : halfValue(uint(held));
+}
+
+// The layers summed front to back, a thread a cell of the grid: `filled` holds a face more than
+// there are layers.
+__global__ void volumeFill(const fixed_t *laid, float *filled, uint cells, uint layers, float unit) {
+    uint cell = blockIdx.x * blockDim.x + threadIdx.x;
+    if (cell >= cells) { return; }
+    float front = 0.0f;
+    float before = volumeHeld(laid[cell], unit);
+    float here = before;
+    filled[cell] = 0.0f;
+    for (uint layer = 0u; layer < layers; ++layer) {
+        float after = volumeHeld(laid[size_t(min(layer + 1u, layers - 1u)) * cells + cell], unit);
+        front = volumeFilled(front, volumeEased(before, here, after));
+        filled[size_t(layer + 1u) * cells + cell] = front;
+        before = here;
+        here = after;
+    }
+}
+
+// The dust clouds (#583) of a view: the moment's clouds and the order that lists those in view.
+struct Clouds {
+    CloudUniforms c;
+    const CloudPoint *points;
+    const uint *order;
+};
+
+// A clump's rectangle of the frame, whose pixels take its column, and Metal's CloudOut with it:
+// `f2.w` how much it is lit, `f3.z` the share of the dust in front of it, `f3.w` its channel in
+// the dust pass and its heat in the glow's.
+struct CloudRect {
+    int left;
+    int right;
+    int top;
+    int bottom;
+    float4 f0;
+    float4 f1;
+    float4 f2;
+    float4 f3;
+};
+
+static __device__ __forceinline__ bool cloudRect(const CloudSplat &s, float behind, float lit, float last,
+                                                 const Targets &targets, CloudRect &rect) {
+    if (s.box.x >= s.box.z) { return false; }
+    float wide = float(targets.width) * 0.5f;
+    float high = float(targets.height) * 0.5f;
+    rect.left = pixelEdge(snapped((s.box.x + 1.0f) * wide, 256.0f), targets.width);
+    rect.right = pixelEdge(snapped((s.box.z + 1.0f) * wide, 256.0f), targets.width);
+    rect.top = pixelEdge(snapped((1.0f - s.box.w) * high, 256.0f), targets.height);
+    rect.bottom = pixelEdge(snapped((1.0f - s.box.y) * high, 256.0f), targets.height);
+    rect.f0 = s.f0;
+    rect.f1 = s.f1;
+    rect.f2 = float4(s.f2.x, s.f2.y, s.f2.z, lit);
+    rect.f3 = float4(s.f3.x, s.f3.y, behind, last);
+    return rect.left < rect.right && rect.top < rect.bottom;
+}
+
+static __device__ __forceinline__ void layCloud(const CloudRect &rect, int x, int y, bool glows, float2 frame,
+                                                float4 nebula, const Targets &targets) {
+    float2 at((float(x) + 0.5f) * 2.0f / float(targets.width) - 1.0f,
+              1.0f - (float(y) + 0.5f) * 2.0f / float(targets.height));
+    float column = cloudColumn(at * frame, rect.f0, rect.f1, rect.f2, rect.f3);
+    size_t pixel = size_t(y) * targets.width + size_t(x);
+    if (glows) {
+        add4(targets.light + pixel * 4u,
+             cloudGlowPixel(targets.glow, nebula, column, rect.f2.w, rect.f3.w, targets.finishedDust[pixel],
+                            rect.f3.z, targets.veil),
+             fixedUnit, targets.halves);
+    } else {
+        add4(targets.dust + pixel * 4u, cloudDustPixel(column, uint(rect.f3.w)), fixedUnit, targets.halves);
+    }
+}
+
+static __device__ __forceinline__ void drawCloud(const CloudRect &rect, bool glows, float2 frame, float4 nebula,
+                                                 const Targets &targets, const Large &large) {
+    if (setAside(large, uint(rect.right - rect.left) * uint(rect.bottom - rect.top), rect)) { return; }
+    for (int y = rect.top; y < rect.bottom; ++y) {
+        for (int x = rect.left; x < rect.right; ++x) { layCloud(rect, x, y, glows, frame, nebula, targets); }
+    }
+}
+
+// A clump a thread, into the dust.
+__global__ void cloudVertex(Clouds clouds, Range range, Targets targets, Large large) {
+    uint iid;
+    if (!particle(range, iid)) { return; }
+    uint channel;
+    float lit;
+    CloudClump g = cloudDrawn(iid, false, clouds.c, clouds.points, clouds.order, channel, lit);
+    CloudRect rect;
+    if (!cloudRect(cloudSplat(g, clouds.c), 0.0f, lit, float(channel), targets, rect)) { return; }
+    drawCloud(rect, false, clouds.c.frame.xy, float4(0.0f), targets, large);
+}
+
+// The same clumps' glow into the light, each through the dust in front of it.
+__global__ void cloudGlowVertex(Clouds clouds, Frame f, Range range, float4 nebula, Targets targets, Large large) {
+    uint iid;
+    if (!particle(range, iid)) { return; }
+    const CloudUniforms &c = clouds.c;
+    uint channel;
+    float lit;
+    CloudClump g = cloudDrawn(iid, false, c, clouds.points, clouds.order, channel, lit);
+    CloudSplat s = cloudSplat(g, c);
+    CloudPoint p = clouds.points[clouds.order[iid >> (2u * uint(c.pass.x))] & 0xFFFFFFu];
+    s = cloudGlowing(s, p, c);
+    float behind = 0.0f;
+    if (s.box.x < s.box.z && s.depth > c.forward.w) {
+        behind = float(volumeBehind(f.u.viewProjection * float4(g.centre, 1.0f), f.u.inside, targets.volume).x);
+    }
+    CloudRect rect;
+    if (!cloudRect(s, behind, lit, p.more.z, targets, rect)) { return; }
+    drawCloud(rect, true, c.frame.xy, nebula, targets, large);
+}
+
+// The clumps in the volume, a point a clump and a copy a layer, as the grains are laid.
+__global__ void cloudVolumeVertex(Clouds clouds, Frame f, Range range, VolumeTargets targets, Large large) {
+    uint iid;
+    if (!particle(range, iid)) { return; }
+    uint channel;
+    float lit;
+    CloudClump g = cloudDrawn(iid, true, clouds.c, clouds.points, clouds.order, channel, lit);
+    CloudSplat s = cloudSplat(g, clouds.c);
+    float4 position = f.u.viewProjection * float4(g.centre, 1.0f);
+    for (uint copy = 0u; copy < targets.copies; ++copy) {
+        drawVolume(cloudGrain(s, g.amount, position, copy, clouds.c, f.u), targets, large);
+    }
 }
 
 // The raw look's points: every pixel of the square, with no kernel.
@@ -657,6 +876,32 @@ __global__ void largeCarriers(const WebCarrier *grains, uint count, CarrierTarge
     }
 }
 
+__global__ void largeVolumes(const VolumeGrain *grains, uint count, VolumeTargets targets) {
+    if (blockIdx.x >= count) { return; }
+    VolumeGrain grain = grains[blockIdx.x];
+    Square square;
+    if (!pointSquare(grain.position, grain.pointSize, targets.width, targets.height, square)) { return; }
+    uint wide = uint(square.right - square.left);
+    uint pixels = wide * uint(square.bottom - square.top);
+    for (uint pixel = threadIdx.x; pixel < pixels; pixel += blockDim.x) {
+        int x = square.left + int(pixel % wide);
+        int y = square.top + int(pixel / wide);
+        layVolume(grain, x, y, pointCoord(square, x, y), targets);
+    }
+}
+
+__global__ void largeClouds(const CloudRect *rects, uint count, uint glows, float2 frame, float4 nebula,
+                            Targets targets) {
+    if (blockIdx.x >= count) { return; }
+    CloudRect rect = rects[blockIdx.x];
+    uint wide = uint(rect.right - rect.left);
+    uint pixels = wide * uint(rect.bottom - rect.top);
+    for (uint pixel = threadIdx.x; pixel < pixels; pixel += blockDim.x) {
+        layCloud(rect, rect.left + int(pixel % wide), rect.top + int(pixel / wide), glows != 0u, frame, nebula,
+                 targets);
+    }
+}
+
 }  // namespace Shaders
 }  // namespace metal
 
@@ -724,6 +969,16 @@ struct sc_renderer {
     sh::ScreenUniforms screen;
     bool lawSet;
     sh::ScreenLaw law;
+    // The dust's volume (#582) of the frames that follow, no layer for the slabs, and the clouds
+    // drawn in it (#583).
+    sc_render_volume volume;
+    bool volumeStale;
+    sc_buffer *volumeLaid;
+    sc_buffer *volumeFilled;
+    sc_buffer *clouds;
+    sc_buffer *cloudOrder;
+    uint32_t cloudCount;
+    uint32_t cloudsListed;
 };
 
 namespace sillage {
@@ -772,7 +1027,8 @@ static void releaseAll(sc_renderer *renderer) {
           &renderer->large, &renderer->largeCounter, &renderer->stellar, &renderer->stars, &renderer->galaxies,
           &renderer->frames,
           &renderer->ramps, &renderer->fallback, &renderer->starCounts, &renderer->starList, &renderer->starDraw,
-          &renderer->screenTile, &renderer->screenLut}) {
+          &renderer->screenTile, &renderer->screenLut, &renderer->volumeLaid, &renderer->volumeFilled,
+          &renderer->clouds, &renderer->cloudOrder}) {
         release(*buffer);
     }
 }
@@ -814,13 +1070,25 @@ static sh::Tracers tracers(const sc_renderer *renderer) {
     return bound;
 }
 
+static bool layered(const sc_renderer *renderer) { return renderer->volume.layers > 0u; }
+
+static sh::VolumeTargets volumeTargets(const sc_renderer *renderer) {
+    const sc_render_volume &volume = renderer->volume;
+    return sh::VolumeTargets{pointer<sh::fixed_t>(renderer->volumeLaid), volume.width, volume.height, volume.layers,
+                             volume.copies, volume.cell, renderer->halves};
+}
+
 static sh::Targets targets(const sc_renderer *renderer) {
     const float *glow = renderer->glow;
+    const sc_render_volume &volume = renderer->volume;
     return sh::Targets{pointer<sh::fixed_t>(renderer->lightFixed), pointer<sh::fixed_t>(renderer->dustFixed),
                        pointer<const metal::float4>(renderer->dust), renderer->config.width,
                        renderer->config.height, renderer->halves, renderer->red, renderer->lawSet,
                        renderer->law, pointer<const sh::DiskFrame>(renderer->frames),
-                       metal::float4(glow[0], glow[1], glow[2], glow[3])};
+                       metal::float4(glow[0], glow[1], glow[2], glow[3]),
+                       sh::VolumeTexture{layered(renderer) ? pointer<const float>(renderer->volumeFilled) : nullptr,
+                                         volume.width, volume.height, volume.layers + 1u},
+                       metal::float3(volume.veil[0], volume.veil[1], volume.veil[2])};
 }
 
 static sh::CarrierTargets carrierTargets(const sc_renderer *renderer) {
@@ -944,6 +1212,58 @@ static sc_status drawCarriers(sc_renderer *renderer, const sh::Frame &frame, sh:
     return draw<sh::WebCarrier>(renderer, vertices, blocks);
 }
 
+// The grains that lay their dust in the volume, and those of them set aside.
+template <class Vertices>
+static sc_status drawVolumes(sc_renderer *renderer, Vertices vertices) {
+    sh::VolumeTargets onto = volumeTargets(renderer);
+    auto blocks = [&](const sh::VolumeGrain *aside, uint32_t count) -> sc_status {
+        LAUNCH(largeVolumes, count, width, aside, count, onto);
+        return SC_OK;
+    };
+    return draw<sh::VolumeGrain>(renderer, vertices, blocks);
+}
+
+static sc_status drawGrains(sc_renderer *renderer, const sh::Frame &frame, sc_render_pass pass, sh::Range some) {
+    if (some.count == 0u) { return SC_OK; }
+    sh::VolumeTargets onto = volumeTargets(renderer);
+    return drawVolumes(renderer, [&](sh::Large large) -> sc_status {
+        if (pass == SC_RENDER_VOLUME_WEB) {
+            LAUNCH(volumeWebVertex, groups(some.count), width, massive(renderer), frame, some, onto, large);
+        } else {
+            LAUNCH(volumeDustVertex, groups(some.count), width, massive(renderer), frame, some, onto, large);
+        }
+        return SC_OK;
+    });
+}
+
+static sc_status drawClouds(sc_renderer *renderer, const sh::Frame &frame, sc_render_pass pass,
+                            const sh::Clouds &clouds, metal::float4 nebula, sh::Range some) {
+    if (some.count == 0u) { return SC_OK; }
+    if (pass == SC_RENDER_VOLUME_CLOUDS) {
+        sh::VolumeTargets onto = volumeTargets(renderer);
+        return drawVolumes(renderer, [&](sh::Large large) -> sc_status {
+            LAUNCH(cloudVolumeVertex, groups(some.count), width, clouds, frame, some, onto, large);
+            return SC_OK;
+        });
+    }
+    sh::Targets onto = targets(renderer);
+    uint32_t glowing = pass == SC_RENDER_CLOUD_GLOW ? 1u : 0u;
+    metal::float2 half = clouds.c.frame.xy;
+    auto vertices = [&](sh::Large large) -> sc_status {
+        if (glowing != 0u) {
+            LAUNCH(cloudGlowVertex, groups(some.count), width, clouds, frame, some, nebula, onto, large);
+        } else {
+            LAUNCH(cloudVertex, groups(some.count), width, clouds, some, onto, large);
+        }
+        return SC_OK;
+    };
+    auto blocks = [&](const sh::CloudRect *aside, uint32_t count) -> sc_status {
+        LAUNCH(largeClouds, count, width, aside, count, glowing, half, nebula, onto);
+        return SC_OK;
+    };
+    return draw<sh::CloudRect>(renderer, vertices, blocks);
+}
+
 // Particles a thread of the listing kernels goes through, and the most entries a list holds,
 // eight stars each: `InsidePass.block` and `InsidePass.mostEntries` of the Metal renderer.
 constexpr uint32_t starBlock = 1024u;
@@ -1028,6 +1348,11 @@ static sc_status drawPass(sc_renderer *renderer, const sh::Frame &frame, sc_rend
         case SC_RENDER_PAINTED_GLOW:
         case SC_RENDER_NEBULAE: return drawSplats(renderer, frame, pass, some, traced);
         case SC_RENDER_POINT_STARS: return drawStars(renderer, frame);
+        case SC_RENDER_VOLUME_DUST:
+        case SC_RENDER_VOLUME_WEB: return drawGrains(renderer, frame, pass, some);
+        case SC_RENDER_VOLUME_CLOUDS:
+        case SC_RENDER_CLOUD_DUST:
+        case SC_RENDER_CLOUD_GLOW: break;
         case SC_RENDER_WEB_RESOLVE:
         case SC_RENDER_WEB_GLOW: {
             auto lace = metal::texels2d_of(pointer<const float>(renderer->lace), config.lace_texels,
@@ -1037,10 +1362,8 @@ static sc_status drawPass(sc_renderer *renderer, const sh::Frame &frame, sc_rend
             auto tagged = metal::texels2d_of(pointer<const float>(renderer->tags), config.carrier_width,
                                              config.carrier_height, 4u);
             if (pass == SC_RENDER_WEB_GLOW) {
-                const float *glow = renderer->glow;
                 LAUNCH(webGlowFragment, groups(pixels(renderer)), width, frame, lace, carried, tagged,
-                       pointer<sh::fixed_t>(renderer->lightFixed), metal::float4(glow[0], glow[1], glow[2], glow[3]),
-                       config.width, config.height, renderer->halves);
+                       targets(renderer));
                 return SC_OK;
             }
             // Without a lut the tile stands in for it, as Metal binds it.
@@ -1073,16 +1396,63 @@ static sc_status drawPass(sc_renderer *renderer, const sh::Frame &frame, sc_rend
 // What a finish divides the light, the dust and the carrier by: nothing when they hold halves.
 static float unit(const sc_renderer *renderer) { return renderer->halves ? 0.0f : sh::fixedUnit; }
 
-static bool known(sc_render_pass pass) { return pass >= SC_RENDER_COLUMN && pass <= SC_RENDER_NEBULAE; }
+static bool known(sc_render_pass pass) { return pass >= SC_RENDER_COLUMN && pass <= SC_RENDER_CLOUD_GLOW; }
 
 static bool needsWeb(sc_render_pass pass) {
     return pass == SC_RENDER_WEB_CARRIER || pass == SC_RENDER_PAINTED_DUST || pass == SC_RENDER_WEB_RESOLVE
-        || pass == SC_RENDER_PAINTED_GLOW || pass == SC_RENDER_WEB_GLOW;
+        || pass == SC_RENDER_PAINTED_GLOW || pass == SC_RENDER_WEB_GLOW || pass == SC_RENDER_VOLUME_WEB;
+}
+
+static bool laysVolume(sc_render_pass pass) {
+    return pass == SC_RENDER_VOLUME_DUST || pass == SC_RENDER_VOLUME_WEB || pass == SC_RENDER_VOLUME_CLOUDS;
+}
+
+static bool clouded(sc_render_pass pass) {
+    return pass == SC_RENDER_VOLUME_CLOUDS || pass == SC_RENDER_CLOUD_DUST || pass == SC_RENDER_CLOUD_GLOW;
 }
 
 static bool drawsDust(sc_render_pass pass) {
     return pass == SC_RENDER_DUST || pass == SC_RENDER_PAINTED_DUST || pass == SC_RENDER_WEB_RESOLVE
         || pass == SC_RENDER_STARS || pass == SC_RENDER_POINT_STARS || pass == SC_RENDER_NEBULAE;
+}
+
+// What a later pass reads, brought up to date when an earlier one changed it.
+static sc_status finishDust(sc_renderer *renderer) {
+    if (!renderer->dustStale) { return SC_OK; }
+    if (sc_status status = finish(renderer->dustFixed, renderer->dust, pixels(renderer) * 4u, unit(renderer))) {
+        return status;
+    }
+    renderer->dustStale = false;
+    return SC_OK;
+}
+
+static sc_status finishColumn(sc_renderer *renderer) {
+    if (!renderer->columnStale) { return SC_OK; }
+    if (sc_status status = finish(renderer->columnFixed, renderer->column, cells(renderer), sh::countUnit)) {
+        return status;
+    }
+    renderer->columnStale = false;
+    return SC_OK;
+}
+
+static sc_status finishCarrier(sc_renderer *renderer) {
+    if (!renderer->carrierStale) { return SC_OK; }
+    if (sc_status status =
+            finish(renderer->carrierFixed, renderer->carrier, coarse(renderer) * 4u, unit(renderer))) {
+        return status;
+    }
+    renderer->carrierStale = false;
+    return SC_OK;
+}
+
+static sc_status fillVolume(sc_renderer *renderer) {
+    if (!layered(renderer) || !renderer->volumeStale) { return SC_OK; }
+    const sc_render_volume &volume = renderer->volume;
+    uint32_t grid = volume.width * volume.height;
+    LAUNCH(volumeFill, groups(grid), width, pointer<const sh::fixed_t>(renderer->volumeLaid),
+           pointer<float>(renderer->volumeFilled), grid, volume.layers, unit(renderer));
+    renderer->volumeStale = false;
+    return SC_OK;
 }
 
 }  // namespace render
@@ -1128,6 +1498,8 @@ sc_status sc_renderer_create(sc_context *context, const sc_render_config *config
     size_t entry = sizeof(sh::Splat) > sizeof(sh::WebCarrier) ? sizeof(sh::Splat) : sizeof(sh::WebCarrier);
     if (sizeof(sh::Star) > entry) { entry = sizeof(sh::Star); }
     if (sizeof(sh::GalaxyPoint) > entry) { entry = sizeof(sh::GalaxyPoint); }
+    if (sizeof(sh::VolumeGrain) > entry) { entry = sizeof(sh::VolumeGrain); }
+    if (sizeof(sh::CloudRect) > entry) { entry = sizeof(sh::CloudRect); }
     struct Wanted {
         sc_buffer **buffer;
         size_t length;
@@ -1229,6 +1601,52 @@ sc_status sc_render_set_glow(sc_renderer *renderer, const float *glow) {
 sc_status sc_render_set_nebulae(sc_renderer *renderer, const float *nebula) {
     if (!renderer || !nebula) { return fail(SC_INVALID_ARGUMENT, "no renderer or no nebulae"); }
     for (int channel = 0; channel < 8; ++channel) { renderer->nebula[channel] = nebula[channel]; }
+    return SC_OK;
+}
+
+sc_status sc_render_set_volume(sc_renderer *renderer, const sc_render_volume *volume) {
+    if (!renderer) { return fail(SC_INVALID_ARGUMENT, "no renderer"); }
+    if (!volume) {
+        renderer->volume = sc_render_volume{};
+        return SC_OK;
+    }
+    if (volume->width == 0u || volume->height == 0u || volume->layers == 0u || volume->copies == 0u
+        || !(volume->cell > 0.0f) || uint64_t(volume->width) * volume->height > 0xFFFFFFFFull) {
+        return fail(SC_INVALID_ARGUMENT, "a volume of %u by %u cells in %u layers, %u to a grain", volume->width,
+                    volume->height, volume->layers, volume->copies);
+    }
+    if (sc_status status = use(renderer->context)) { return status; }
+    size_t grid = size_t(volume->width) * volume->height;
+    if (sc_status status = room(renderer, &renderer->volumeLaid, grid * volume->layers * 8u)) { return status; }
+    if (sc_status status = room(renderer, &renderer->volumeFilled, grid * (size_t(volume->layers) + 1u) * 4u)) {
+        return status;
+    }
+    renderer->volume = *volume;
+    return SC_OK;
+}
+
+sc_status sc_render_set_clouds(sc_renderer *renderer, const void *points, uint32_t count, const uint32_t *order,
+                               uint32_t listed) {
+    if (!renderer) { return fail(SC_INVALID_ARGUMENT, "no renderer"); }
+    if (points) {
+        // An entry of the order names a cloud in 24 bits.
+        if (count > 0xFFFFFFu + 1u) { return fail(SC_INVALID_ARGUMENT, "%u clouds, more than an order can name", count); }
+        renderer->cloudCount = 0u;
+        if (sc_status status =
+                keep(renderer, &renderer->clouds, points, size_t(count) * sizeof(sh::CloudPoint), 80u)) {
+            return status;
+        }
+        renderer->cloudCount = count;
+    }
+    renderer->cloudsListed = 0u;
+    for (uint32_t index = 0u; index < listed; ++index) {
+        if ((order[index] & 0xFFFFFFu) >= renderer->cloudCount) {
+            return fail(SC_INVALID_ARGUMENT, "an order that names cloud %u of %u", order[index] & 0xFFFFFFu,
+                        renderer->cloudCount);
+        }
+    }
+    if (sc_status status = keep(renderer, &renderer->cloudOrder, order, size_t(listed) * 4u, 16u)) { return status; }
+    renderer->cloudsListed = listed;
     return SC_OK;
 }
 
@@ -1358,6 +1776,9 @@ sc_status sc_render_begin(sc_renderer *renderer, sc_render_pass pass) {
         return fail(SC_INVALID_ARGUMENT, "a pass of the dust web on a renderer without its lace baked");
     }
     if (sc_status status = use(renderer->context)) { return status; }
+    if ((laysVolume(pass) || clouded(pass)) && !layered(renderer)) {
+        return fail(SC_INVALID_ARGUMENT, "a pass of the dust's volume before sc_render_set_volume");
+    }
     switch (pass) {
         case SC_RENDER_COLUMN:
             renderer->columnStale = true;
@@ -1366,6 +1787,17 @@ sc_status sc_render_begin(sc_renderer *renderer, sc_render_pass pass) {
             renderer->carrierStale = true;
             if (sc_status status = clear(renderer->carrierFixed)) { return status; }
             return clear(renderer->tags);
+        case SC_RENDER_VOLUME_DUST:
+        case SC_RENDER_VOLUME_WEB:
+        case SC_RENDER_VOLUME_CLOUDS: {
+            const sc_render_volume &volume = renderer->volume;
+            renderer->volumeStale = true;
+            if (sc_status status = finishColumn(renderer)) { return status; }
+            return check(cudaMemset(renderer->volumeLaid->device, 0,
+                                    size_t(volume.width) * volume.height * volume.layers * 8u),
+                         "cudaMemset");
+        }
+        case SC_RENDER_CLOUD_DUST: renderer->dustStale = true; return SC_OK;
         case SC_RENDER_STARFIELD:
         case SC_RENDER_PLAIN: return SC_OK;
         case SC_RENDER_DUST:
@@ -1376,37 +1808,22 @@ sc_status sc_render_begin(sc_renderer *renderer, sc_render_pass pass) {
         case SC_RENDER_DUST_GLOW:
         case SC_RENDER_PAINTED_GLOW:
         case SC_RENDER_WEB_GLOW:
-        case SC_RENDER_NEBULAE: break;
+        case SC_RENDER_NEBULAE:
+        case SC_RENDER_CLOUD_GLOW: break;
     }
-    bool resolves = pass == SC_RENDER_WEB_RESOLVE || pass == SC_RENDER_WEB_GLOW;
     // A splat sizes its kernel from the column's cells, the resolve reads the carrier, and a
     // star reads the finished dust.
-    if (renderer->columnStale && !resolves) {
-        if (sc_status status = finish(renderer->columnFixed, renderer->column, cells(renderer), sh::countUnit)) {
-            return status;
-        }
-        renderer->columnStale = false;
-    }
-    if (renderer->carrierStale && resolves) {
-        if (sc_status status =
-                finish(renderer->carrierFixed, renderer->carrier, coarse(renderer) * 4u, unit(renderer))) {
-            return status;
-        }
-        renderer->carrierStale = false;
-    }
-    // The glow writes the light alone.
-    if (glows(pass) || pass == SC_RENDER_WEB_GLOW) { return SC_OK; }
-    if (pass != SC_RENDER_STARS && pass != SC_RENDER_POINT_STARS && pass != SC_RENDER_NEBULAE) {
+    bool resolves = pass == SC_RENDER_WEB_RESOLVE || pass == SC_RENDER_WEB_GLOW;
+    if (sc_status status = resolves ? finishCarrier(renderer) : finishColumn(renderer)) { return status; }
+    // The glow writes the light alone, through the finished dust under the volume.
+    bool glowing = glows(pass) || pass == SC_RENDER_WEB_GLOW;
+    if (glowing) { return layered(renderer) ? finishDust(renderer) : SC_OK; }
+    if (pass == SC_RENDER_DUST || pass == SC_RENDER_PAINTED_DUST || pass == SC_RENDER_WEB_RESOLVE) {
         renderer->dustStale = true;
         return SC_OK;
     }
-    if (renderer->dustStale) {
-        if (sc_status status = finish(renderer->dustFixed, renderer->dust, pixels(renderer) * 4u, unit(renderer))) {
-            return status;
-        }
-        renderer->dustStale = false;
-    }
-    return SC_OK;
+    if (sc_status status = fillVolume(renderer)) { return status; }
+    return finishDust(renderer);
 }
 
 sc_status sc_render_draw(sc_renderer *renderer, sc_render_pass pass, const void *splat_uniforms,
@@ -1418,6 +1835,10 @@ sc_status sc_render_draw(sc_renderer *renderer, sc_render_pass pass, const void 
     if (!splat_uniforms || splat_length != sizeof(sh::SplatUniforms)) {
         return fail(SC_INVALID_ARGUMENT, "SplatUniforms is %zu bytes in the MSL, and %zu were given",
                     sizeof(sh::SplatUniforms), splat_length);
+    }
+    if (clouded(pass)) { return fail(SC_INVALID_ARGUMENT, "the clouds are drawn by sc_render_clouds"); }
+    if (laysVolume(pass) && !layered(renderer)) {
+        return fail(SC_INVALID_ARGUMENT, "a pass of the dust's volume before sc_render_set_volume");
     }
     sh::Frame frame;
     memcpy(&frame.u, splat_uniforms, sizeof frame.u);
@@ -1459,6 +1880,38 @@ sc_status sc_render_draw(sc_renderer *renderer, sc_render_pass pass, const void 
                     sh::Range{tracer_first, tracer_count});
 }
 
+sc_status sc_render_clouds(sc_renderer *renderer, sc_render_pass pass, const void *splat_uniforms,
+                           size_t splat_length, const void *cloud_uniforms, size_t cloud_length,
+                           const float *nebula, uint32_t first, uint32_t count) {
+    if (!renderer) { return fail(SC_INVALID_ARGUMENT, "no renderer"); }
+    if (!clouded(pass)) { return fail(SC_INVALID_ARGUMENT, "no pass of the clouds %d", int(pass)); }
+    if (!splat_uniforms || splat_length != sizeof(sh::SplatUniforms)) {
+        return fail(SC_INVALID_ARGUMENT, "SplatUniforms is %zu bytes in the MSL, and %zu were given",
+                    sizeof(sh::SplatUniforms), splat_length);
+    }
+    if (!cloud_uniforms || cloud_length != sizeof(sh::CloudUniforms)) {
+        return fail(SC_INVALID_ARGUMENT, "CloudUniforms is %zu bytes in the MSL, and %zu were given",
+                    sizeof(sh::CloudUniforms), cloud_length);
+    }
+    if (!layered(renderer)) { return fail(SC_INVALID_ARGUMENT, "the clouds before sc_render_set_volume"); }
+    sh::Clouds clouds;
+    memcpy(&clouds.c, cloud_uniforms, sizeof clouds.c);
+    uint32_t level = clouds.c.pass.x > 0.0f ? uint32_t(clouds.c.pass.x) : 0u;
+    if (level > 15u || uint64_t(first) + count > uint64_t(renderer->cloudsListed) << (2u * level)) {
+        return fail(SC_INVALID_ARGUMENT, "no clumps from %u to %llu at level %u of %u clouds in view", first,
+                    static_cast<unsigned long long>(uint64_t(first) + count), level, renderer->cloudsListed);
+    }
+    if (sc_status status = use(renderer->context)) { return status; }
+    clouds.points = pointer<const sh::CloudPoint>(renderer->clouds);
+    clouds.order = pointer<const metal::uint>(renderer->cloudOrder);
+    sh::Frame frame;
+    memset(&frame, 0, sizeof frame);
+    memcpy(&frame.u, splat_uniforms, sizeof frame.u);
+    metal::float4 lit(0.0f);
+    if (nebula) { lit = metal::float4(nebula[0], nebula[1], nebula[2], nebula[3]); }
+    return drawClouds(renderer, frame, pass, clouds, lit, sh::Range{first, count});
+}
+
 sc_status sc_render_set_reddening(sc_renderer *renderer, const float *red) {
     if (!renderer || !red) { return fail(SC_INVALID_ARGUMENT, "sc_render_set_reddening: no renderer or no colours"); }
     renderer->red = metal::float3(red[0], red[1], red[2]);
@@ -1474,12 +1927,7 @@ sc_status sc_render_sky(sc_renderer *renderer, const void *params, size_t length
     if (!renderer->dustFixed->length) { return fail(SC_INVALID_ARGUMENT, "the sky on a renderer without its dust"); }
     if (sc_status status = use(renderer->context)) { return status; }
     // The sky reads the finished dust, as a star does.
-    if (renderer->dustStale) {
-        if (sc_status status = finish(renderer->dustFixed, renderer->dust, pixels(renderer) * 4u, unit(renderer))) {
-            return status;
-        }
-        renderer->dustStale = false;
-    }
+    if (sc_status status = finishDust(renderer)) { return status; }
     sh::SkyParams sky;
     memcpy(&sky, params, sizeof sky);
     LAUNCH(skyFragment, groups(pixels(renderer)), width, sky, targets(renderer));
@@ -1549,25 +1997,9 @@ sc_status sc_render_set_screen(sc_renderer *renderer, const void *screen, size_t
 sc_status sc_render_finish(sc_renderer *renderer) {
     if (!renderer) { return fail(SC_INVALID_ARGUMENT, "no renderer"); }
     if (sc_status status = use(renderer->context)) { return status; }
-    if (renderer->dustStale) {
-        if (sc_status status = finish(renderer->dustFixed, renderer->dust, pixels(renderer) * 4u, unit(renderer))) {
-            return status;
-        }
-        renderer->dustStale = false;
-    }
-    if (renderer->columnStale) {
-        if (sc_status status = finish(renderer->columnFixed, renderer->column, cells(renderer), sh::countUnit)) {
-            return status;
-        }
-        renderer->columnStale = false;
-    }
-    if (renderer->carrierStale) {
-        if (sc_status status =
-                finish(renderer->carrierFixed, renderer->carrier, coarse(renderer) * 4u, unit(renderer))) {
-            return status;
-        }
-        renderer->carrierStale = false;
-    }
+    if (sc_status status = finishDust(renderer)) { return status; }
+    if (sc_status status = finishColumn(renderer)) { return status; }
+    if (sc_status status = finishCarrier(renderer)) { return status; }
     return finish(renderer->lightFixed, renderer->light, pixels(renderer) * 4u, unit(renderer));
 }
 
@@ -1582,6 +2014,7 @@ sc_buffer *sc_render_target_of(sc_renderer *renderer, sc_render_target which) {
         case SC_RENDER_LACE: return webbed(renderer) ? renderer->lace : nullptr;
         case SC_RENDER_LIGHT_FIXED: return renderer->lightFixed;
         case SC_RENDER_DUST_FIXED: return renderer->dustFixed;
+        case SC_RENDER_VOLUME: return layered(renderer) ? renderer->volumeFilled : nullptr;
     }
     return nullptr;
 }

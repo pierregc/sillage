@@ -5,8 +5,8 @@ make dust with depth off the engine and Pierre picked the third: clouds born on 
 shapes, a haze between them. This is that way in the engine, drawn into the
 [volume along the view](dust-volume.md) of #582. Behind `look.dustClouds`, 0 by default: a look
 that does not ask for it draws the same bytes as before (checked on two 4K stills of
-`ngc2207-webb-lanes` and of `lanes-volume`, main against this branch). Metal only for now; the
-CUDA engine refuses the field and follows in #586.
+`ngc2207-webb-lanes` and of `lanes-volume`, main against this branch). Metal and CUDA
+(#586, [the port](cuda-engine.md#the-dust-in-volume-586)).
 
 ## What is drawn, and from which numbers of the run
 
@@ -174,5 +174,3 @@ stored frame (474 000 clouds), written in about 25 s a frame.
   wide faint clumps, or fewer levels near the eye).
 - The HII regions along the arms (above).
 - Only frames 63 and 64 of the NGC 2207 take have clouds; a film needs `--all`.
-- CUDA (#586): the five entry points listed `pending` in `cuda/kernels.txt`, the per-view order
-  on the host, and `DustClouds.swift` as it is.

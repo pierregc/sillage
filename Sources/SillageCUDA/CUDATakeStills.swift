@@ -113,6 +113,13 @@ public final class CUDATakeStills: FrameStage {
         get { renderer.groups }
         set { renderer.groups = newValue }
     }
+    /// The take's dust clouds (#583), for a look with `dustClouds`: given by whoever knows where
+    /// the take's `clouds` folder is, as `TakeExport.clouds`. Such a look without them is refused
+    /// at its first frame.
+    public var clouds: DustClouds? {
+        get { renderer.clouds }
+        set { renderer.clouds = newValue }
+    }
 
     /// What a flight's frame took of the inside of a galaxy, for the log.
     public struct FlightFrame: Sendable, Equatable {
@@ -169,6 +176,8 @@ public final class CUDATakeStills: FrameStage {
         renderer.largeSplatPixels = largeSplatPixels
         // The globular clusters the flight asks for (#591), chosen as `TakeExport` chooses them.
         renderer.globulars = Globulars.choose(take: take, inside: file?.inside)
+        // The young stars that fade the clouds near them (#585).
+        if look.look.dustBubbles > 0 { renderer.bubbles = DustBubbles(take) }
         if self.framing.recording !== take.recording {
             renderer.luminosityNormalisation = ParticleAttributes.luminosityNormalisation(
                 formation: self.framing.particles.formation)

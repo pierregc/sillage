@@ -431,18 +431,18 @@ moves through the matter, and no frame is drawn twice to cross-fade two stacks o
 `look.dustVolumeGlow` (0.3) is the share of the dust in front of it that dims the dust's glow:
 1 as it dims a star, 0 none, as the slabs draw it. A flight's `inside` block may name its own
 `dustVolume`, 0 to keep the slabs whatever the look says. 0, the default, draws the same bytes
-as before. Metal only for now (#582, [the note](notes/dust-volume.md)).
+as before. Metal and CUDA (#582, #586, [the note](notes/dust-volume.md)).
 
 `look.dustClouds` (0, off) draws the dust as clouds born on the take's gas, in the volume and in
 place of the flat web's lace, clumps and spurs; it needs `dustVolume`. Its value scales their
 dust, 1 being the same gas's amount as the cloud spike's. The clouds are read from
 `<scene>/clouds/`, written once by `uv run --with numpy --with scipy scripts/dust-clouds.py
 <scene> --myr 380:460` (or `--frames`, `--all`) for the stored frames the export crosses; the
-export says so when they are missing. Metal only for now (#583,
+export says so when they are missing. Metal and CUDA (#583, #586,
 [the note](notes/dust-clouds.md)).
 
 `look.dustBubbles` (0 to 1, default 0) gradually fades dust absorption and emission near
-young stars. It needs `dustClouds` and `dustVolume` on a Metal export. A flight with
+young stars. It needs `dustClouds` and `dustVolume`, on either engine. A flight with
 `inside.starGroups` gathers coeval stars in a complex into a single source. At 1, separate
 HII puffs are off. Use `dustGlow` for heated dust and `nebulae` for extra emission from
 the clouds. See [bubbles in NGC 2207](notes/dust-bubbles.md) for the flights.

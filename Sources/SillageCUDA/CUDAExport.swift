@@ -261,6 +261,10 @@ public enum CUDAExport {
         let groups =
             flightFile?.inside?.starGroups == true
             ? try StarGroups(folder: StarGroups.folder(ofScene: takeURL.deletingLastPathComponent())) : nil
+        // A look with dust clouds (#583) draws those written beside the take.
+        let clouds =
+            look.look.dustClouds > 0
+            ? try DustClouds(folder: DustClouds.folder(ofScene: takeURL.deletingLastPathComponent())) : nil
         let asksOverlay =
             option("overlay") != nil || manager.fileExists(atPath: folder.overlay.path)
             || !(look.overlay?.isEmpty ?? true)
@@ -330,6 +334,7 @@ public enum CUDAExport {
                     largeSplatPixels: largeSplats)
                 made.threads = threads
                 made.groups = groups
+                made.clouds = clouds
                 made.renderer.wholeSquares = flag("whole-squares")
                 made.phases = phases
                 stills = made

@@ -10,7 +10,7 @@ and a back and nothing between, a bulge all in front of its lane or all behind i
 What is built: many thin layers of view depth over a coarse grid of the frame, filled front to
 back, which every star, HII region and glow reads at its own depth. Behind `look.dustVolume`, the
 count of layers, 0 by default: a look or a flight that does not ask for it draws the same bits as
-before. Metal; the CUDA engine follows in #586.
+before. Metal and CUDA (#586, [the port](cuda-engine.md)).
 
 ```json
 {"version": 1, "look": {"dustVolume": 128, "dustVolumeGlow": 0.3}}
@@ -97,11 +97,11 @@ and a flight with a `dustScreen`, whose dabs lay their dust in the slabs.
 `volumeLaid`, `volumeGrain`, `volumeWebGrain`, `volumePixel`, `volumeEased`, `volumeFilled`,
 `volumeAt`, `volumeShare`, `volumeGlowKept`, `volumeGlowPixel`), which the kernel check compiles
 as C++ on every run, and `InsideUniforms` ends on the volume's four values on both engines (256
-bytes, `SplatUniforms` 448). What is Metal's: the four entry points (`volumeDustVertex`,
-`volumeWebVertex`, `volumeFragment`, `volumeFill`), pending in `cuda/kernels.txt`, the read of the
-filled volume at the end of the three vertex functions, and the glow's fragments reading the dust
-target. The CUDA engine refuses a look or a flight that asks for the volume, with the ticket's
-number, rather than draw the slabs unasked.
+bytes, `SplatUniforms` 448). What is each engine's: the four entry points (`volumeDustVertex`,
+`volumeWebVertex`, `volumeFragment`, `volumeFill`) and the glow's reading of the dust target. The
+read of the filled volume, `volumeBehind`, is shared since #586 over a `VolumeTexture` each engine
+defines. The CUDA engine draws the volume since #586
+([what was ported](cuda-engine.md#the-dust-in-volume-586)).
 
 ## The baseline views
 
@@ -307,4 +307,3 @@ flight's library and to a web carrier a galaxy, which a flight's frame already h
   right for a look's camera aimed at the scene, coarse for one aimed elsewhere.
 - **The HII glow in the web** is dimmed as if it lay where the dust lies, which holds for a disk
   and not for a region behind another galaxy's lane.
-- **CUDA** (#586): the entry points, the read of the volume and the glow's passes.

@@ -55,7 +55,18 @@ typedef enum sc_render_pass {
     /* The young knots' HII regions (#529), after SC_RENDER_STARS and with its uniforms, into the
      * light through the finished dust, with sc_render_set_nebulae's values: massive particles
      * alone, six puffs a particle. */
-    SC_RENDER_NEBULAE = 12
+    SC_RENDER_NEBULAE = 12,
+    /* The dust's volume along the view (#582), emptied then laid by one of three, before the passes
+     * that read it: the grains SC_RENDER_DUST lays, those of SC_RENDER_PAINTED_DUST and
+     * SC_RENDER_WEB_CARRIER, or the clouds' clumps. After sc_render_set_volume. */
+    SC_RENDER_VOLUME_DUST = 13,
+    SC_RENDER_VOLUME_WEB = 14,
+    SC_RENDER_VOLUME_CLOUDS = 15,
+    /* The dust clouds (#583) in place of the grains' dust and of the web: their clumps' columns
+     * into the dust, then their glow into the light through the finished dust. Drawn by
+     * sc_render_clouds, as SC_RENDER_VOLUME_CLOUDS is. */
+    SC_RENDER_CLOUD_DUST = 16,
+    SC_RENDER_CLOUD_GLOW = 17
 } sc_render_pass;
 
 typedef enum sc_render_target {
@@ -74,7 +85,10 @@ typedef enum sc_render_target {
     SC_RENDER_LACE = 5,
     /* The light and the dust as they accumulate: four 64-bit fixed point values a pixel. */
     SC_RENDER_LIGHT_FIXED = 6,
-    SC_RENDER_DUST_FIXED = 7
+    SC_RENDER_DUST_FIXED = 7,
+    /* The dust's volume filled, a float a cell, a face more than it has layers: the dust in
+     * front of each face, once a pass has read it. */
+    SC_RENDER_VOLUME = 8
 } sc_render_target;
 
 /* The massive particles, as Metal binds them: 16 bytes a position from positions_offset, a
@@ -109,6 +123,19 @@ typedef struct sc_render_tracers {
     float scales[16];
 } sc_render_tracers;
 
+/* The dust's volume along the view (#582): a grid of `width` by `height` cells of `cell`
+ * accumulation pixels each way, `layers` layers of view depth (the InsideUniforms' volumeLayers), a
+ * grain laid in `copies` of them, and what a unit of dust takes of red, green and blue from the
+ * dust's own glow. */
+typedef struct sc_render_volume {
+    uint32_t width;
+    uint32_t height;
+    uint32_t layers;
+    uint32_t copies;
+    float cell;
+    float veil[3];
+} sc_render_volume;
+
 sc_status sc_renderer_create(sc_context *context, const sc_render_config *config,
                              sc_renderer **renderer);
 void sc_renderer_destroy(sc_renderer *renderer);
@@ -124,6 +151,14 @@ sc_status sc_render_set_glow(sc_renderer *renderer, const float *glow);
 /* The HII regions, eight floats: how bright, their radius in kpc, the megayears they fade over, 0, then
  * their linear colour and 0. */
 sc_status sc_render_set_nebulae(sc_renderer *renderer, const float *nebula);
+/* The frames that follow order their dust in a volume: what emits reads there the share of its
+ * pixel's dust in front of it, and the dust's glow is dimmed by the dust it comes from. NULL goes
+ * back to the slabs. 8 bytes a cell of a layer and 4 a cell of a face, kept once made. */
+sc_status sc_render_set_volume(sc_renderer *renderer, const sc_render_volume *volume);
+/* The dust clouds (#583): the moment's CloudPoint, 80 bytes each, or NULL to keep the last ones
+ * given, and `order`, the clouds in view as DustClouds.View lists them. */
+sc_status sc_render_set_clouds(sc_renderer *renderer, const void *points, uint32_t count, const uint32_t *order,
+                               uint32_t listed);
 /* Bakes the lace and its levels, once, and gives its mean. */
 sc_status sc_render_bake_lace(sc_renderer *renderer, float *mean);
 /* Splats whose square covers more than `threshold` pixels are set aside and drawn a block
@@ -163,6 +198,13 @@ sc_status sc_render_draw(sc_renderer *renderer, sc_render_pass pass, const void 
                          size_t splat_length, const void *web_uniforms, size_t web_length,
                          uint32_t massive_first, uint32_t massive_count, uint32_t tracer_first,
                          uint32_t tracer_count);
+/* Draws a pass of the clouds: `count` clumps from `first` of the level that CloudUniforms' `pass`
+ * names, four to the level's power a cloud, with SplatUniforms as sc_render_draw takes them.
+ * `nebula` is the HII regions' linear colour and how bright the lit clumps shine in it, read by
+ * the glow alone; NULL for none. After sc_render_begin, a call a level. */
+sc_status sc_render_clouds(sc_renderer *renderer, sc_render_pass pass, const void *splat_uniforms,
+                           size_t splat_length, const void *cloud_uniforms, size_t cloud_length,
+                           const float *nebula, uint32_t first, uint32_t count);
 /* What the dust takes of red, green and blue in the light of the stars and of the sky: the
  * MSL's `reddening` until set, or a look's `dustReddening` (#478). */
 sc_status sc_render_set_reddening(sc_renderer *renderer, const float *red);

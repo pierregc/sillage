@@ -1,0 +1,42 @@
+{
+ "take": "../engines/frames/take.sillage",
+ "look": "clouds.look.json",
+ "width": 128,
+ "height": 72,
+ "framesPerSecond": 30,
+ "clouds": "clouds",
+ "frames": [
+  {
+   "flight": "dust.flight.json",
+   "seconds": 0.0,
+   "file": "above-0.00s.rgba",
+   "what": "from above, the clouds, their glow and the bubbles round the young stars"
+  },
+  {
+   "flight": "dust.flight.json",
+   "seconds": 2.0,
+   "file": "edge-2.00s.rgba",
+   "what": "edge on, the clouds in front of the stars and behind them"
+  },
+  {
+   "flight": "dust.flight.json",
+   "seconds": 4.0,
+   "file": "inside-4.00s.rgba",
+   "what": "from inside the disk, clumps round the eye and point stars among them"
+  },
+  {
+   "flight": "dust.flight.json",
+   "seconds": 0.0,
+   "file": "web-0.00s.rgba",
+   "look": "web.look.json",
+   "what": "from above, the web's dust, painted strands and glow in the volume, two galaxies apart"
+  },
+  {
+   "flight": "dust.flight.json",
+   "seconds": 2.0,
+   "file": "grains-2.00s.rgba",
+   "look": "grains.look.json",
+   "what": "edge on, the grains' dust and glow in the volume, without the web"
+  }
+ ]
+}
