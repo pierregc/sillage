@@ -10,7 +10,7 @@ the disk. The look is the film's with the clouds, references/ngc2207/baseline/la
 and the inside block the film's (references/ngc2207/flights/film.flight.json) with everything of the
 epic on.
 
-The places, worked out once on the take (scripts/dust-clouds.py's reader, frames 63 and 64
+The places, worked out once on the take (by its gas's positions, frames 63 and 64
 blended at 400.75 Myr):
 
 - SPOT, the arm where #589's dive ended; N and ARM, the plane and the arm there: the normal of the

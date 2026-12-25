@@ -436,9 +436,9 @@ as before. Metal and CUDA (#582, #586, [the note](notes/dust-volume.md)).
 `look.dustClouds` (0, off) draws the dust as clouds born on the take's gas, in the volume and in
 place of the flat web's lace, clumps and spurs; it needs `dustVolume`. Its value scales their
 dust, 1 being the same gas's amount as the cloud spike's. The clouds are read from
-`<scene>/clouds/`, written once by `uv run --with numpy --with scipy scripts/dust-clouds.py
-<scene> --myr 380:460` (or `--frames`, `--all`) for the stored frames the export crosses; the
-export says so when they are missing. Metal and CUDA (#583, #586,
+`<scene>/clouds/`, written once by `scripts/dust-clouds.sh <scene> --myr 380:460` (or
+`--frames`, `--all`) for the stored frames the export crosses; the export says so when they are
+missing. Metal and CUDA (#583, #586,
 [the note](notes/dust-clouds.md)).
 
 `look.dustBubbles` (0 to 1, default 0) gradually fades dust absorption and emission near

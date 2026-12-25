@@ -955,7 +955,7 @@ enum Shaders {
 
         // The dust clouds (#583, docs/notes/dust-clouds.md): in place of the grains' kernels and
         // of the web, clouds born on the take's gas and carried by its mean flow, which
-        // scripts/dust-clouds.py writes beside the take. A cloud is a crooked thread that
+        // scripts/dust-clouds.sh writes beside the take. A cloud is a crooked thread that
         // branches: a clump keeps a share of its dust as its own haze and hands the rest to four
         // sub-clumps strung along its axis, each half its length, of unequal masses and turned a
         // little, down to the level the frame can show. Each clump is a Gaussian ellipsoid whose

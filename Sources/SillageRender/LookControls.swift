@@ -88,7 +88,7 @@ extension LookFile.Group {
                 .slider(
                     "Dust clouds", \.dustClouds, 0...6,
                     note:
-                        "Under a dust volume, the gas's dust as clouds carried by its flow, in place of the web: 1 is the amount they were set at. Needs the clouds scripts/dust-clouds.py writes."
+                        "Under a dust volume, the gas's dust as clouds carried by its flow, in place of the web: 1 is the amount they were set at. Needs the clouds scripts/dust-clouds.sh writes."
                 ),
                 .slider(
                     "Bubbles", \.dustBubbles, 0...1,
