@@ -113,6 +113,39 @@ Measures after it: above 1.68, 1.96, 2.95 (references to 2.69), edge on 1.21, 2.
 box of each a little past the range. Cost under the film's look: 4K 0.6 to 0.8 s from outside,
 1.1 s over an arm, 11 s inside IC 2163 (5 s under the visible look); 1080p 0.25 to 0.4 s and 5 s.
 
+## Clouds that hold their dust from one stored frame to the next
+
+In a film where time runs the red clouds flickered: some brightened, dimmed or vanished in a few
+frames. A cloud's `gather` and `density` are read on its 32 nearest gas particles at each stored
+frame (2.9 Myr), so they carry the noise of a count of 32, and the engine ran in a straight line
+from one draw of that noise to the next.
+
+The engine now takes both, for each stored frame, as their mean over the stored frames within 7 Myr
+of it that hold the same cloud: five frames of a take stored every 2.9 Myr, more of one stored more
+often (`steady` in `laws.json`, the whole width, 14 Myr; 0 is each frame's own).
+Nothing else is averaged: a cloud's place, shape, life and young stars are as they were, and so are
+the fades. The files are unchanged and need no rewriting. It is in `DustClouds.swift`, which Metal
+and CUDA share. The stored frames at both ends of the folder have fewer to average, so prepare 7 Myr
+more at each end of a film.
+
+Measured on a 120 000 particle run of the NGC 2207 scene (without sticky gas, 22 stored frames 2.8 Myr
+apart, 6 200 clouds), what `gather` and `density` make of a cloud's dust, from one stored frame to the
+next:
+
+| | rms change (ln) | doubled or halved | mean | spread between clouds (ln) |
+| --- | --- | --- | --- | --- |
+| each frame's own | 0.205 | 1.33 % | 1.026 | 1.049 |
+| over 14 Myr | 0.070 | 0.01 % | 1.025 | 1.034 |
+
+The change is a third of what it was and the clouds differ from one another as before: a still keeps its
+look (21 frames at 640x360 on the CPU target, before and after: same mean level, 0.23 levels apart on
+average). The noise is larger on a full take, where 32 neighbours are closer and change
+faster: on the 2 M take of #585 a cloud's gas moved by 20 % in the median and 8 % of them doubled or halved.
+
+What is left is the clouds' own lives. They fade in and out over 25 to 50 Myr, which at 10 Myr a second is
+a few seconds, and the birth envelopes of #585 form in 9 Myr, under one second. That is the flight's pace
+to set, about 3 Myr a second, not this average's.
+
 ## Amounts
 
 `dustClouds` is the dust the clouds carry for the same gas as the web's `dustStrength` scales:

@@ -158,6 +158,10 @@ public final class DustClouds: @unchecked Sendable {
         public var glowFar: Float = 6
         /// The most clumps a frame draws: past it every cloud is drawn a level less deep.
         public var most = 48_000_000
+        /// The megayears, centred on each stored frame, a cloud's gas is averaged over: the density
+        /// read on a few neighbours jumps from one frame to the next. Five frames of a take stored
+        /// every 2.9 Myr; 0 takes each frame's own.
+        public var steady: Float = 14
 
         public init() {}
 
@@ -177,7 +181,7 @@ public final class DustClouds: @unchecked Sendable {
             ("giants", \.giants), ("giantSize", \.giantSize), ("giantDust", \.giantDust),
             ("giantStrain", \.giantStrain), ("giantFlat", \.giantFlat), ("glowDense", \.glowDense),
             ("glowFar", \.glowFar), ("lace", \.lace), ("laceSharp", \.laceSharp), ("cleared", \.cleared),
-            ("giantLong", \.giantLong), ("giantWide", \.giantWide),
+            ("giantLong", \.giantLong), ("giantWide", \.giantWide), ("steady", \.steady),
         ]
 
         /// These laws with those `data` names changed: a JSON object of numbers, `levels` and
@@ -215,6 +219,7 @@ public final class DustClouds: @unchecked Sendable {
                 && a.cloudsLeast == b.cloudsLeast && a.cloudsMost == b.cloudsMost
                 && a.hazeSize == b.hazeSize && a.hazeFlat == b.hazeFlat && a.thin == b.thin
                 && a.cut == b.cut && a.most == b.most && a.lifted == b.lifted && a.lift == b.lift
+                && a.steady == b.steady
                 && a.litFrom == b.litFrom && a.litWhole == b.litWhole && a.hazeGlow == b.hazeGlow
                 && a.dense == b.dense && a.denseLeast == b.denseLeast && a.denseMost == b.denseMost
                 && a.nebula == b.nebula && a.strain == b.strain && a.wide == b.wide && a.high == b.high
@@ -260,6 +265,7 @@ public final class DustClouds: @unchecked Sendable {
     public var laws = Laws()
     private let stored: [Stored]
     private var loaded: [Int: Data] = [:]
+    private var steadied: [Int: (over: Float, gas: [Gas])] = [:]
     private var held: (time: Float, amount: Float, laws: Laws, moment: Moment)?
     private let megayears: Float
     private var serial = 0
@@ -334,10 +340,70 @@ public final class DustClouds: @unchecked Sendable {
         guard let data = try? Data(contentsOf: file.url, options: .mappedIfSafe),
             data.count >= Self.header + file.count * Self.record
         else { throw Failure.unreadable(file.url.path) }
-        // The two frames a moment lies between, and the two before them while a film crosses.
-        if loaded.count >= 4 { loaded.removeAll() }
+        // The two frames a moment lies between and those their gas is averaged over.
+        Self.makeRoom(in: &loaded, for: file.frame, most: near(file).count + 3)
         loaded[file.frame] = data
         return data
+    }
+
+    private static func makeRoom<T>(in held: inout [Int: T], for frame: Int, most: Int) {
+        while held.count >= most, let far = held.keys.max(by: { abs($0 - frame) < abs($1 - frame) }) {
+            held[far] = nil
+        }
+    }
+
+    /// What the gas round a cloud gives it.
+    struct Gas: Equatable {
+        var gather: Float
+        var density: Float
+    }
+
+    /// The gas of each cloud of `file`, averaged over the stored frames round it that hold the
+    /// same cloud. The frames nearest the ends of what the folder holds have fewer.
+    private func steady(_ file: Stored) throws -> [Gas] {
+        if let held = steadied[file.frame], held.over == laws.steady { return held.gas }
+        let gas = Self.steady(
+            (file, try records(file)), over: try near(file).map { ($0, try records($0)) })
+        Self.makeRoom(in: &steadied, for: file.frame, most: 4)
+        steadied[file.frame] = (laws.steady, gas)
+        return gas
+    }
+
+    private func near(_ file: Stored) -> [Stored] {
+        stored.filter { $0.frame != file.frame && abs($0.time - file.time) * megayears <= laws.steady / 2 }
+    }
+
+    /// `steady` of stored frame `frame`.
+    func gas(frame: Int) throws -> [Gas] {
+        guard let file = stored.first(where: { $0.frame == frame }) else { return [] }
+        return try steady(file)
+    }
+
+    static func steady(_ own: (file: Stored, data: Data), over near: [(file: Stored, data: Data)]) -> [Gas] {
+        own.data.withUnsafeBytes { a in
+            var gas = (0..<own.file.count).map { gasOf(a, $0) }
+            var counts = [Float](repeating: 1, count: gas.count)
+            for other in near {
+                other.data.withUnsafeBytes { b in
+                    var j = 0
+                    for i in gas.indices {
+                        let bearer = particle(a, i)
+                        while j < other.file.count, particle(b, j) < bearer { j += 1 }
+                        guard j < other.file.count else { break }
+                        guard particle(b, j) == bearer, cycle(b, j) == cycle(a, i) else { continue }
+                        let there = gasOf(b, j)
+                        gas[i].gather += there.gather
+                        gas[i].density += there.density
+                        counts[i] += 1
+                    }
+                }
+            }
+            for i in gas.indices where counts[i] > 1 {
+                gas[i].gather /= counts[i]
+                gas[i].density /= counts[i]
+            }
+            return gas
+        }
     }
 
     /// The clouds of a moment.
@@ -371,11 +437,10 @@ public final class DustClouds: @unchecked Sendable {
         guard let pair else {
             throw Failure.outside(myr: Double(time * megayears), prepared: prepared, folder: folder.path)
         }
-        let first = try records(pair.0)
-        let second = try pair.1.map { try records($0) }
+        let first = (pair.0, try records(pair.0), try steady(pair.0))
+        let second = try pair.1.map { ($0, try records($0), try steady($0)) }
         var points = Self.points(
-            time: time, first: (pair.0, first), second: second.map { (pair.1!, $0) }, amount: amount,
-            megayears: megayears, laws: laws)
+            time: time, first: first, second: second, amount: amount, megayears: megayears, laws: laws)
         // The whole of the dust is what `amount` says, however the laws share it out: one unit
         // a gas particle, times the look's amount.
         let whole = points.reduce(0.0) { $0 + Double($1.along.w + $1.across.w) }
@@ -449,6 +514,24 @@ public final class DustClouds: @unchecked Sendable {
 
     static func particle(_ bytes: UnsafeRawBufferPointer, _ index: Int) -> UInt32 {
         bytes.loadUnaligned(fromByteOffset: header + index * record + 60, as: UInt32.self)
+    }
+
+    static func cycle(_ bytes: UnsafeRawBufferPointer, _ index: Int) -> UInt16 {
+        bytes.loadUnaligned(fromByteOffset: header + index * record + 64, as: UInt16.self)
+    }
+
+    static func gasOf(_ bytes: UnsafeRawBufferPointer, _ index: Int) -> Gas {
+        let at = header + index * record
+        return Gas(
+            gather: half(bytes.loadUnaligned(fromByteOffset: at + 48, as: UInt16.self)),
+            density: half(bytes.loadUnaligned(fromByteOffset: at + 50, as: UInt16.self)))
+    }
+
+    static func record(_ bytes: UnsafeRawBufferPointer, _ index: Int, gas: [Gas]) -> Record {
+        var r = record(bytes, index)
+        r.gather = gas[index].gather
+        r.density = gas[index].density
+        return r
     }
 
     // MARK: - A cloud's draw
@@ -579,15 +662,15 @@ public final class DustClouds: @unchecked Sendable {
     }
 
     static func points(
-        time: Float, first: (file: Stored, data: Data), second: (file: Stored, data: Data)?,
-        amount: Float, megayears: Float, laws: Laws
+        time: Float, first: (file: Stored, data: Data, gas: [Gas]),
+        second: (file: Stored, data: Data, gas: [Gas])?, amount: Float, megayears: Float, laws: Laws
     ) -> [CloudPoint] {
         first.data.withUnsafeBytes { a in
             guard let second else {
                 return (0..<first.file.count).compactMap {
                     point(
-                        record(a, $0), time: time, weight: 1, amount: amount, every: first.file.every,
-                        laws: laws)
+                        record(a, $0, gas: first.gas), time: time, weight: 1, amount: amount,
+                        every: first.file.every, laws: laws)
                 }
             }
             return second.data.withUnsafeBytes { b in
@@ -614,15 +697,17 @@ public final class DustClouds: @unchecked Sendable {
                     let pb = j < second.file.count ? particle(b, j) : UInt32.max
                     if pa < pb {
                         // Its gas forms its star before the next stored frame: gone by then.
-                        let r = record(a, i)
+                        let r = record(a, i, gas: first.gas)
                         if time < r.birth + r.life { alone(r, from: ta, weight: 1 - s) }
                         i += 1
                     } else if pb < pa {
-                        let r = record(b, j)
+                        let r = record(b, j, gas: second.gas)
                         if time >= r.birth { alone(r, from: tb, weight: s) }
                         j += 1
                     } else {
-                        let (ra, rb) = (record(a, i), record(b, j))
+                        let (ra, rb) = (
+                            record(a, i, gas: first.gas), record(b, j, gas: second.gas)
+                        )
                         let (lives, born) = (time < ra.birth + ra.life, time >= rb.birth)
                         if lives, born, ra.cycle == rb.cycle {
                             var r = ra

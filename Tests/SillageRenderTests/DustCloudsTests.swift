@@ -9,7 +9,8 @@ struct DustCloudsTests {
     /// A cloud's record as `scripts/dust-clouds.py` writes it: no deformation, alive from two
     /// time units before `time` for eight.
     private static func record(
-        centre: SIMD3<Float>, velocity: SIMD3<Float>, time: Float, particle: UInt32
+        centre: SIMD3<Float>, velocity: SIMD3<Float>, time: Float, particle: UInt32,
+        gather: UInt16 = 0x3C00, density: UInt16 = 0, birth: Float? = nil, cycle: UInt16 = 0
     ) -> Data {
         var data = Data()
         func put<T>(_ value: T) { withUnsafeBytes(of: value) { data.append(contentsOf: $0) } }
@@ -17,12 +18,12 @@ struct DustCloudsTests {
         for value in [centre.x, centre.y, centre.z, velocity.x, velocity.y, velocity.z] { put(value) }
         for index in 0..<9 { put(index % 4 == 0 ? one : UInt16(0)) }
         for value in [UInt16(0), 0, one] { put(value) }  // the normal, along z
-        put(one)  // gather
-        put(UInt16(0))  // density, the median
-        put(time - 2)
+        put(gather)
+        put(density)  // 0, the median
+        put(birth ?? time - 2)
         put(Float(8))
         put(particle)
-        put(UInt16(0))  // cycle
+        put(cycle)
         put(UInt16(0))  // lit
         put(UInt16(0))  // rise
         put(UInt8(0))
@@ -39,23 +40,81 @@ struct DustCloudsTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for frame in 0..<2 {
             let time = Float(10 + frame)
-            var data = Data("SILLAGEC".utf8)
-            func put<T>(_ value: T) { withUnsafeBytes(of: value) { data.append(contentsOf: $0) } }
-            put(UInt32(1))
-            put(UInt32(clouds.count))
-            put(UInt32(frame))
-            put(time)
-            put(Float(4.71))
-            put(UInt32(3))
-            for (index, cloud) in clouds.enumerated() {
-                data.append(
+            try write(
+                clouds.enumerated().map { index, cloud in
                     record(
                         centre: cloud.centre + Float(frame) * cloud.velocity, velocity: cloud.velocity,
-                        time: time, particle: UInt32(3 * index)))
-            }
-            try data.write(to: folder.appendingPathComponent(String(format: "frame-%04d.clouds", frame)))
+                        time: time, particle: UInt32(3 * index))
+                }, frame: frame, time: time, to: folder)
         }
         return folder
+    }
+
+    private static func write(_ records: [Data], frame: Int, time: Float, to folder: URL) throws {
+        var data = Data("SILLAGEC".utf8)
+        func put<T>(_ value: T) { withUnsafeBytes(of: value) { data.append(contentsOf: $0) } }
+        put(UInt32(1))
+        put(UInt32(records.count))
+        put(UInt32(frame))
+        put(time)
+        put(Float(4.71))
+        put(UInt32(3))
+        for record in records { data.append(record) }
+        try data.write(to: folder.appendingPathComponent(String(format: "frame-%04d.clouds", frame)))
+    }
+
+    /// Seven stored frames of two clouds: the first one's gas jumps between 1 and 3 times the
+    /// mean, the second's stays at it. At frame 4 the first particle bears its next cloud.
+    private static func jumpingFolder() throws -> URL {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("sillage-clouds-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for frame in 0..<7 {
+            let time = Float(10 + frame)
+            let jumping = record(
+                centre: .zero, velocity: .zero, time: time, particle: 0,
+                gather: frame % 2 == 0 ? 0x3C00 : 0x4200, density: frame % 2 == 0 ? 0 : 0x3C00,
+                birth: frame < 4 ? 6 : 13.5, cycle: frame < 4 ? 0 : 1)
+            let calm = record(
+                centre: SIMD3(5, 0, 0), velocity: .zero, time: time, particle: 3, birth: 9)
+            try write(frame == 6 ? [calm] : [jumping, calm], frame: frame, time: time, to: folder)
+        }
+        return folder
+    }
+
+    private static func gas(_ folder: URL, frame: Int, over: Float) throws -> [DustClouds.Gas] {
+        let clouds = try DustClouds(folder: folder)
+        clouds.laws.steady = over
+        return try clouds.gas(frame: frame)
+    }
+
+    @Test func aCloudsGasIsAveragedOverTheStoredFramesRoundIt() throws {
+        let folder = try Self.jumpingFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let own = try Self.gas(folder, frame: 2, over: 0)
+        #expect(own == [.init(gather: 1, density: 0), .init(gather: 1, density: 0)])
+        // Frames 0 to 3, 4.71 Myr apart: at frame 4 the particle bears another cloud.
+        let averaged = try Self.gas(folder, frame: 2, over: 20)
+        #expect(averaged[0] == .init(gather: 2, density: 0.5))
+        #expect(averaged[1] == .init(gather: 1, density: 0))
+        // The next cloud takes nothing from the one before it, nor from the frame without it.
+        let next = try Self.gas(folder, frame: 4, over: 20)
+        #expect(next[0] == .init(gather: 2, density: 0.5))
+        // A frame at the end of the folder has only those on one side.
+        #expect(try Self.gas(folder, frame: 6, over: 20) == [.init(gather: 1, density: 0)])
+    }
+
+    @Test func aFilmGivesTheGasOfAStill() throws {
+        let folder = try Self.jumpingFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let film = try DustClouds(folder: folder)
+        film.laws.steady = 20
+        for time in stride(from: Float(10), through: 16, by: 0.25) {
+            let still = try DustClouds(folder: folder)
+            still.laws.steady = 20
+            let points = try still.moment(time: time, amount: 1).points
+            #expect(try film.moment(time: time, amount: 1).points == points)
+        }
     }
 
     @Test func aLookAsksForThemAndTheyTakeTheWebsPlace() throws {
@@ -128,8 +187,8 @@ struct DustCloudsTests {
 
     @Test func theLawsFileIsStrict() throws {
         let laws = try DustClouds.Laws().changed(
-            by: Data(#"{"keep": 0.3, "levels": 4, "wideMost": 0.6}"#.utf8))
-        #expect(laws.keep == 0.3 && laws.levels == 4 && laws.wide.most == 0.6)
+            by: Data(#"{"keep": 0.3, "levels": 4, "wideMost": 0.6, "steady": 0}"#.utf8))
+        #expect(laws.keep == 0.3 && laws.levels == 4 && laws.wide.most == 0.6 && laws.steady == 0)
         #expect(laws.wide.least == DustClouds.Laws().wide.least)
         #expect(throws: DustClouds.Failure.self) {
             _ = try DustClouds.Laws().changed(by: Data(#"{"kep": 0.3}"#.utf8))
