@@ -266,8 +266,8 @@ on 16: the place is a second `float4`, and the cell each node reads is a word.
 - **Light tracers' gas is not held.** A tracer is in no leaf. Every run here drew its massive
   particles only, so a film at 50 M from 8 M cannot use the option yet: its tracers' gas would stay
   spread while the massive gas sinks.
-- **On CUDA since #447**, from the same shared source, but not yet compared with a Metal run nor
-  timed on a card: [the CUDA engine's notes](cuda-engine.md#the-sticky-gas-447).
+- **On CUDA since #447**, from the same shared source, 2.0 ms of a 125 ms step at 8 M on an RTX 5090,
+  but not yet compared with a Metal run: [the CUDA engine's notes](cuda-engine.md#the-sticky-gas-447).
 - **No quiet disk over 1 Gyr**, no check that nothing lines up with the tree's axes beyond looking
   at the frames, and one scene, one orbit.
 - **A stream is stopped over a few cells, not one.** Only the speed along the line to the gas

@@ -506,8 +506,25 @@ stars at 100.0. A merger with both options repeats and resumes to the bit. NGC 2
 `hires --pass massive` over 190 Myr at 8,000 visible massive particles and 4,000 tracers: a check that it
 runs, far too few to look at.
 
-**Not done**: no Metal run to compare with (the references are written on the Mac), and nothing run or
-timed on a card.
+**On an RTX 5090** (2026-12-25, `gpu.yml` run 51773517907, South Korea, 64 cores): the engine check
+passed, and NGC 2207's scene at 8 M visible on 12 M of dark matter ran its first 38 Myr, 528 steps of
+0.072 Myr.
+
+| a step, ms | |
+| --- | ---: |
+| step | 125 (124 to 131) |
+| force | 64 |
+| halo centres and disk frames (CPU) | 23 |
+| star formation, the gas's cells among it | 2.3 |
+| sticky gas | 2.0 |
+
+The scene's 1,150 Myr are 16,000 steps, so about 35 to 40 min if a step costs no more once the galaxies
+meet, which was not measured. `scripts/dust-clouds.sh` took 1.7 s a stored frame for 516,000 clouds. Drawn
+wide (90 kpc away, `baseline/lanes-clouds.look.json`, the clouds in 128 slices), a 4K frame took 2.4 s,
+1.14 s of it the stars' pass, and a 1080p frame 1.1 s; the exposure's pre-pass 2.1 s a moment at 4K.
+
+**Not done**: no Metal run to compare with (the references are written on the Mac), and
+`CUDAStickyGasTests` has not run on a card: its build did not end within the time given to it.
 
 ## The light tracers (#275)
 
