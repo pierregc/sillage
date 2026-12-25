@@ -181,13 +181,6 @@ public final class CUDABarnesHutSolver: StepChangingSolver {
         let count = host.count
         let tracing = tracers > 0
 
-        if scene.stickyGas != nil {
-            throw CUDAError(.invalidArgument, "sticky gas runs on Metal alone so far (#401)")
-        }
-        if (scene.starFormationRule?.gasCell ?? 0) > 0 {
-            throw CUDAError(
-                .invalidArgument, "star formation on the gas's own density runs on Metal alone so far (#561)")
-        }
         if let store, store.capacity < count {
             throw CUDAError(
                 .invalidArgument, "light tracers' buffers hold \(store.capacity) particles, not \(count)")
@@ -586,10 +579,16 @@ extension CUDABarnesHutSolver: BarnesHutPasses {
         switch pass {
         case .starFormation:
             guard var formation = host.drawFormation(nodeCount: nodeCount) else { return }
-            try check(
-                sc_solver_form_stars(
-                    handle, builder.handle, &formation, MemoryLayout<StarFormationGPU>.stride),
-                "star formation")
+            let size = MemoryLayout<StarFormationGPU>.stride
+            if var cells = host.formationCells {
+                try check(
+                    sc_solver_form_stars(
+                        handle, builder.handle, &formation, size, &cells, MemoryLayout<StickyGasGPU>.stride),
+                    "star formation on the gas's own density")
+            } else {
+                try check(
+                    sc_solver_form_stars(handle, builder.handle, &formation, size, nil, 0), "star formation")
+            }
         case .drift:
             var p = host.params
             try check(sc_solver_kick_drift(handle, &p, stride), "the drift")
@@ -626,8 +625,11 @@ extension CUDABarnesHutSolver: BarnesHutPasses {
             var p = host.params
             try check(
                 sc_solver_dissipate(handle, &p, stride, disks, UInt32(disks.count)), "the dissipation")
-        // Metal's alone so far (cuda/kernels.txt): a scene that asks for it is refused at init.
-        case .stickyGas: return
+        case .stickyGas:
+            guard var gas = host.stickyGas, nodeCount > 0 else { return }
+            try check(
+                sc_solver_sticky_gas(handle, builder.handle, &gas, MemoryLayout<StickyGasGPU>.stride),
+                "the sticky gas")
         case .tracerStarFormation:
             guard tracerCount > 0, nodeCount > 0 else { return }
             var formation = host.formationParams(nodeCount: nodeCount)
@@ -760,10 +762,12 @@ extension CUDABarnesHutSolver {
     /// The memory a solver of these counts holds once it is made and has written its spacing
     /// records, worked out with the sizes its allocations take, a buffer never under 16 bytes:
     /// what `CUDAContext.memoryHeld` counts, before the tree outgrows its first node capacity
-    /// (each doubling adds 64 bytes a node with the quadrupole).
+    /// (each doubling adds 64 bytes a node with the quadrupole). `gas` counts what the sticky gas
+    /// or a rule with a gas cell keeps for each node, made at its first pass.
     public static func footprint(
         tracers: Int, massive: Int, galaxies: Int, holes: Int = 0, dissipates: Bool,
-        quadrupole: Bool = BarnesHutHost.quadrupole, sortChunk: Int = BarnesHutHost.tracerSortChunk
+        quadrupole: Bool = BarnesHutHost.quadrupole, sortChunk: Int = BarnesHutHost.tracerSortChunk,
+        gas: Bool = false
     ) -> Footprint {
         func buffer(_ bytes: Int) -> Int { max(bytes, 16) }
         func tree(count: Int, nodes: Int, moments: Bool, order: Bool) -> Int {
@@ -784,7 +788,7 @@ extension CUDABarnesHutSolver {
         if !tracing { footprint.massive += 2 * (buffer(massive * 16) - massive * 16) }
         footprint.tree =
             tree(count: massive, nodes: nodes, moments: quadrupole, order: true)
-            + (tracing ? buffer(nodes * 8) : 0)
+            + (tracing ? buffer(nodes * 8) : 0) + (gas ? 2 * buffer(nodes * 16) + buffer(nodes * 4) : 0)
         let chunk = min(max(sortChunk, 1), max(tracers, 1))
         footprint.sort = tracing ? tree(count: chunk, nodes: 1, moments: false, order: false) : 0
         footprint.lists =

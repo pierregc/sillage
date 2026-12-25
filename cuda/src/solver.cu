@@ -1,9 +1,9 @@
 // The Barnes-Hut solver on CUDA: the entry points of the eight kernels of BarnesHutShaders that
-// step the massive particles (#274) and of the three that step the light tracers (#275), and their
-// launches, a C call a pass. An entry point works out the thread's position and calls the shared
-// function; the arithmetic is the MSL's alone, and the order of a step is BarnesHutStep's, in
-// Swift. None of them needs a block barrier or a warp function, so all of them run on the CPU
-// target.
+// step the massive particles (#274), of the four of the sticky gas (#447) and of the three that step
+// the light tracers (#275), and their launches, a C call a pass. An entry point works out the
+// thread's position and calls the shared function; the arithmetic is the MSL's alone, and the order
+// of a step is BarnesHutStep's, in Swift. None of them needs a block barrier or a warp function, so
+// all of them run on the CPU target.
 #include "cuda_cpu.h"
 
 #include <cstring>
@@ -37,6 +37,28 @@ __global__ void bhFormStars(float *formation, const uint *component, const float
                             float *slotChances, const float4 *flow, const uint *cells) {
     massiveFormStars(formation, component, mass, nodes, order, s, positions, velocities, slotChances, flow, cells,
                      leafChances, blockIdx.x * blockDim.x + threadIdx.x);
+}
+
+__global__ void bhGasLeaves(const float3 *velocities, float4 *flow, uint *cells, const BHNode *nodes,
+                            const uint *order, const uint *component, const float *formation, const float *mass,
+                            StickyParams s, float4 *places, const float3 *positions) {
+    gasLeaves(flow, places, cells, nodes, order, component, formation, mass, positions, velocities, s,
+              blockIdx.x * blockDim.x + threadIdx.x);
+}
+
+__global__ void bhGasFold(float4 *flow, uint *cells, const BHNode *nodes, StickyParams s, float4 *places) {
+    gasFold(flow, places, cells, nodes, s, blockIdx.x * blockDim.x + threadIdx.x);
+}
+
+__global__ void bhGasChoose(uint *cells, const BHNode *nodes, StickyParams s) {
+    gasChoose(cells, nodes, s, blockIdx.x * blockDim.x + threadIdx.x);
+}
+
+__global__ void bhGasStick(float3 *velocities, const float4 *flow, const uint *cells, const BHNode *nodes,
+                           const uint *order, const uint *component, const float *formation, const float *mass,
+                           StickyParams s, const float4 *places, const float3 *positions) {
+    gasStick(velocities, positions, flow, places, cells, nodes, order, component, formation, mass, s,
+             blockIdx.x * blockDim.x + threadIdx.x);
 }
 
 __global__ void bhGather(float4 *sorted, const float3 *positions, const float *mass, const uint *order,
@@ -116,6 +138,11 @@ struct sc_solver {
     sc_buffer *disks;
     // The holes' reactions, bhHoleLimit sums a block of particles.
     sc_buffer *partial;
+    // The gas of each of the tree's nodes (#447): its momentum and mass, its place weighted by its
+    // mass, and the cell it is held against. Made by the first pass that reads them.
+    sc_buffer *gasFlow;
+    sc_buffer *gasPlaces;
+    sc_buffer *gasCells;
 };
 
 namespace sillage {
@@ -212,6 +239,57 @@ static metal::float3 *velocities(const sc_solver *solver) {
     return pointer<metal::float3>(solver->buffers.velocities, size_t(solver->config.first) * 16u);
 }
 
+static sc_status nodeBuffer(sc_solver *solver, sc_buffer *&buffer, size_t length) {
+    if (holds(buffer, 0u, length)) { return SC_OK; }
+    release(buffer);
+    sc_status status = SC_OK;
+    buffer = allocate(solver->context, length, &status);
+    return status;
+}
+
+// The gas of every cell of the tree, as MetalBarnesHutSolver.encodeGasCells sums it: the leaves, the
+// branches from the deepest level up, then the cell each node reads from the root down. Leaves `s`
+// over all the nodes.
+static sc_status gasCells(sc_solver *solver, sc_tree *tree, bh::StickyParams &s) {
+    // sc_tree_level_starts fills maximum_depth + 2 of these, 23 at most; the rest stay empty levels.
+    uint32_t starts[24] = {};
+    if (sc_status status = sc_tree_level_starts(tree, starts, 24u)) { return status; }
+    uint32_t nodeCount = 0u;
+    for (uint32_t start : starts) { nodeCount = start > nodeCount ? start : nodeCount; }
+    size_t capacity = sc_tree_node_capacity(tree);
+    if (nodeCount > capacity) { return fail(SC_INVALID_ARGUMENT, "the gas's cells: the tree ran out of nodes"); }
+    if (sc_status status = nodeBuffer(solver, solver->gasFlow, capacity * 16u)) { return status; }
+    if (sc_status status = nodeBuffer(solver, solver->gasPlaces, capacity * 16u)) { return status; }
+    if (sc_status status = nodeBuffer(solver, solver->gasCells, capacity * 4u)) { return status; }
+    const sc_solver_buffers &b = solver->buffers;
+    metal::float4 *flow = pointer<metal::float4>(solver->gasFlow);
+    metal::float4 *places = pointer<metal::float4>(solver->gasPlaces);
+    metal::uint *cells = pointer<metal::uint>(solver->gasCells);
+    const bh::BHNode *nodes = pointer<const bh::BHNode>(sc_tree_buffer_of(tree, SC_TREE_NODES_BUFFER));
+    s.first = 0u;
+    s.end = nodeCount;
+    if (nodeCount == 0u) { return SC_OK; }
+    LAUNCH(bh::bhGasLeaves, blocks(nodeCount), width, velocities(solver), flow, cells, nodes,
+           pointer<const metal::uint>(sc_tree_buffer_of(tree, SC_TREE_ORDER_BUFFER)),
+           pointer<const metal::uint>(b.component), pointer<const float>(b.formation), pointer<const float>(b.mass), s,
+           places, positions(solver));
+    for (uint32_t level = 23u; level-- > 0u;) {
+        if (starts[level + 1u] <= starts[level]) { continue; }
+        s.first = starts[level];
+        s.end = starts[level + 1u];
+        LAUNCH(bh::bhGasFold, blocks(s.end - s.first), width, flow, cells, nodes, s, places);
+    }
+    for (uint32_t level = 0u; level < 23u; ++level) {
+        if (starts[level + 1u] <= starts[level]) { continue; }
+        s.first = starts[level];
+        s.end = starts[level + 1u];
+        LAUNCH(bh::bhGasChoose, blocks(s.end - s.first), width, cells, nodes, s);
+    }
+    s.first = 0u;
+    s.end = nodeCount;
+    return SC_OK;
+}
+
 }  // namespace solver
 }  // namespace sillage
 
@@ -267,21 +345,27 @@ sc_status sc_solver_create(sc_context *context, const sc_solver_config *config, 
 
 void sc_solver_destroy(sc_solver *solver) {
     if (!solver) { return; }
-    for (sc_buffer **buffer : {&solver->halos, &solver->holes, &solver->disks, &solver->partial}) {
+    for (sc_buffer **buffer : {&solver->halos, &solver->holes, &solver->disks, &solver->partial,
+                               &solver->gasFlow, &solver->gasPlaces, &solver->gasCells}) {
         release(*buffer);
     }
     delete solver;
 }
 
-sc_status sc_solver_form_stars(sc_solver *solver, sc_tree *tree, const void *formation, size_t bytes) {
+sc_status sc_solver_form_stars(sc_solver *solver, sc_tree *tree, const void *formation, size_t bytes,
+                               const void *cells, size_t cell_bytes) {
     bh::SFParams s;
     if (sc_status status = read(solver, formation, bytes, s, "SFParams")) { return status; }
     if (!tree || s.nodeCount > sc_tree_node_capacity(tree)) {
         return fail(SC_INVALID_ARGUMENT, "sc_solver_form_stars: no tree of %u nodes", s.nodeCount);
     }
     if (s.nodeCount == 0u) { return SC_OK; }
-    // The gas's own density reads the sums of the sticky gas's passes, which run on Metal alone so far (#401).
-    if (s.gasCell != 0u) { return fail(SC_INVALID_ARGUMENT, "sc_solver_form_stars: no gas cells on CUDA (#561)"); }
+    // The gas's own density (#561) reads the sums of the sticky gas's passes, made from these positions.
+    if (s.gasCell != 0u) {
+        bh::StickyParams gas;
+        if (sc_status status = read(solver, cells, cell_bytes, gas, "StickyParams")) { return status; }
+        if (sc_status status = gasCells(solver, tree, gas)) { return status; }
+    }
     const sc_solver_buffers &b = solver->buffers;
     FormStars bhFormStars = solver->config.leaf_chances != 0 ? bh::bhFormStars<true> : bh::bhFormStars<false>;
     // A placeholder without the tracers' chances, which the kernel then never writes.
@@ -289,8 +373,24 @@ sc_status sc_solver_form_stars(sc_solver *solver, sc_tree *tree, const void *for
     LAUNCH(bhFormStars, blocks(s.nodeCount), width, pointer<float>(b.formation), pointer<const metal::uint>(b.component),
            pointer<const float>(b.mass), pointer<const bh::BHNode>(sc_tree_buffer_of(tree, SC_TREE_NODES_BUFFER)),
            pointer<const metal::uint>(sc_tree_buffer_of(tree, SC_TREE_ORDER_BUFFER)), s, positions(solver),
-           velocities(solver), chances, static_cast<const metal::float4 *>(nullptr),
-           static_cast<const metal::uint *>(nullptr));
+           velocities(solver), chances, pointer<const metal::float4>(solver->gasFlow),
+           pointer<const metal::uint>(solver->gasCells));
+    return SC_OK;
+}
+
+sc_status sc_solver_sticky_gas(sc_solver *solver, sc_tree *tree, const void *params, size_t bytes) {
+    bh::StickyParams s;
+    if (sc_status status = read(solver, params, bytes, s, "StickyParams")) { return status; }
+    if (!tree) { return fail(SC_INVALID_ARGUMENT, "sc_solver_sticky_gas: no tree"); }
+    if (sc_status status = gasCells(solver, tree, s)) { return status; }
+    if (s.end == 0u) { return SC_OK; }
+    const sc_solver_buffers &b = solver->buffers;
+    LAUNCH(bh::bhGasStick, blocks(s.end), width, velocities(solver), pointer<const metal::float4>(solver->gasFlow),
+           pointer<const metal::uint>(solver->gasCells),
+           pointer<const bh::BHNode>(sc_tree_buffer_of(tree, SC_TREE_NODES_BUFFER)),
+           pointer<const metal::uint>(sc_tree_buffer_of(tree, SC_TREE_ORDER_BUFFER)),
+           pointer<const metal::uint>(b.component), pointer<const float>(b.formation), pointer<const float>(b.mass), s,
+           pointer<const metal::float4>(solver->gasPlaces), positions(solver));
     return SC_OK;
 }
 

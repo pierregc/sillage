@@ -26,7 +26,7 @@ note is how the CUDA side around it is built, run and tested.
 | `cuda/src/engine.h` | what the files of `cuda/src` share behind the API: `sc_context`, `sc_buffer`, `fail`, `check`, `allocate`, `pointer` |
 | `cuda/src/context.cu` | errors, contexts, buffers and pinned memory |
 | `cuda/src/tree.cu` | the 20 tree entry points, their launches and the tree's calls |
-| `cuda/include/sillage_cuda_solver.h`, `cuda/src/solver.cu` | the solver's calls, its 11 entry points and their launches: the massive particles' 8 (#274), the light tracers' 3 (#275) |
+| `cuda/include/sillage_cuda_solver.h`, `cuda/src/solver.cu` | the solver's calls, its 15 entry points and their launches: the massive particles' 8 (#274), the light tracers' 3 (#275), the sticky gas's 4 (#447) |
 | `cuda/include/sillage_cuda_render.h`, `cuda/src/render.cu` | the renderer's calls, the 13 entry points of its particle passes and their launches (#276) |
 | `cuda/include/sillage_cuda_post.h`, `cuda/src/post.cu` | the post-processing's calls, the 8 entry points of its kernels and the pack into 8-bit bytes (#277) |
 | `cuda/src/kernels.cu` | every library's MSL in one unit, for the checks (#281) |
@@ -479,6 +479,35 @@ at `SILLAGE_SOLVER_CHECK_PARTICLES` drawn (20,000) for `SILLAGE_SOLVER_CHECK_STE
 - **The CPU target repeats itself and resumes to the bit** over 200 steps of a merger of 20,000.
 - **A scene built on Linux has the Mac's step, softening and opening angle to the bit** at 20 k,
   though its sample does not (#272).
+
+## The sticky gas (#447)
+
+`stickyGas` ([Sticky gas on the tree's cells](sticky-gas.md)) and star formation on the gas's own
+density, `starFormationRule.gasCell` (#561), on CUDA as on Metal. The solver refused a scene that
+asked for either; NGC 2207's asks for both.
+
+- **Four entry points** in `cuda/src/solver.cu`: `bhGasLeaves`, `bhGasFold` a level at a time from
+  the deepest up, `bhGasChoose` a level at a time from the root down, `bhGasStick`. Each calls the
+  shared MSL of `BarnesHutShaders`, unchanged; none has a barrier, so all four run on the CPU target.
+- **Two calls.** `sc_solver_sticky_gas` runs the four. `sc_solver_form_stars` takes a second record,
+  the cells' `StickyParams`, when the rule has a gas cell, and runs the first three before
+  `bhFormStars`.
+- **36 bytes a node**, for the gas's momentum and mass, its place, and each node's cell, made at the
+  first pass that needs them: `footprint(gas: true)` counts them. Each use of the cells reads the
+  tree's level starts back once.
+
+**Checked on the CPU target only.** `cuda/tests/gas_passes.cu` holds one pass over the massive tree of
+`Tests/Fixtures/engines/walk` to the rule worked out another way, each particle's cell found by
+climbing from its leaf and its gas added in double: the largest gap is 6.3e-7 for speeds up to 0.5,
+with g++ and with clang++, and nothing but unformed gas moves. `CUDAStickyGasTests` holds the solver to
+the bounds `StickyGasTests` sets for Metal: two streams at 100 km/s leave the gas at 45.9 km/s and the
+stars at 100.0. A merger with both options repeats and resumes to the bit. NGC 2207's scene
+(`references/ngc2207/take/r3-561-three-arms`) runs as written through `sillage-cuda explore`, then
+`hires --pass massive` over 190 Myr at 8,000 visible massive particles and 4,000 tracers: a check that it
+runs, far too few to look at.
+
+**Not done**: no Metal run to compare with (the references are written on the Mac), and nothing run or
+timed on a card.
 
 ## The light tracers (#275)
 

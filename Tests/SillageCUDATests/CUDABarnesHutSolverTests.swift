@@ -191,6 +191,18 @@ struct CUDABarnesHutSolverTests {
         try expectARunRepeatsAndResumes(merger(20_000))
     }
 
+    /// The same with the sticky gas and star formation on the gas's own density (#447), as the
+    /// scene of NGC 2207 asks for them; the efficiency raised and the threshold dropped, for so
+    /// few particles to form stars.
+    @Test func aMergerOfStickyGasRepeatsToTheBitAndResumesFromItsCheckpoint() throws {
+        var scene = merger(6_000)
+        scene.stickyGas = StickyGas()
+        scene.starFormation = 100
+        scene.starFormationRule = StarFormationRule(
+            densityShare: 12, compressionBoost: 0, thresholdDensity: 0, gasCell: 64, cluster: 0.4)
+        try expectARunRepeatsAndResumes(scene)
+    }
+
     private func expectARunRepeatsAndResumes(_ scene: SceneConfig) throws {
         let sample = RestrictedSolver.sampleParticles(for: scene)
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(
