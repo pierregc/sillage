@@ -14,3 +14,4 @@ bandwidth included). Euros at 1.12 $ a euro.
 | 2026-11-26 | Vast.ai | RTX 5090 | 0.5348 | 16 | 0.143 | 0.113 | 0.10 | #425 | gpu.yml run 45854414104: point-stars-timing.sh, the after only read back (the before was in the artifact) |
 | 2026-11-26 | Vast.ai | RTX 5090 | 0.6037 | 19 | 0.191 | 0.164 | 0.15 | #425 | gpu.yml run 45859174282: box never reachable over SSH in 15 min, destroyed unused |
 | 2026-11-26 | Vast.ai | RTX 5090 | 0.5644 | 11 | 0.103 | 0.098 | 0.09 | #425 | gpu.yml run 45862075598: point-stars-timing.sh, before and after, the same bytes |
+| 2026-12-25 | Vast.ai | RTX 5090 | 0.5489 | 26 | 0.238 | 0.237 | 0.21 | #447 | gpu.yml run 51773517907: engine-check, 24 frames of NGC 2207 at 8 M on 12 M with the sticky gas (125 ms a step), its clouds, a 4K and a 1080p clip, results on the Drive; the sticky gas's tests cut by a time limit before they started |
