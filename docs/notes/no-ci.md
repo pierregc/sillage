@@ -15,6 +15,8 @@ Job `cuda`, 37 seconds on its first run:
 - `scripts/kernel-check.sh` with `clang++` and `g++`: the checks of
   [one-kernel-source.md](one-kernel-source.md) that `./scripts/dev.sh check` runs on the Mac;
 - the CPU target of `cuda/src` built with both compilers, and its tests run;
+- the tools of `tools/` ([prepare-a-take.md](prepare-a-take.md)) the same way, `tools/build.sh test`, which
+  `./scripts/dev.sh check` runs on the Mac too;
 - `nvcc` and the CUDA headers at 13.5, the version of
   [cuda-walk-spike.md](cuda-walk-spike.md), from NVIDIA's apt repository: `cuda/src` and
   `cuda/tests` compiled for sm_120, and no double precision instruction in their PTX. Compile

@@ -5,7 +5,7 @@ import Testing
 @testable import SillageRender
 
 /// The groups young stars are born in (#589, docs/notes/star-groups.md): off unless a flight asks;
-/// what scripts/star-groups.py writes is read back; a young particle is drawn at its groups' place
+/// what scripts/star-groups.sh writes is read back; a young particle is drawn at its groups' place
 /// at birth, tight, and goes back to its own place and kernel as it ages, nothing jumping when a
 /// stored frame no longer holds it.
 @Suite("The young stars' groups")
@@ -31,7 +31,7 @@ struct StarGroupsTests {
         #expect(MemoryLayout<DrawnParticle>.stride == 32)
     }
 
-    /// One record as scripts/star-groups.py writes it.
+    /// One record as scripts/star-groups.sh writes it.
     struct Written {
         var anchor: SIMD3<Float>
         var velocity: SIMD3<Float> = .zero
@@ -199,7 +199,7 @@ struct StarGroupsTests {
         do {
             _ = try StarGroups(folder: folder)
         } catch {
-            #expect("\(error)".contains("scripts/star-groups.py"))
+            #expect("\(error)".contains("scripts/star-groups.sh"))
         }
     }
 }

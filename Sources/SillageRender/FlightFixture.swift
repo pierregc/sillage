@@ -24,10 +24,10 @@ public struct FlightFixture: Decodable, Sendable {
     public var framesPerSecond: Int
     public var frames: [Frame]
     /// The young stars' groups its flights draw (#589), a folder beside the recipe, as
-    /// `scripts/star-groups.py` writes one beside a take; nil for none.
+    /// `scripts/star-groups.sh` writes one beside a take; nil for none.
     public var groups: String?
     /// The dust clouds its look draws (#583), a folder beside the recipe, as
-    /// `scripts/dust-clouds.py` writes one beside a take; nil for none.
+    /// `scripts/dust-clouds.sh` writes one beside a take; nil for none.
     public var clouds: String?
     /// The folder the recipe's paths are relative to.
     public var folder = URL(fileURLWithPath: "/")

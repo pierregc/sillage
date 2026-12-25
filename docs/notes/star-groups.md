@@ -13,7 +13,7 @@ two stills 5 Myr apart, and what it costs. The sheets are on branch `assets/589-
 **In short.**
 
 - **One switch in a flight's `inside` block, off by default**, and a folder beside the take that
-  `scripts/star-groups.py` writes in seconds. Off, every frame is drawn as before, to the bit (a test holds it).
+  `scripts/star-groups.sh` writes in seconds. Off, every frame is drawn as before, to the bit (a test holds it).
 - **What moves is the whole young particle**: its place and its kernel, from copies of the positions and of the
   kernel lengths that every pass of the frame reads. Its glow, its point stars and the share between the two go
   together at every distance, so nothing slides, pops or changes scale as the camera comes in: on a 12 s dive at
@@ -32,8 +32,8 @@ two stills 5 Myr apart, and what it costs. The sheets are on branch `assets/589-
 A gas particle of the run moves at tens of km/s against its neighbours: on NGC 2207's 8 M take two particles born
 50 pc apart are 400 pc apart a few megayears later. The stars they stand for would not be: a real association
 keeps its members within a hundred parsecs for tens of megayears. What holds together in the run is the gas's mean
-flow, which `scripts/dust-clouds.py` reads for the clouds (#583). So a young star is carried twice, by
-`scripts/star-groups.py`:
+flow, which `scripts/dust-clouds.sh` reads for the clouds (#583). So a young star is carried twice, by
+`scripts/star-groups.sh`:
 
 - its **anchor**: its birth place carried by the mean flow since its birth, with the flow's deformation since
   then, the place it is drawn round while it is young;
@@ -49,14 +49,14 @@ A group is born where the gas is dense enough to form stars, which is where the 
 nursery is a cloud with its stars, the youngest still inside it.
 
 ```bash
-uv run --with numpy --with scipy scripts/star-groups.py <scene folder> --myr 395:410   # or --frames 63,64, --all
+scripts/star-groups.sh <scene folder> --myr 395:410   # or --frames 63,64, --all
 ```
 
 It writes `<scene folder>/groups/frame-NNNN.groups`, one a stored frame, each young star of the last 150 Myr in
-72 bytes (the format is at the top of the script). On NGC 2207 (8 M, flow fields already in `clouds/work` from
-the clouds) frames 63 and 64 take 11 s: 59 457 young stars in 4 733 complexes and 38 441 associations. The flow
-is carried from the oldest birth it needs, some 200 Myr before the first frame asked (stored frame 32 at 204 Myr
-for frame 63 at 400 Myr), so a take needs its stored frames from then on.
+72 bytes ([the bytes](#the-file), [the tool](prepare-a-take.md)). On NGC 2207 (8 M) frames 63 and 64 hold 59 457
+young stars in 4 733 complexes and 38 441 associations. The flow is carried from the oldest birth it needs, some
+200 Myr before the first frame asked (stored frame 32 at 204 Myr for frame 63 at 400 Myr), so a take needs its
+stored frames from then on.
 
 ## How the engine draws them
 
@@ -158,3 +158,24 @@ again each frame. The copies take 160 MB of GPU memory at 8 M particles.
 - **The calm take** has four stored frames (299.5 to 329.9 Myr): its groups can carry the stars born since
   299.5 Myr only.
 - **The open clusters of #591** are to come from the tightest of these groups.
+
+## The file
+
+`groups/frame-NNNN.groups` is little endian: a header of 32 bytes, then a record of 72 bytes for each star formed
+in the last `--oldest` Myr at the stored frame, sorted by particle (`GroupRecord` in `tools/records.h`).
+
+The header: `SILLAGEG`, version 1 (uint32), the count (uint32), the stored frame (uint32), its time (float32, time
+units of the take), megayears to a time unit (float32), and the oldest age kept (float32, Myr).
+
+| field | type | what |
+| --- | --- | --- |
+| anchor | 3 float32 | kpc, its birth place carried by the mean flow to the frame |
+| velocity | 3 float32 | the mean flow there, kpc a time unit of the take |
+| deformation | 9 float16 | the flow's map since its birth, row by row, its stretches held within 4 |
+| complex | 3 float16 | kpc, its complex's founder against its birth place, where it was born; 0 for a founder |
+| association | 3 float16 | kpc, the same for its association |
+| formed | float32 | its formation, time units of the take |
+| particle | uint32 | |
+| founders | 2 uint32 | the particles that founded its complex and its association |
+| galaxy | uint8 | |
+| founder | uint8 | 1 if it founded its complex, 2 its association, 3 both |

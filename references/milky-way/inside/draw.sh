@@ -10,7 +10,7 @@
 #
 # With everything on (#593): SKY_LOOKS=-proof takes visible-proof and stars-proof (the dust's volume and
 # clouds), and the extra options carry the flight's inside block; both scenes then need their groups and
-# clouds (scripts/star-groups.py, scripts/dust-clouds.py):
+# clouds (scripts/star-groups.sh, scripts/dust-clouds.sh):
 #
 #   SKY_LOOKS=-proof references/milky-way/inside/draw.sh <calm> <NGC 2207> <out dir> \
 #     --inside '{"starField": true, "starGroups": true, "globulars": 300, "openClusters": 0.5}'

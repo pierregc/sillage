@@ -6,7 +6,7 @@ import Testing
 
 @Suite("The dust clouds born on the gas")
 struct DustCloudsTests {
-    /// A cloud's record as `scripts/dust-clouds.py` writes it: no deformation, alive from two
+    /// A cloud's record as `scripts/dust-clouds.sh` writes it: no deformation, alive from two
     /// time units before `time` for eight.
     private static func record(
         centre: SIMD3<Float>, velocity: SIMD3<Float>, time: Float, particle: UInt32,

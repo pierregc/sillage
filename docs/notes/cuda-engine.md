@@ -2191,8 +2191,8 @@ What #589, #590 and #591 add to a flight inside a disk, drawn by the CUDA engine
 `Tests/Fixtures/galaxy-inside/recipe.json` lists three frames of a flight over the engines' small
 take, at 128 by 72: from inside galaxy 0's disk looking at a young cluster of six (the groups and
 an open cluster), across the disk (the field's bright stars and their halos), and 40 pc from a
-globular that stands for 42 particles. The take has no groups of its own: `make_groups.py` groups
-its 81 young particles by `scripts/star-groups.py`'s rules, each joining the nearest star born before
+globular that stands for 42 particles. The take has no groups of its own: `make_groups.cpp` groups
+its 81 young particles by `scripts/star-groups.sh`'s rules, each joining the nearest star born before
 it, into 34 complexes and 55 associations, the radii grown to the small take's spacing (5 and
 2.5 kpc where the script's are 0.4 and 0.1). `FlightFixture` holds this fixture and the
 Sombrero's; `SILLAGE_WRITE_FIXTURE=galaxy-inside ./scripts/dev.sh test --filter
@@ -2264,8 +2264,8 @@ drawn from the text Metal compiles, so that a scene drawn on a rented card has t
 
 `Tests/Fixtures/dust-volume/recipe.json` lists five frames over the engines' small take, at 128 by 72:
 the clouds with their bubbles from above, edge on and from inside galaxy 0's disk, the web's dust in the
-volume from above, and the grains' edge on. The take has no clouds of its own: `make_clouds.py` writes them
-with `scripts/dust-clouds.py`, its gas standing still, and moves three to each star of the last 40 Myr so
+volume from above, and the grains' edge on. The take has no clouds of its own: `make_clouds.cpp` writes them
+with `scripts/dust-clouds.sh`, its gas standing still, and moves three to each star of the last 40 Myr so
 that a bubble fades them. `SILLAGE_WRITE_FIXTURE=dust-volume ./scripts/dev.sh test --filter
 FlightFixtureTests` writes Metal's frames, and `sillage-cuda check` holds the CUDA engine's to them at the
 inside tolerance, as `CUDADustVolumeTests` does on the CPU target:

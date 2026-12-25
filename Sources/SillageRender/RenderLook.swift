@@ -150,7 +150,7 @@ public struct RenderLook: Sendable, Equatable {
     /// How much dust the take's gas bears as clouds (#583, docs/notes/dust-clouds.md): clouds born
     /// on the gas and carried by its mean flow, drawn into the `dustVolume` in place of the
     /// grains' own dust and of the web. 1 is the amount the clouds were set at; 0, the default,
-    /// draws none. It needs a `dustVolume` and the clouds `scripts/dust-clouds.py` writes beside
+    /// draws none. It needs a `dustVolume` and the clouds `scripts/dust-clouds.sh` writes beside
     /// the take.
     public var dustClouds: Float
     /// Share of the clouds faded near young clusters (#585).

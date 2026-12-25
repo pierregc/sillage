@@ -129,7 +129,7 @@ public struct InsideSettings: Codable, Sendable, Equatable {
     /// and complexes a few hundred parsecs across that come apart over tens of megayears. The
     /// particles cannot show it: the run's warm gas scatters two born together hundreds of
     /// parsecs apart in a few megayears. Needs the take's `groups` folder, which
-    /// scripts/star-groups.py writes. Every frame of the flight draws its young particles there,
+    /// scripts/star-groups.sh writes. Every frame of the flight draws its young particles there,
     /// from far as from near, so nothing moves as the camera comes in. Off, the default, every
     /// frame is drawn as before, to the bit.
     public var starGroups = false

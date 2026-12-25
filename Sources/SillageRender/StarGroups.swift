@@ -32,7 +32,7 @@ public struct DrawnParticle: Sendable, Equatable {
 }
 
 /// The groups a take's young stars are born in (#589, docs/notes/star-groups.md): what
-/// `scripts/star-groups.py` read off its gas, a file a stored frame in the scene's `groups`
+/// `scripts/star-groups.sh` read off its gas, a file a stored frame in the scene's `groups`
 /// folder, and what the engine makes of it at a moment. A file says, for each particle that
 /// formed its star in the last `oldest` megayears, where it was born carried by the gas's mean
 /// flow, how that flow has turned and stretched a small blob riding with it, and where the
@@ -85,10 +85,10 @@ public final class StarGroups: @unchecked Sendable {
         public var description: String {
             switch self {
             case .missing(let folder):
-                "starGroups: no groups in \(folder); write them with scripts/star-groups.py <scene folder> --myr <first>:<last>"
+                "starGroups: no groups in \(folder); write them with scripts/star-groups.sh <scene folder> --myr <first>:<last>"
             case .unreadable(let file): "starGroups: \(file) is not a groups file of this version"
             case .outside(let myr, let prepared, let folder):
-                "starGroups: no groups at \(String(format: "%.2f", myr)) Myr in \(folder), which holds \(prepared); scripts/star-groups.py <scene folder> --myr <first>:<last> writes more"
+                "starGroups: no groups at \(String(format: "%.2f", myr)) Myr in \(folder), which holds \(prepared); scripts/star-groups.sh <scene folder> --myr <first>:<last> writes more"
             }
         }
     }

@@ -32,6 +32,10 @@ jobs:
         run: |
           CXX=g++ cuda/build.sh cpu
           CXX=clang++ cuda/build.sh cpu
+      - name: The tools that prepare a take's dust clouds and star groups, built and tested
+        run: |
+          CXX=g++ tools/build.sh test
+          CXX=clang++ tools/build.sh test
       - name: nvcc and the CUDA headers, 13.5 as in docs/notes/cuda-walk-spike.md
         run: |
           curl -fsSLO https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb

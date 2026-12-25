@@ -80,7 +80,7 @@ public enum LookFields {
         ),
         (
             "dustClouds",
-            "under dustVolume, the gas's dust drawn as clouds carried by its flow, in place of the grains' dust and the web: 1 the amount they were set at, 0 none; needs scripts/dust-clouds.py"
+            "under dustVolume, the gas's dust drawn as clouds carried by its flow, in place of the grains' dust and the web: 1 the amount they were set at, 0 none; needs scripts/dust-clouds.sh"
         ),
         (
             "dustBubbles",

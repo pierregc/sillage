@@ -12,7 +12,7 @@
 # VOLUME=1 draws the same views with the dust's volume along the view (#582): the two looks with
 # `dustVolume` beside this script.
 # CLOUDS=1 draws them with the dust clouds as well (#583): the two `-clouds` looks, and the scene's
-# `clouds/` written first by scripts/dust-clouds.py.
+# `clouds/` written first by scripts/dust-clouds.sh.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"

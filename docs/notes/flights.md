@@ -221,7 +221,7 @@ adds nothing: on the photograph's framing a flight's frame is the export's withi
   scatters stars born together hundreds of parsecs apart in a few megayears, real ones stay in groups for tens.
   The pulls (`groupPull`, 0.85 then 0.8) fall by e over `groupLife` (60 and 25 Myr), the kernel loosens back over
   `groupLoosen` (30 Myr) and the particle returns to its own place over `groupRide` (60 Myr). Needs the take's
-  `groups` folder, which `scripts/star-groups.py` writes; an export refuses a moment it does not hold. Every
+  `groups` folder, which `scripts/star-groups.sh` writes; an export refuses a moment it does not hold. Every
   frame of the flight draws the young particles there, from far as from near, so nothing moves as the camera
   comes in. Off, every frame is drawn as before, to the bit.
 - **Staggered births and group motion** (#585, [bubbles](dust-bubbles.md)). `birthMyr` (0 to 50 Myr)

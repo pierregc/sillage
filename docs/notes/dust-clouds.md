@@ -13,8 +13,9 @@ that does not ask for it draws the same bytes as before (checked on two 4K still
 Nothing is a tile or a baked pattern. Every cloud is one gas particle of the take, and everything
 about it is read from the run or drawn from a seed that particle keeps.
 
-`scripts/dust-clouds.py <scene> --myr a:b | --frames 63,64 | --all` reads the take's stored
-frames and writes `<scene>/clouds/frame-NNNN.clouds`, one record a cloud a stored frame:
+`scripts/dust-clouds.sh <scene> --myr a:b | --frames 63,64 | --all` reads the take's stored
+frames and writes `<scene>/clouds/frame-NNNN.clouds`, one record a cloud a stored frame
+([the bytes](#the-file), [the tool](prepare-a-take.md)):
 
 | of a cloud | from the run |
 | --- | --- |
@@ -92,7 +93,7 @@ below are the first frames'.
 
 The corrected frames were dark and of one red, with two black bands round each core.
 
-- **A lace carried by the matter.** `dust-clouds.py` draws a lace (the zero sheets of a smooth
+- **A lace carried by the matter.** `dust-clouds.sh` draws a lace (the zero sheets of a smooth
   random field at 2.4, 1.0 and 0.4 kpc) where each cloud's particle stood at one earlier stored
   frame (`--lace-from`, 8 frames before the first by default) and stores it with the cloud; the
   shear winds it since. 85 % of a cloud's dust follows it (`lace`). The arms are mottled and
@@ -198,7 +199,7 @@ M6 Max, the six views of the sheet, milliseconds a frame (the views from inside 
 | clumps, millions | 10 | 10 | 10 | 32 | 42 | 39 |
 
 Peak memory of a 4K export with the clouds: 4.9 GB (2.8 GB resident). The sidecar is 34 MB a
-stored frame (474 000 clouds), written in about 25 s a frame.
+stored frame (474 000 clouds), written in seconds ([the tool](prepare-a-take.md)).
 
 ## What is left
 
@@ -207,3 +208,28 @@ stored frame (474 000 clouds), written in about 25 s a frame.
   wide faint clumps, or fewer levels near the eye).
 - The HII regions along the arms (above).
 - Only frames 63 and 64 of the NGC 2207 take have clouds; a film needs `--all`.
+
+## The file
+
+`clouds/frame-NNNN.clouds` is little endian: a header of 32 bytes, then a record of 72 bytes for each
+cloud alive at the stored frame, sorted by particle (`CloudRecord` in `tools/records.h`).
+
+The header: `SILLAGEC`, version 1 (uint32), the count (uint32), the stored frame (uint32), its time
+(float32, time units of the take), megayears to a time unit (float32), and how many gas particles there
+are to one that bears a cloud (uint32).
+
+| field | type | what |
+| --- | --- | --- |
+| centre | 3 float32 | kpc, drawn 0.6 of the way to the gas layer's mid-plane where the gas is a sheet: a take's gas layer is several times thicker than a dust lane |
+| velocity | 3 float32 | the mean flow there, kpc a time unit of the take |
+| deformation | 9 float16 | the flow's map since birth, row by row, its stretches held within 4 |
+| normal | 3 float16 | the gas layer's normal there, on the side the gas spins about |
+| gather | float16 | the dust it bears against the mean: the gas density at it over a kiloparsec round |
+| density | float16 | the logarithm of the gas density at it over the median |
+| birth, life | 2 float32 | time units of the take |
+| particle | uint32 | the gas particle that bears it |
+| cycle | uint16 | which of that particle's clouds it is |
+| lit | float16 | the young stars round it: each gas particle of its galaxy that formed its star in the last 25 Myr, less with its age (5 Myr) and its distance (80 pc) |
+| rise | float16 | kpc along the normal that settling took from it: its gas's own height, less its own |
+| galaxy | uint8 | |
+| lace | uint8 | 1 to 255: a lace drawn where its particle stood at the stored frame `--lace-from` and carried by the matter since; 0 for none |

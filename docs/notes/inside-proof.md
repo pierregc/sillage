@@ -33,7 +33,7 @@ SKY_LOOKS=-proof references/milky-way/inside/draw.sh <calm> <NGC 2207> <out> \
 `visible-proof` and `stars-proof` are #588's two looks with the dust's volume and its clouds (`dustVolume`
 128, `dustClouds` 2.5, `dustVolumeGlow` 0.12, as #583 left them); the inside block turns on the point stars
 of #590, the young groups of #589 and the clusters of #591. Both scenes need their groups and clouds
-written first (`scripts/star-groups.py`, `scripts/dust-clouds.py`). A sky takes about two and a half minutes
+written first (`scripts/star-groups.sh`, `scripts/dust-clouds.sh`). A sky takes about two and a half minutes
 of GPU on an M-series Mac, ten in 25 minutes; `SKY_RESUME=1` keeps the skies a stopped run finished.
 
 ![The skies beside Gaia's and ESO's](https://raw.githubusercontent.com/pierregc/sillage/assets/593-proof/sheet.jpg)
@@ -113,8 +113,8 @@ back, thin and dusty with its bulge.
 
 ```sh
 uv run references/ngc2207/proof/make_dive.py <NGC 2207>/flights
-uv run --with numpy --with scipy scripts/star-groups.py <NGC 2207> --frames 63,64,65,66,67,68
-uv run --with numpy --with scipy scripts/dust-clouds.py <NGC 2207> --frames 63,64,65,66,67,68
+scripts/star-groups.sh <NGC 2207> --frames 63,64,65,66,67,68
+scripts/dust-clouds.sh <NGC 2207> --frames 63,64,65,66,67,68
 sillage-render export <NGC 2207> --look references/ngc2207/baseline/lanes-clouds.look.json \
   --flight <NGC 2207>/flights/dive.flight.json --overlay <NGC 2207>/flights/dive.overlay.json \
   --preset 4k --fps 30 --codec hevc     # or --flight-keys <dir> --width 3840 --height 2160

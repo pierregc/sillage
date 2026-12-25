@@ -90,8 +90,8 @@ Use its scene folder for S. The first two commands prepare the stored frames onc
 ```sh
 S=path/to/scene
 R=references/ngc2207/bubbles
-uv run --with numpy --with scipy scripts/dust-clouds.py "$S" --myr 345:445
-uv run --with numpy --with scipy scripts/star-groups.py "$S" --myr 345:445
+scripts/dust-clouds.sh "$S" --myr 345:445
+scripts/star-groups.sh "$S" --myr 345:445
 
 scripts/gpu-lock.sh run outer ./scripts/dev.sh render export "$S" --look "$R/outer.look.json" \
     --flight "$R/outer.flight.json" --preset 4k --flight-keys out/outer

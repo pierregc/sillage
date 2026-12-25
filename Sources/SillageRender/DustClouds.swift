@@ -54,7 +54,7 @@ public struct CloudUniforms: Sendable {
     }
 }
 
-/// The dust clouds of a take (#583, docs/notes/dust-clouds.md): what `scripts/dust-clouds.py`
+/// The dust clouds of a take (#583, docs/notes/dust-clouds.md): what `scripts/dust-clouds.sh`
 /// read off its gas, a file a stored frame in the scene's `clouds` folder, and what the engine
 /// makes of it at a moment and for a view. The file says where each cloud is, how the mean flow
 /// has turned and stretched it since it was born, how much dust the gas round it gathers and how
@@ -239,10 +239,10 @@ public final class DustClouds: @unchecked Sendable {
         public var description: String {
             switch self {
             case .missing(let folder):
-                "dustClouds: no clouds in \(folder); write them with scripts/dust-clouds.py <scene folder> --myr <first>:<last>"
+                "dustClouds: no clouds in \(folder); write them with scripts/dust-clouds.sh <scene folder> --myr <first>:<last>"
             case .unreadable(let file): "dustClouds: \(file) is not a clouds file of this version"
             case .outside(let myr, let prepared, let folder):
-                "dustClouds: no clouds at \(String(format: "%.2f", myr)) Myr in \(folder), which holds \(prepared); scripts/dust-clouds.py <scene folder> --myr <first>:<last> writes more"
+                "dustClouds: no clouds at \(String(format: "%.2f", myr)) Myr in \(folder), which holds \(prepared); scripts/dust-clouds.sh <scene folder> --myr <first>:<last> writes more"
             }
         }
     }

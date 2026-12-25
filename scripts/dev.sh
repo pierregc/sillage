@@ -270,6 +270,8 @@ check() {
     swift format lint --recursive --strict "$ROOT/Sources" "$ROOT/Tests"
     echo "== kernels"
     "$ROOT/scripts/kernel-check.sh"
+    echo "== tools"
+    "$ROOT/tools/build.sh" test
     echo "== strict concurrency"
     strict_concurrency
     echo "== cuda swift"
