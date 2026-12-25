@@ -55,7 +55,8 @@ four stored frames, nearly all of it the flows of the 23 before.
 
 On the take above, both write the same 391 545 clouds at the last frame compared. Every field has the same bits
 but for what the plane's eigenvectors enter: 94 % of the places have the same bits and the farthest is 0.04 pc off.
-On a take of 60 000 gas particles the star groups are the same byte for byte.
+On a smaller one, of 60 000, the star groups are the same byte for byte. The NGC 2207 scene, run on the CPU target
+at 60 000 particles to 366 Myr, says the same: 3 862 clouds in both, places within 0.004 pc, groups byte for byte.
 
 The sums are written so that they give the same bits whatever the width of the processor's vectors: the same take
 prepared with g++ and clang++ on x86, with 2, 4 and 8 numbers a vector, with libc++, on an emulated ARM and on one
@@ -69,7 +70,8 @@ frames' normals, so in the middle of the interval such a cloud's clumps swept th
 the lane went through zero, one more way for a red cloud to flicker when time runs. The tool takes the side the gas
 turns about, over the kiloparsec the plane is read on: 0.8 % and 1.4 % are left, near the centres, where the gas is
 as thick as it is wide and has no plane. In a still, the clumps of a cloud whose side changed are mirrored through
-its plane.
+its plane. The NGC 2207 run above has too little gas to tell, one plane a galaxy, and no cloud turned over with either;
+how many do on its 8 M take has not been counted.
 
 `tools/build.sh test` holds all this on a small take it makes, against files the two scripts wrote before they were
 deleted, and the neighbour search against a plain one. The Linux workflow runs it with both compilers and
