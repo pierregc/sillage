@@ -1148,7 +1148,7 @@ gas particles. The first follows the stars' disk and so the nuclei; the second f
 lanes along the arms when the scene's `"stickyGas"` gathers it there. The threshold and
 `densityShare` are then the gas's own: a gas lane is ten to a hundred times thinner than the
 baryons of a leaf, so both are set anew (0.003 to 0.01, and a share of 10 or so, in the notes of
-NGC 2207). The compression term is unchanged. Metal alone so far; CUDA refuses the scene (#561).
+NGC 2207). The compression term is unchanged. Metal and CUDA alike (#561, #447).
 A sixth, `"cluster"`, groups the births: left out or 0, each gas particle forms on its own draw, and
 an arm's young stars bead along its lane one by one; at 0.4, say, space is cut into cubes 0.4 kpc
 wide, on a grid moved at random each step, and a cube that draws a cluster forms the gas near its

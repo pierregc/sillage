@@ -3,8 +3,9 @@
  * Swift, runs these passes as it runs Metal's. Included by sillage_cuda.h.
  *
  * A pass takes its parameters as the bytes of the struct the shared MSL reads (BHParams,
- * SFParams, TracerStepParams) and its lists as the bytes of their elements (HaloGPU, HoleGPU,
- * DiskCooling), which Swift fills as it fills Metal's; a size that is not the MSL's is refused.
+ * SFParams, StickyParams, TracerStepParams) and its lists as the bytes of their elements (HaloGPU,
+ * HoleGPU, DiskCooling), which Swift fills as it fills Metal's; a size that is not the MSL's is
+ * refused.
  * Every pass runs on the CPU target. */
 #ifndef SILLAGE_CUDA_SOLVER_H
 #define SILLAGE_CUDA_SOLVER_H
@@ -58,8 +59,13 @@ sc_status sc_solver_create(sc_context *context, const sc_solver_config *config,
                            const sc_solver_buffers *buffers, sc_solver **solver);
 void sc_solver_destroy(sc_solver *solver);
 
-/* bhFormStars over the tree's `SFParams.nodeCount` nodes. */
-sc_status sc_solver_form_stars(sc_solver *solver, sc_tree *tree, const void *formation, size_t bytes);
+/* bhFormStars over the tree's `SFParams.nodeCount` nodes. With an `SFParams.gasCell` the gas of the
+ * tree's cells is summed first, over `cells`, a StickyParams of `cell_bytes`; NULL without one. */
+sc_status sc_solver_form_stars(sc_solver *solver, sc_tree *tree, const void *formation, size_t bytes,
+                               const void *cells, size_t cell_bytes);
+/* The sticky gas (#447): bhGasLeaves, bhGasFold and bhGasChoose a level at a time, then bhGasStick,
+ * over every node of the tree. Fills StickyParams.first and .end itself. */
+sc_status sc_solver_sticky_gas(sc_solver *solver, sc_tree *tree, const void *params, size_t bytes);
 /* bhKickDrift. */
 sc_status sc_solver_kick_drift(sc_solver *solver, const void *params, size_t bytes);
 /* bhGather: the particles into the tree's order, when a tree is used again. */
