@@ -1,0 +1,44 @@
+{
+ "cues": [
+  {
+   "at": 1,
+   "seconds": 5.5,
+   "text": "The past",
+   "subtitle": "IC 2163 sweeps past NGC 2207"
+  },
+  {
+   "at": 39.5,
+   "seconds": 5,
+   "text": "The same instant, from other sides",
+   "subtitle": "time is stopped, only the camera moves"
+  },
+  {
+   "at": 73.6,
+   "seconds": 5.5,
+   "text": "Young star clusters",
+   "subtitle": "born in the arm during the collision"
+  },
+  {
+   "at": 100.5,
+   "seconds": 6,
+   "text": "What could come next",
+   "subtitle": "a prediction of the simulation, not an observation"
+  },
+  {
+   "at": 116.3,
+   "seconds": 5,
+   "text": "The two galaxies merge"
+  },
+  {
+   "at": 126,
+   "seconds": 6,
+   "text": "One galaxy is left, with its tails and scattered stars",
+   "subtitle": "colours drawn after Webb's and Hubble's bands"
+  }
+ ],
+ "clock": {
+  "zero": 407.08,
+  "atZero": "today",
+  "corner": "top-right"
+ }
+}

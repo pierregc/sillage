@@ -53,10 +53,18 @@ public struct Overlay: Codable, Sendable, Equatable {
 
         public var from: Origin?
         public var corner: Corner?
+        /// The take's time that reads zero, in Myr, in place of `from`: negative before it.
+        public var zero: Double?
+        /// What the clock says while it reads zero, such as "today"; absent, the number.
+        public var atZero: String?
 
-        public init(origin: Origin? = nil, corner: Corner? = nil) {
+        public init(
+            origin: Origin? = nil, corner: Corner? = nil, zero: Double? = nil, atZero: String? = nil
+        ) {
             from = origin
             self.corner = corner
+            self.zero = zero
+            self.atZero = atZero
         }
 
         public init(from decoder: any Decoder) throws {
@@ -64,7 +72,9 @@ public struct Overlay: Codable, Sendable, Equatable {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             self.init(
                 origin: try c.decodeIfPresent(Origin.self, forKey: .from),
-                corner: try c.decodeIfPresent(Corner.self, forKey: .corner))
+                corner: try c.decodeIfPresent(Corner.self, forKey: .corner),
+                zero: try c.decodeIfPresent(Double.self, forKey: .zero),
+                atZero: try c.decodeIfPresent(String.self, forKey: .atZero))
         }
     }
 

@@ -312,7 +312,9 @@ public struct OverlayPlan: Sendable {
         if let clock = overlay.clock {
             var origin = Self.startTime(times: times, positions: positions)
             var signed = false
-            if clock.from == .passage {
+            if let zero = clock.zero {
+                (origin, signed) = (zero, true)
+            } else if clock.from == .passage {
                 if let passage = events[.passage], let time = Self.time(atCaptured: passage, times, positions)
                 {
                     (origin, signed) = (time, true)
@@ -324,7 +326,9 @@ public struct OverlayPlan: Sendable {
             for index in frames.indices {
                 let alpha = instruments(index)
                 guard alpha > 0 else { continue }
-                let text = Self.clockText(times[index] - origin, step: step, signed: signed, texts: texts)
+                let myr = times[index] - origin
+                let words = (myr / step).rounded() == 0 ? clock.atZero : nil
+                let text = words ?? Self.clockText(myr, step: step, signed: signed, texts: texts)
                 frames[index].lines.append(layout.clock(text, alpha: alpha))
             }
         }

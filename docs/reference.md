@@ -782,6 +782,8 @@ hires draws the scene's overlay into its videos through the same code. The file:
 ```
 
 An element is on when it is named, `{}` with its defaults. `from` is `start` or `passage`;
+a clock's `zero` is instead the take's
+time, in Myr, it counts from, negative before, and `atZero` what it says there ("today");
 `corner` is `top-left`, `top-right`, `bottom-left` or `bottom-right`; `unit` is `light-years` or
 `kiloparsecs`. A caption given a text says it instead of the default, and an empty one removes
 it. `size` scales every element, `opacity` is the white's at its strongest (0.9), `font` a
