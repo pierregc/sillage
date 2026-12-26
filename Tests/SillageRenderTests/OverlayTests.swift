@@ -235,6 +235,17 @@ struct OverlayTests {
         #expect(unsigned.notes.count == 1)
     }
 
+    /// A moment given in the take's time reads zero whatever the passages are, in its own words.
+    @Test func theClockCountsFromAGivenMoment() {
+        let clock = Overlay.Clock(origin: .passage, zero: 500, atZero: "today")
+        let given = plan(Overlay(clock: clock), events: [.passage: 50])
+        let texts = given.frames.map { $0.lines.first { $0.tabular }?.text }
+        #expect(texts[30] == "\u{2212}140 million years")
+        #expect(texts[100] == "today")
+        #expect(texts[150] == "+100 million years")
+        #expect(given.notes.isEmpty)
+    }
+
     /// Cut later than the take's start, a video's clock still counts from the take's start.
     @Test func aClockCountsFromTheTakesStartWhereverTheVideoBegins() {
         let late = plan(Overlay(clock: Overlay.Clock()), positions: (50..<200).map(Double.init))

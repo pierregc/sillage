@@ -1,0 +1,168 @@
+{
+ "myr": 407.08,
+ "after_passage": 285.9,
+ "frame": 128,
+ "view": {
+  "elevation": 90.0,
+  "azimuth": 0.0,
+  "roll": 11.9,
+  "kpcPerWidth": 49.0,
+  "origin": [
+   0.5194,
+   0.325
+  ]
+ },
+ "view_offset": {
+  "tilt_deg": 0.0,
+  "roll_deg": 0.0
+ },
+ "gates": {
+  "spin": {
+   "pass": true,
+   "ngc2207": -0.955,
+   "ic2163": 0.881
+  },
+  "behind": {
+   "pass": true,
+   "kpc": 1.54
+  },
+  "orbit": {
+   "pass": true,
+   "turned_deg": 124.5,
+   "pa_at_passage": 332.3,
+   "pa_now": 96.8,
+   "tilt_deg": 14.5,
+   "sense": "ccw"
+  },
+  "nuclei": {
+   "pass": true,
+   "ic2163_kpc": 0.86,
+   "ngc2207_kpc": 0.0
+  }
+ },
+ "passes": true,
+ "scores": {
+  "outline": 0.6079,
+  "arms": 0.4011,
+  "ic2163": 0.423,
+  "zones": 0.3118,
+  "luminosity": 0.9327
+ },
+ "total": 0.5062,
+ "parts": {
+  "outline": 0.6079,
+  "ic2163_take": {
+   "eye_length": 2.2612,
+   "eye_ratio": 0.8488,
+   "eye_pa": 179.9131,
+   "tail_length": 8.8331,
+   "tail_pa": 122.9708,
+   "tail_width": 6.0296,
+   "bridge": -1.1827,
+   "bridge_seen": true
+  },
+  "ic2163_picture": {
+   "eye_length": 7.7524,
+   "eye_ratio": 0.8716,
+   "eye_pa": 134.354,
+   "tail_length": 11.0063,
+   "tail_pa": 95.4857,
+   "tail_width": 4.7436,
+   "bridge": -0.7413,
+   "bridge_seen": true
+  },
+  "ic2163_scores": {
+   "eye_length": 0.0479,
+   "eye_ratio": 0.8924,
+   "eye_pa": 0.1025,
+   "tail_length": 0.5813,
+   "tail_width": 0.7074,
+   "tail_pa": 0.4,
+   "bridge": 0.2296
+  },
+  "ic2163": 0.423,
+  "arms_detail": {
+   "stars": {
+    "take": {
+     "share": 0.6297,
+     "pitch": 26.6738,
+     "phase": 15.0223,
+     "width": 1.6599,
+     "contrast": 2.6758,
+     "extent": 9.8478
+    },
+    "picture": {
+     "share": 0.605,
+     "pitch": 15.9587,
+     "phase": 100.4413,
+     "width": 2.4437,
+     "contrast": 2.5981,
+     "extent": 10.4467
+    },
+    "scores": {
+     "share": 0.8841,
+     "pitch": 0.3425,
+     "phase": 0.058,
+     "width": 0.5724,
+     "extent": 0.8645
+    },
+    "score": 0.5443
+   },
+   "gas": {
+    "take": {
+     "share": 0.5314,
+     "pitch": 27.2274,
+     "phase": 16.6432,
+     "width": 1.4803,
+     "contrast": 3.4666,
+     "extent": 10.4467
+    },
+    "picture": {
+     "share": 0.5153,
+     "pitch": 15.9587,
+     "phase": 85.9774,
+     "width": 3.2368,
+     "contrast": 1.7488,
+     "extent": 11.082
+    },
+    "scores": {
+     "share": 0.9226,
+     "pitch": 0.324,
+     "phase": 0.0991,
+     "width": 0.3234,
+     "extent": 0.8645
+    },
+    "score": 0.5068
+   },
+   "ridge_kpc": 0.0656,
+   "ridge_chance_kpc": 0.6149,
+   "ridge": 0.1522
+  },
+  "arms": 0.4011,
+  "zones_detail": {
+   "gas": 0.5358,
+   "blue": 0.2305,
+   "hii": 0.1691
+  },
+  "zones": 0.3118,
+  "luminosity_ratio": 0.5717,
+  "luminosity": 0.9327
+ },
+ "motion": [
+  {
+   "median_turn_deg": -8.83,
+   "ccw_share": 0.061
+  },
+  {
+   "median_turn_deg": 5.49,
+   "ccw_share": 0.948
+  }
+ ],
+ "dropped": false,
+ "scene": "T8M",
+ "seconds": 12.6,
+ "frames": 57,
+ "gated": true,
+ "picture": "references/ngc2207/picture",
+ "span": 0.0
+}
